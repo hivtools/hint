@@ -119,7 +119,8 @@ class LoginStateMissingError(HintError):
 
 
 class LoginStateMismatchError(HintError):
-    """The callback from Auth0 has a state that this browser's session did not ask for: possibly someone else's login."""
+    """The callback from Auth0 has a state that this browser did not start (it is not in its login cookie): possibly someone else's
+    login."""
 
     def __init__(self):
         super().__init__("auth0StateMismatch", 400)
