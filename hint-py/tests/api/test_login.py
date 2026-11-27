@@ -16,8 +16,8 @@ from app import clock
 from app.clock import as_utc
 from app.db.models import User, WebSession
 from app.main import app
-from app.services.token_encryption import TokenEncryption
 from app.services.web_sessions import COOKIE_NAME
+from app.token_encryption import TokenEncryption
 from tests.auth0 import APPLICATION_URL as APP_URL
 from tests.auth0 import CLIENT_ID, CLIENT_SECRET, CODE, DOMAIN, TOKEN
 from tests.support import SESSION_ENCRYPTION_KEY, USER
@@ -265,6 +265,16 @@ async def test_the_session_keeps_when_auth0_says_the_token_expires(browser, auth
     assert before + timedelta(seconds=3590) < expires_at < before + timedelta(seconds=3610)
 
 
+async def test_the_session_cookie_lasts_no_longer_than_the_token(browser, auth0):
+    auth0.token_body = {"access_token": TOKEN, "token_type": "Bearer", "expires_in": 3600}
+
+    r = await browser.get("/callback/oauth2Client", params={"state": await start_login(browser), "code": CODE})
+
+    [session_cookie] = [c for c in r.headers.get_list("set-cookie") if c.startswith(f"{COOKIE_NAME}=")]
+    max_age = int(session_cookie.split("Max-Age=")[1].split(";")[0])
+    assert 3590 < max_age <= 3600
+
+
 async def test_a_first_login_makes_the_user(browser, auth0, engine):
     await browser.get("/callback/oauth2Client", params={"state": await start_login(browser), "code": CODE})
 
@@ -315,6 +325,34 @@ async def test_a_state_from_another_browser_is_refused(browser, auth0):
     assert r.status_code == 400
     assert r.json()["errors"][0]["detail"].startswith("Auth0 State parameter mismatch")
     assert auth0.calls == []
+
+
+async def test_a_state_that_is_not_ascii_is_refused_as_the_wrong_state(browser, auth0):
+    await start_login(browser)
+
+    r = await browser.get("/callback/oauth2Client", params={"state": "\u00e9t\u00e9", "code": CODE})
+
+    assert r.status_code == 400
+    assert r.json()["errors"][0]["detail"].startswith("Auth0 State parameter mismatch")
+
+
+async def test_the_wrong_state_leaves_the_login_cookie(browser, auth0):
+    # It may be someone else's callback: the user's own login can still come back
+    state = await start_login(browser)
+
+    await browser.get("/callback/oauth2Client", params={"state": "wrong", "code": CODE})
+
+    assert browser.cookies[LOGIN_COOKIE].startswith(state + ".")
+
+
+async def test_a_login_that_comes_back_and_fails_deletes_the_login_cookie(browser, auth0):
+    r = await browser.get(
+        "/callback/oauth2Client", params={"state": await start_login(browser), "error": "access_denied"}
+    )
+
+    assert r.status_code == 400
+    assert f'{LOGIN_COOKIE}=""' in r.headers["set-cookie"]
+    assert LOGIN_COOKIE not in browser.cookies
 
 
 async def test_a_login_cookie_without_a_code_verifier_is_refused(browser, auth0):

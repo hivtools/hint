@@ -88,10 +88,13 @@ async def test_a_guest_may_not_use_a_version_the_server_did_not_give_to_them(ver
         assert (await client.get("/on-a-version")).json() == INVALID_VERSION
 
 
-async def test_a_guest_may_not_use_a_version_of_a_project(api, version_app):
+async def test_a_guest_with_a_version_of_a_project_is_asked_to_log_in(api, version_app):
+    # A user whose session has ended: the Vue app sends them to the login page and keeps the tab's project (R6)
     version_id = (await create_project(api))["versions"][0]["id"]
     async with client_of(version_app, "guest", version_id, guest_versions="g1") as client:
-        assert (await client.get("/on-a-version")).json() == INVALID_VERSION
+        r = await client.get("/on-a-version")
+    assert r.status_code == 401
+    assert r.json()["errors"] == [{"error": "OTHER_ERROR", "detail": "Login required"}]
 
 
 async def test_a_logged_in_user_may_not_use_a_version_just_because_a_guest_header_names_it(version_app, engine):

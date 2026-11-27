@@ -10,7 +10,7 @@
 A login always starts a new session with a new id (app/services/web_sessions.py), and the session the browser had before
 ends. After a login the browser always goes to the app's start page, `/`.
 
-While a login with Auth0 is under way, the `state` and the PKCE code verifier are in a cookie of their own (`LOGIN_COOKIE`),
+While a login with Auth0 is under way, the `state` and the PKCE code verifier are in a cookie of their own (`login_cookie_name`),
 not in the session: nothing is written to the database for a login that is never finished. The callback must come back
 with the same `state` as that cookie. This stops "login CSRF": someone who logs in to Auth0 as themselves, keeps the
 callback address with their `code`, and gets someone else's browser to open it. Without the check, that browser would be
@@ -18,42 +18,42 @@ logged in as them, and its user would put their data in someone else's account.
 """
 
 import secrets
+from datetime import timedelta
 from pathlib import Path
 from typing import Annotated
 
 import structlog
-from fastapi import APIRouter, Depends, Form, Request, Response
+from fastapi import APIRouter, Form, Request, Response
 from fastapi.responses import FileResponse, RedirectResponse
 
 from app import schemas
-from app.clients.auth0_client import Auth0Client
-from app.config import Settings, get_settings
-from app.db.user_repository import UserRepository, get_user_repository
+from app.clients.auth0_client import Auth0
+from app.config import Settings
+from app.dependencies import SettingsDep, Users
 from app.errors import (
+    HintError,
     InvalidEmailError,
     LoginCodeMissingError,
     LoginStateMismatchError,
     LoginStateMissingError,
+    hint_error_response,
 )
-from app.services.web_sessions import CurrentWebSession, Sessions
+from app.services.web_sessions import CurrentWebSession, Sessions, delete_cookie, set_cookie
 
 log = structlog.get_logger()
 
 router = APIRouter(tags=["login"], include_in_schema=False)
 
-SettingsDep = Annotated[Settings, Depends(get_settings)]
-Users = Annotated[UserRepository, Depends(get_user_repository)]
-
 LOGIN_PAGE = Path(__file__).parent.parent / "pages" / "login.html"
 # Long enough to log in at Auth0, or to make an account there
-LOGIN_COOKIE_MAX_AGE_SECONDS = 15 * 60
+LOGIN_COOKIE_MAX_AGE = timedelta(minutes=15)
 
 
-def login_cookie_name(sessions: Sessions) -> str:
+def login_cookie_name(settings: Settings) -> str:
     """On https, the `__Host-` prefix makes the browser refuse the cookie unless this site set it, with `Secure`, for
     `/` and no `Domain`: another site under the same domain cannot set it. The dev stack is on http, which cannot have
     the prefix."""
-    return "__Host-hint_login" if sessions.secure_cookies else "hint_login"
+    return "__Host-hint_login" if settings.secure_cookies else "hint_login"
 
 
 @router.get("/login")
@@ -72,40 +72,38 @@ async def login_options(settings: SettingsDep) -> schemas.SuccessResponse[schema
     )
 
 
-def _start_auth0(auth0: Auth0Client, sessions: Sessions, settings: Settings, *, sign_up: bool) -> Response:
+def _start_auth0(auth0: Auth0, settings: Settings, *, sign_up: bool) -> Response:
     if not settings.auth0_configured:
         # The dev stack: there is no Auth0 to send the browser to
         return Response(status_code=404)
     start = auth0.start_login(sign_up=sign_up)
     response = RedirectResponse(start.url, status_code=303)
     # A new login replaces the cookie of an earlier one, so only the latest login can come back
-    response.set_cookie(
-        login_cookie_name(sessions),
+    set_cookie(
+        response,
+        settings,
+        login_cookie_name(settings),
         f"{start.state}.{start.code_verifier}",
-        max_age=LOGIN_COOKIE_MAX_AGE_SECONDS,
-        path="/",
-        secure=sessions.secure_cookies,
-        httponly=True,
-        # Lax: the browser sends it when Auth0 sends it back here (a top-level GET from another site)
-        samesite="lax",
+        max_age=LOGIN_COOKIE_MAX_AGE,
     )
     return response
 
 
 @router.get("/oauth2")
-async def oauth2(auth0: Auth0Client, sessions: Sessions, settings: SettingsDep) -> Response:
-    return _start_auth0(auth0, sessions, settings, sign_up=False)
+async def oauth2(auth0: Auth0, settings: SettingsDep) -> Response:
+    return _start_auth0(auth0, settings, sign_up=False)
 
 
 @router.get("/register")
-async def register(auth0: Auth0Client, sessions: Sessions, settings: SettingsDep) -> Response:
-    return _start_auth0(auth0, sessions, settings, sign_up=True)
+async def register(auth0: Auth0, settings: SettingsDep) -> Response:
+    return _start_auth0(auth0, settings, sign_up=True)
 
 
 @router.get("/callback/oauth2Client")
 async def auth0_callback(
     request: Request,
-    auth0: Auth0Client,
+    auth0: Auth0,
+    settings: SettingsDep,
     sessions: Sessions,
     users: Users,
     session: CurrentWebSession,
@@ -115,9 +113,24 @@ async def auth0_callback(
     if not state:
         raise LoginStateMissingError
     # The state and the code verifier that GET /oauth2 put in this browser. authlib's tokens have no "."
-    started_state, _, code_verifier = request.cookies.get(login_cookie_name(sessions), "").partition(".")
-    if not started_state or not code_verifier or not secrets.compare_digest(started_state, state):
+    cookie_name = login_cookie_name(settings)
+    started_state, _, code_verifier = request.cookies.get(cookie_name, "").partition(".")
+    # Compared as bytes: compare_digest refuses a str that is not ASCII, and the query can have anything in it
+    if not started_state or not code_verifier or not secrets.compare_digest(started_state.encode(), state.encode()):
+        # The cookie stays: this may be someone else's callback, and the user's own login can still come back
         raise LoginStateMismatchError
+    try:
+        response = await _finish_auth0_login(auth0, sessions, users, session, code, code_verifier)
+    except HintError as e:
+        # The login that the cookie was for has come back, and failed. It cannot be finished, so the cookie goes
+        response = hint_error_response(e, request.headers.get("accept-language"))
+    delete_cookie(response, settings, cookie_name)
+    return response
+
+
+async def _finish_auth0_login(
+    auth0: Auth0, sessions: Sessions, users: Users, session: CurrentWebSession, code: str | None, code_verifier: str
+) -> Response:
     if not code:
         raise LoginCodeMissingError
     # Auth0Error, if Auth0 gives no token or no user, is an unexpected error (500): the user can only try again
@@ -128,7 +141,6 @@ async def auth0_callback(
     user_id = await users.find_or_add_user(email)
     response = RedirectResponse("/", status_code=302)
     await sessions.log_in(response, session, user_id, token)
-    response.delete_cookie(login_cookie_name(sessions), path="/", secure=sessions.secure_cookies, httponly=True)
     log.info("Logged in with Auth0")
     return response
 
@@ -138,7 +150,7 @@ async def dev_login(
     settings: SettingsDep, sessions: Sessions, users: Users, session: CurrentWebSession, user: Annotated[str, Form()]
 ) -> Response:
     """Development only: log in as one of `HINT_DEV_USERS`, with no password. It makes the user if they do not exist, as
-    a first login with Auth0 does. Without HINT_DEV_USERS (as deployed) there is no such endpoint."""
+    a first login with Auth0 does. Without HINT_DEV_USERS (as deployed) it answers 404, as if it were not there."""
     if user not in settings.dev_users:
         if not settings.dev_users:
             return Response(status_code=404)
@@ -150,7 +162,7 @@ async def dev_login(
 
 
 @router.get("/logout")
-async def logout(settings: SettingsDep, sessions: Sessions, session: CurrentWebSession, auth0: Auth0Client) -> Response:
+async def logout(settings: SettingsDep, sessions: Sessions, session: CurrentWebSession, auth0: Auth0) -> Response:
     # A user who logged in with Auth0 is logged out of Auth0 too or Auth0 would log
     # them straight back in. Auth0 then sends the browser to the login page.
     with_auth0 = session is not None and session.logged_in_with_auth0 and settings.auth0_configured

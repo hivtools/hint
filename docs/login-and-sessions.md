@@ -10,7 +10,7 @@ used to call ADR. The code is in `hint-py/app/routers/login.py`, `hint-py/app/se
 |---|---|---|---|---|
 | New visitor, or one whose session has ended | none | none | n/a | nothing (ADR needs a login) |
 | Guest who has started work (`POST /guest/version`) | yes, `user_id` NULL, plus one `web_session_guest_version` row per version | browser-session cookie: deleted when the browser closes | 24 h after its last use, or when the browser closes | nothing |
-| User logged in with Auth0 (deployed) | yes, with the encrypted access token and when it expires | persistent, `Max-Age` 7 days, sent again when the expiry moves | when Auth0's access token expires (24 h after the login), 7 days after its last use, 30 days after the login at most, or at logout | their Auth0 access token |
+| User logged in with Auth0 (deployed) | yes, with the encrypted access token and when it expires | persistent, `Max-Age` 7 days (less if the session ends sooner), sent again when the expiry moves | when Auth0's access token expires (24 h after the login), 7 days after its last use, 30 days after the login at most, or at logout | their Auth0 access token |
 | User logged in with the dev login (development) | yes, no token | persistent, as above | 7 days after its last use, 30 days after the login at most, or at logout | `HINT_ADR_API_KEY` (or `ADR_TEST_KEY`) |
 
 The cookie holds a random id (`secrets.token_urlsafe(32)`). The table holds only its SHA-256, so a copy of the table cannot
@@ -39,14 +39,14 @@ sequenceDiagram
     participant A as Python API
     participant DB as Postgres
     B->>A: GET /projects (Cookie: hint_session=ID)
-    A->>DB: web_session where id_hash = sha256(ID)
-    A->>A: expires_at > now, created_at > now - 30 days,<br/>access_token_expires_at > now, and the token decrypts?
+    A->>DB: web_session where id_hash = sha256(ID), expires_at > now,<br/>created_at > now - 30 days, access_token_expires_at > now
+    A->>A: the token decrypts?
     alt no row, or it has ended
         A-->>B: answered as the guest user
     else live row
         opt the expiry was last moved more than 5 minutes ago
             A->>DB: expires_at = now + 7 days (24 h for a guest)
-            A-->>B: Set-Cookie again, Max-Age 7 days (logged in only)
+            A-->>B: Set-Cookie again, Max-Age 7 days or what is left (logged in only)
         end
         A-->>B: answered as user_id
     end
@@ -77,7 +77,7 @@ sequenceDiagram
     A->>DB: find or add the user
     A->>DB: delete the browser's old session, if any
     A->>DB: new row: sha256(new id), user, encrypt(T), T's expiry
-    A-->>B: 302 to /<br/>Set-Cookie: hint_session=new id (7 days)<br/>delete __Host-hint_login
+    A-->>B: 302 to /<br/>Set-Cookie: hint_session=new id (7 days, or until T expires)<br/>delete __Host-hint_login
 ```
 
 - **The `state`** stops "login CSRF": someone logs in to Auth0 as themselves, keeps the callback address with their code,
@@ -86,7 +86,9 @@ sequenceDiagram
 - **PKCE** (the verifier `V` and its challenge `C`): a code that is stolen on its way back (from a log, the browser's
   history) is no use without `V`, and only this browser's cookie has it.
 - **The login cookie** is separate from the session, so a login that is started and never finished leaves nothing in
-  the database. On https its name has the `__Host-` prefix, so no other site under the same domain can set it.
+  the database. On https its name has the `__Host-` prefix, so no other site under the same domain can set it. It is
+  deleted when its login comes back, whether the login works or fails (no code, no email). A callback with the wrong
+  state leaves it: that may be someone else's callback, and the user's own login can still come back.
 - **A new id at each login**: an id someone had before the login (for example one planted in the browser) is no use
   after it.
 - `GET /register` is the same, with Auth0's sign-up screen.
@@ -102,7 +104,9 @@ the API, 24 hours. (The "Implicit / Hybrid Flow Access Token Lifetime" is for to
 the browser. This app gets its token from `/oauth/token`, so that setting does not apply.)
 
 **The session ends when the token expires**, whatever the idle and 30 day limits say. The user is then a guest: an
-endpoint that needs a login answers 401, and the Vue app sends them to `/login?error=SessionExpired`. Auth0 usually still
+endpoint that needs a login answers 401, and the Vue app sends them to `/login?error=SessionExpired`. A request on a
+version of a project (`X-Version-Id`) answers 401 too, not the 403 `INVALID_VERSION` of a version that is not theirs, so
+the tab keeps its project and goes on with it after the login (target design R6). Auth0 usually still
 has its own session, so logging in again is one click, and gives a new session and a new token. A token that no key
 decrypts (its key was removed from `HINT_SESSION_ENCRYPTION_KEYS`) ends the session the same way.
 
@@ -138,5 +142,5 @@ At a login, the guest's session row (and so its list) is deleted, and the versio
 ## Clean-up
 
 Rows are deleted at logout and when a login replaces a session. A row that has expired stays in the table, but lets
-nobody in, as every read checks the expiry. Deleting them, and the guest versions no session lists, is for the scheduled
+nobody in, as every read checks the expiry in its query. Deleting them, and the guest versions no session lists, is for the scheduled
 maintenance job (target design R9), which is not written yet.

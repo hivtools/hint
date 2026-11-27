@@ -10,7 +10,7 @@ from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 from sqlalchemy import URL
 
-from app.services.token_encryption import TokenEncryption
+from app.token_encryption import TokenEncryption
 
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 LogFormat = Literal["auto", "console", "json"]
@@ -49,8 +49,8 @@ class Settings(BaseSettings):
     adr_schema_last_year: str = "country-estimates-26"
 
     # How this API calls ADR for a user:
-    # - A user who logged in with single sign-on has an Auth0 access token. The proxy passes it to this API. ADR is
-    #   called as that user. This is what happens in a real deployment.
+    # - A user who logged in with single sign-on has an Auth0 access token, kept in their session. ADR is called as
+    #   that user. This is what happens in a real deployment.
     # - In development, by default, SSO is turned off and so the users have no token.
     #   `adr_api_key` is then the key of one user on ADR, and every user is called as that user.
     # If a request has neither, it cannot call ADR.
@@ -92,7 +92,7 @@ class Settings(BaseSettings):
     auth0_audience: str = "naomi"
     # The ADR scope gives an access token that ADR accepts, so that this API can call ADR as the user
     auth0_scope: str = "openid profile email access:adr"
-    # The keys that encrypt the Auth0 access tokens in the `web_session` table (app/services/token_encryption.py), comma
+    # The keys that encrypt the Auth0 access tokens in the `web_session` table (app/token_encryption.py), comma
     # separated, the one that encrypts first. Make one with
     # `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`. Needed with Auth0.
     session_encryption_keys: Annotated[list[SecretStr], NoDecode] = []
@@ -156,6 +156,11 @@ class Settings(BaseSettings):
     @property
     def auth0_configured(self) -> bool:
         return bool(self.auth0_domain and self.auth0_client_id)
+
+    @property
+    def secure_cookies(self) -> bool:
+        """The cookies are `Secure` when the app is on https (always, deployed). The dev stack is on http."""
+        return self.application_url.startswith("https://")
 
     @field_validator("log_level", mode="before")
     @classmethod

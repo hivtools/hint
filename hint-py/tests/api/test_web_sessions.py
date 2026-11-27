@@ -118,6 +118,17 @@ async def test_the_expiry_is_moved_at_most_every_5_minutes(browser, clock, engin
     assert after.expires_at.replace(tzinfo=UTC) == START + timedelta(minutes=6, days=7)
 
 
+async def test_a_cookie_sent_again_lasts_no_longer_than_the_30_days(browser, clock):
+    await browser.post("/dev-login", data={"user": USER})
+
+    for _ in range(26):
+        clock.move(days=1)
+        r = await browser.get("/me")
+
+    # 4 days are left of the 30, fewer than the 7 days that a use adds
+    assert f"Max-Age={4 * 24 * 3600}" in r.headers["set-cookie"]
+
+
 async def test_a_guest_cookie_is_not_sent_again(browser, clock):
     await browser.post("/guest/version")
 

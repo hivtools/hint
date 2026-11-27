@@ -21,8 +21,8 @@ from app.db.web_session_repository import WebSessionRepository
 from app.dependencies import GUEST_USER
 from app.main import app
 from app.schemas import FileType
-from app.services.token_encryption import TokenEncryption
 from app.services.web_sessions import COOKIE_NAME
+from app.token_encryption import TokenEncryption
 from tests.support import SESSION_ENCRYPTION_KEY
 
 STATE = json.dumps({"datasets": {}, "model_fit": {"id": "abc"}, "step": 3})
