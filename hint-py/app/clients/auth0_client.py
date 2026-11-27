@@ -76,7 +76,7 @@ def create_auth0_oauth_client(
     )
 
 
-class Auth0:
+class Auth0Client:
     def __init__(self, client: AsyncOAuth2Client, settings: Settings):
         self.client = client
         self.settings = settings
@@ -138,8 +138,8 @@ class Auth0:
         return email if isinstance(email, str) else None
 
 
-def get_auth0(request: Request, settings: Annotated[Settings, Depends(get_settings)]) -> Auth0:
-    return Auth0(request.app.state.auth0_oauth, settings)
+def get_auth0_client(request: Request, settings: Annotated[Settings, Depends(get_settings)]) -> Auth0Client:
+    return Auth0Client(request.app.state.auth0_oauth, settings)
 
 
-Auth0Client = Annotated[Auth0, Depends(get_auth0)]
+Auth0 = Annotated[Auth0Client, Depends(get_auth0_client)]

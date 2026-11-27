@@ -1,7 +1,7 @@
 # hint-py
 
-Python (FastAPI) backend for hint. It is being built up alongside the Kotlin app, which still handles authentication:
-the nginx proxy passes the user's identity to this API in headers (see `app/dependencies.py`).
+Python (FastAPI) backend for hint. It logs users in (Auth0, or the dev login in development) and keeps their sessions
+in Postgres: see `docs/login-and-sessions.md` and `app/services/web_sessions.py`.
 
 ### Prerequisites
 
@@ -21,6 +21,7 @@ app/errors.py        errors in the format the Vue app expects, with translated m
 app/logging_setup.py where the logs go (see Logging below)
 app/messages.py      looks up translations in app/locale/ (gettext .po files, one per language, read with Babel)
 app/clock.py         the time, in UTC, in one place so the tests can move it
+app/token_encryption.py  encrypts the Auth0 access tokens kept in the sessions
 app/pages/           the login page (a static file; the app's own page is the front-end build)
 app/clients/         the HTTP services this API calls: hintr, ADR, GitHub and Auth0
 app/storage/         the files on the share: the uploads this API writes, and the results hintr writes

@@ -30,13 +30,12 @@ None of this needs a user, so nothing here asks who the user is.
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Request, Response
 from fastapi.responses import PlainTextResponse
 from starlette.staticfiles import StaticFiles
 
-from app.config import Settings, get_settings
+from app.dependencies import SettingsDep
 
 router = APIRouter(tags=["pages"], include_in_schema=False)
 
@@ -52,9 +51,6 @@ def _files(directory: str) -> StaticFiles:
     # file outside the folder. It is made at the first request, and in development the build may not exist yet:
     # `check_dir=False` stops it failing (a 500) when the folder is missing, so the request gets a 404 instead.
     return StaticFiles(directory=directory, check_dir=False)
-
-
-SettingsDep = Annotated[Settings, Depends(get_settings)]
 
 
 @router.api_route("/public/{path:path}", methods=["GET", "HEAD"])

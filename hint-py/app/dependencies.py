@@ -26,6 +26,7 @@ from app import schemas
 from app.clients.github_client import GitHub
 from app.config import Settings, get_settings
 from app.db.project_repository import ProjectRepository, get_project_repository
+from app.db.user_repository import UserRepository, get_user_repository
 from app.db.version_repository import VersionRepository, get_version_repository
 from app.errors import (
     GitHubTokenRequiredError,
@@ -53,11 +54,17 @@ class User:
         return self.id == GUEST_USER
 
 
+def _login_required() -> HTTPException:
+    """401: the Vue app sends the user to the login page (Kotlin: SecurePaths)."""
+    return HTTPException(status_code=401, detail="Login required")
+
+
 def current_user(session: CurrentWebSession) -> User:
-    if session is None or session.user_id is None:
+    user_id = session.user_id if session else None
+    if user_id is None:
         # Nobody has logged in. A guest who was given versions has a session that lists them
         return User(id=GUEST_USER, guest_version_ids=session.guest_version_ids if session else frozenset())
-    return User(id=session.user_id)
+    return User(id=user_id)
 
 
 def current_adr_access_token(session: CurrentWebSession) -> str | None:
@@ -67,7 +74,7 @@ def current_adr_access_token(session: CurrentWebSession) -> str | None:
 
     The token is a credential. Use it only to call ADR, never put it in a response, a log line or an error message.
     """
-    if session is None or session.user_id is None:
+    if session is None or session.is_guest:
         return None
     return session.access_token or None
 
@@ -94,11 +101,20 @@ async def current_version_id(
     the server gave to them (`POST /guest/version`). Anything else, including no header at all, is a 403 with the error
     code INVALID_VERSION, and the Vue app then clears the tab's state and starts again from the Projects page. This is
     checked on every request: a version id is hard to guess, but that is not what keeps users out of each other's files.
+
+    One exception: a guest with a version of a project is a user whose session has ended (they logged out in another
+    tab, or their login expired). That is a 401, as for any endpoint that needs a login: the Vue app sends them to the
+    login page and the tab keeps its state, so after the login it goes on with the same project (target design R6). If
+    they log in as someone else, the version is not theirs and they get the 403 then.
     """
     if not version_id:
         raise InvalidVersionError()
     if user.is_guest:
-        allowed = version_id in user.guest_version_ids
+        if version_id in user.guest_version_ids:
+            return version_id
+        if await versions.get_owner(version_id) is not None:
+            raise _login_required()
+        allowed = False
     else:
         allowed = await find_owned_version(version_id, user, versions) is not None
     if not allowed:
@@ -109,12 +125,14 @@ async def current_version_id(
 def logged_in_user(user: Annotated[User, Depends(current_user)]) -> User:
     """For endpoints that guests may not use (Kotlin: SecurePaths)."""
     if user.is_guest:
-        raise HTTPException(status_code=401, detail="Login required")
+        raise _login_required()
     return user
 
 
 LoggedInUser = Annotated[User, Depends(logged_in_user)]
+SettingsDep = Annotated[Settings, Depends(get_settings)]
 Projects = Annotated[ProjectRepository, Depends(get_project_repository)]
+Users = Annotated[UserRepository, Depends(get_user_repository)]
 Versions = Annotated[VersionRepository, Depends(get_version_repository)]
 
 

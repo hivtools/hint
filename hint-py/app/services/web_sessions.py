@@ -16,9 +16,10 @@ How long a session lasts:
   (`GUEST_IDLE_TIMEOUT`).
 - `expires_at` is moved on only when the last move is more than 5 minutes old (`EXPIRY_REFRESH_INTERVAL`), so most
   requests do not write. Only then does a logged in user get a new `Set-Cookie`.
-- Every read checks all of these, so a row that is still in the table lets nobody in after its end.
+- Every read checks all of these in its query (`get_live_session`), so a row that is still in the table lets nobody in
+  after its end.
 
-The access token is kept encrypted (app/services/token_encryption.py). A session whose token no key decrypts (the key
+The access token is kept encrypted (app/token_encryption.py). A session whose token no key decrypts (the key
 was removed) has ended too.
 
 A visitor with no session, or a session that has ended, is the guest user. Nothing is written for them until they need a
@@ -38,7 +39,7 @@ from app import clock
 from app.clients.auth0_client import Auth0Token
 from app.config import Settings, get_settings
 from app.db.web_session_repository import WebSessionRepository, WebSessionRow, get_web_session_repository
-from app.services.token_encryption import TokenEncryption
+from app.token_encryption import TokenEncryption
 
 log = structlog.get_logger()
 
@@ -64,6 +65,10 @@ class WebSession:
     guest_version_ids: frozenset[str]
 
     @property
+    def is_guest(self) -> bool:
+        return self.user_id is None
+
+    @property
     def logged_in_with_auth0(self) -> bool:
         """A logout then ends their Auth0 session too."""
         return self.access_token is not None
@@ -85,19 +90,22 @@ class WebSessions:
         if not session_id:
             return None
         now = clock.utc_now()
-        row = await self.session_repository.get_session(_hash(session_id))
-        # Every rule about how long a session lasts is here. A row that has ended stays in the table until the clean-up,
-        # and lets nobody in
-        if row is None or row.expires_at <= now or _latest_end(row) <= now:
+        # A row that has ended stays in the table until the clean-up, and the query does not find it
+        row = await self.session_repository.get_live_session(
+            _hash(session_id), now=now, created_after=now - MAX_SESSION_AGE
+        )
+        if row is None:
             return None
         session = self._from_row(row)
         if session is None:
             return None
-        idle_timeout = USER_IDLE_TIMEOUT if row.user_id else GUEST_IDLE_TIMEOUT
+        idle_timeout = _idle_timeout(session)
         if row.expires_at - idle_timeout < now - EXPIRY_REFRESH_INTERVAL:
             await self.session_repository.extend_session(row.id_hash, now + idle_timeout)
-            if row.user_id:
-                self._set_cookie(response, session_id, persistent=True)
+            if not session.is_guest:
+                # The cookie lasts as long as the session can: no longer than its end, however often it is used
+                end = _latest_end(row.created_at, row.access_token_expires_at)
+                self._set_session_cookie(response, session_id, max_age=min(idle_timeout, end - now))
         return session
 
     async def start_guest(self, response: Response) -> WebSession:
@@ -116,27 +124,38 @@ class WebSessions:
     async def log_out(self, response: Response, session: WebSession | None) -> None:
         if session is not None:
             await self.session_repository.delete_session(session.id_hash)
-        response.delete_cookie(COOKIE_NAME, path="/", secure=self.secure_cookies, httponly=True, samesite="lax")
+        delete_cookie(response, self.settings, COOKIE_NAME)
+
+    async def add_guest_version(self, session: WebSession, version_id: str) -> None:
+        """`version_id` is now one of the guest's versions (POST /guest/version)."""
+        await self.session_repository.add_guest_version(session.id_hash, version_id)
 
     async def _start(self, response: Response, user_id: str | None, token: Auth0Token | None) -> WebSession:
         session_id = secrets.token_urlsafe(32)
         now = clock.utc_now()
         id_hash = _hash(session_id)
+        session = WebSession(
+            id_hash=id_hash,
+            user_id=user_id,
+            access_token=token.access_token if token else None,
+            guest_version_ids=frozenset(),
+        )
+        idle_timeout = _idle_timeout(session)
         await self.session_repository.create_session(
             id_hash,
             user_id=user_id,
             access_token=self._encrypt(token.access_token) if token else None,
             access_token_expires_at=token.expires_at if token else None,
             created_at=now,
-            expires_at=now + (USER_IDLE_TIMEOUT if user_id else GUEST_IDLE_TIMEOUT),
+            expires_at=now + idle_timeout,
         )
-        self._set_cookie(response, session_id, persistent=user_id is not None)
-        return WebSession(
-            id_hash=id_hash,
-            user_id=user_id,
-            access_token=token.access_token if token else None,
-            guest_version_ids=frozenset(),
-        )
+        if session.is_guest:
+            # A cookie the browser forgets when it closes
+            self._set_session_cookie(response, session_id, max_age=None)
+        else:
+            end = _latest_end(now, token.expires_at if token else None)
+            self._set_session_cookie(response, session_id, max_age=min(idle_timeout, end - now))
+        return session
 
     def _encrypt(self, token: str) -> str:
         if self._encryption is None:
@@ -160,30 +179,40 @@ class WebSessions:
             guest_version_ids=row.guest_version_ids,
         )
 
-    def _set_cookie(self, response: Response, session_id: str, *, persistent: bool) -> None:
-        # HttpOnly: no script can read it. SameSite=Lax: the browser still sends it on the redirect back from Auth0.
-        # Secure when the app is on https (always, deployed); the dev stack is on http.
-        response.set_cookie(
-            COOKIE_NAME,
-            session_id,
-            max_age=int(USER_IDLE_TIMEOUT.total_seconds()) if persistent else None,
-            path="/",
-            secure=self.secure_cookies,
-            httponly=True,
-            samesite="lax",
-        )
-
-    @property
-    def secure_cookies(self) -> bool:
-        return self.settings.application_url.startswith("https://")
+    def _set_session_cookie(self, response: Response, session_id: str, *, max_age: timedelta | None) -> None:
+        set_cookie(response, self.settings, COOKIE_NAME, session_id, max_age=max_age)
 
 
-def _latest_end(row: WebSessionRow) -> datetime:
+def set_cookie(response: Response, settings: Settings, name: str, value: str, *, max_age: timedelta | None) -> None:
+    """Sets one of the login's cookies (the session, and the state of a login with Auth0). HttpOnly: no script can read
+    it. SameSite=Lax: the browser still sends it on the redirect back from Auth0, a top-level GET from another site.
+    Secure on https. `max_age` None: the browser forgets it when it closes."""
+    response.set_cookie(
+        name,
+        value,
+        max_age=max(0, int(max_age.total_seconds())) if max_age is not None else None,
+        path="/",
+        secure=settings.secure_cookies,
+        httponly=True,
+        samesite="lax",
+    )
+
+
+def delete_cookie(response: Response, settings: Settings, name: str) -> None:
+    """Deletes a cookie that `set_cookie` set: the same attributes, or the browser keeps it."""
+    response.delete_cookie(name, path="/", secure=settings.secure_cookies, httponly=True, samesite="lax")
+
+
+def _idle_timeout(session: WebSession) -> timedelta:
+    return GUEST_IDLE_TIMEOUT if session.is_guest else USER_IDLE_TIMEOUT
+
+
+def _latest_end(created_at: datetime, access_token_expires_at: datetime | None) -> datetime:
     """When the session ends, however often it is used: 30 days after the login, or when Auth0 says the access token
-    stops working, if that is sooner."""
-    end = row.created_at + MAX_SESSION_AGE
-    if row.access_token_expires_at is not None:
-        end = min(end, row.access_token_expires_at)
+    stops working, if that is sooner. `get_live_session` checks the same in its query."""
+    end = created_at + MAX_SESSION_AGE
+    if access_token_expires_at is not None:
+        end = min(end, access_token_expires_at)
     return end
 
 

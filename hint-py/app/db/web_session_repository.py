@@ -4,7 +4,7 @@ encryption of the token) are in app/services/web_sessions.py, this only reads an
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import delete, insert, select, update
+from sqlalchemy import delete, insert, or_, select, update
 
 from app.clock import as_utc
 from app.db.database import DbSession
@@ -15,7 +15,7 @@ from app.db.models import WebSession, WebSessionGuestVersion
 class WebSessionRow:
     id_hash: bytes
     user_id: str | None
-    # Encrypted, as it is in the table (app/services/token_encryption.py)
+    # Encrypted, as it is in the table (app/token_encryption.py)
     access_token: str | None
     access_token_expires_at: datetime | None
     created_at: datetime
@@ -48,10 +48,20 @@ class WebSessionRepository:
             )
         )
 
-    async def get_session(self, id_hash: bytes) -> WebSessionRow | None:
-        """The row, whether or not it has expired: app/services/web_sessions.py decides that."""
+    async def get_live_session(self, id_hash: bytes, *, now: datetime, created_after: datetime) -> WebSessionRow | None:
+        """The row, if its session has not ended at `now`: not idle for too long (`expires_at`), made after
+        `created_after`, and with an Auth0 token (if it has one) that still works. The ends are checked here, in the
+        query, so that a row that has ended and is still in the table lets nobody in. How long each one is, is decided
+        in app/services/web_sessions.py."""
         row = (
-            await self.db_session.execute(select(WebSession).where(WebSession.id_hash == id_hash))
+            await self.db_session.execute(
+                select(WebSession).where(
+                    WebSession.id_hash == id_hash,
+                    WebSession.expires_at > now,
+                    WebSession.created_at > created_after,
+                    or_(WebSession.access_token_expires_at.is_(None), WebSession.access_token_expires_at > now),
+                )
+            )
         ).scalar_one_or_none()
         if row is None:
             return None
