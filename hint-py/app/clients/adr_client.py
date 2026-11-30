@@ -33,9 +33,9 @@ from fastapi import Depends, Header, Request
 from pydantic import SecretStr
 
 from app.clients.responses import TIMEOUT_SECONDS, HintResponse, hint_status, parse_json
-from app.config import Settings, get_settings
-from app.dependencies import current_adr_access_token
-from app.errors import (
+from app.core.config import Settings, get_settings
+from app.core.dependencies import current_adr_access_token
+from app.core.errors import (
     AdrResourceError,
     FileTooLargeError,
     HintError,
@@ -44,7 +44,7 @@ from app.errors import (
     NoResponseFromAdrError,
     NotOnAdrError,
 )
-from app.messages import negotiate_language, t
+from app.core.messages import negotiate_language, t
 from app.utils.byte_limit import MB, TooMuchData, within_limit_async
 from app.utils.http_streams import read_in_thread
 
@@ -125,8 +125,8 @@ def _no_cookies() -> CookieJar:
 def adr_authorization(settings: Settings, access_token: str | None) -> SecretStr | None:
     """The value of the `Authorization` header for a call to ADR, or None if there is none.
 
-    - In a real deployment, every user logs in with single sign-on. The proxy passes their Auth0 access token to this
-      API. Their calls go to ADR as them, with that token.
+    - In a real deployment, every user logs in with single sign-on. Their session keeps their Auth0 access token, and
+      their calls go to ADR as them, with that token.
     - In development, the users have no token. If `adr_api_key` is set, every call uses that key. The key is the key of
       one user on ADR.
 

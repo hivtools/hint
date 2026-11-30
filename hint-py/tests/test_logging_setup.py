@@ -1,4 +1,4 @@
-"""Where the logs go and what they look like (app/logging_setup.py). `isolated_logging` in conftest.py puts the loggers
+"""Where the logs go and what they look like (app/core/logging_setup.py). `isolated_logging` in conftest.py puts the loggers
 back after each test."""
 
 import json
@@ -13,8 +13,8 @@ import structlog
 import uvicorn.config
 from pydantic import ValidationError
 
-from app.config import LogFormat, LogLevel, Settings
-from app.logging_setup import RESERVED_FIELDS, UVICORN_LOGGERS, LogHandler, configure_logging
+from app.core.config import LogFormat, LogLevel, Settings
+from app.core.logging_setup import RESERVED_FIELDS, UVICORN_LOGGERS, LogHandler, configure_logging
 
 log = structlog.get_logger()
 
@@ -137,6 +137,18 @@ def test_the_query_string_of_a_request_is_not_in_the_access_log(capsys, otel):
     assert '"GET /download/result/abc HTTP/1.1" 400' in line
     assert "SECRET" not in line
     assert "a@b.c" not in otel.records[0].getMessage()
+
+
+def test_an_email_in_the_path_of_a_request_is_not_in_the_access_log(capsys, otel):
+    configure()
+
+    logging.getLogger("uvicorn.access").info(
+        '%s - "%s %s HTTP/%s" %d', "127.0.0.1:1234", "GET", "/user/someone%40b.c@x.org/exists?a=b", "1.1", 200
+    )
+
+    [line] = lines(capsys)
+    assert '"GET /user/<email>/exists HTTP/1.1" 200' in line
+    assert "x.org" not in otel.records[0].getMessage()
 
 
 def test_a_secret_in_the_address_of_a_call_that_the_api_makes_is_not_in_the_log(capsys, otel):
@@ -274,7 +286,7 @@ def test_auto_is_json_when_stderr_is_not_a_terminal(capsys):
 
 
 def test_auto_is_console_in_a_terminal(capsys, monkeypatch):
-    monkeypatch.setattr("app.logging_setup._is_terminal", lambda: True)
+    monkeypatch.setattr("app.core.logging_setup._is_terminal", lambda: True)
     configure(log_format="auto")
     log.info("hello")
     [line] = lines(capsys)
@@ -288,7 +300,7 @@ def test_console_has_colours_in_a_terminal_and_not_otherwise(capsys, monkeypatch
     log.info("hello")
     assert "\x1b[" not in capsys.readouterr().err
 
-    monkeypatch.setattr("app.logging_setup._is_terminal", lambda: True)
+    monkeypatch.setattr("app.core.logging_setup._is_terminal", lambda: True)
     configure()
     log.info("hello")
     assert "\x1b[" in capsys.readouterr().err

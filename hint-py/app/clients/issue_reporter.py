@@ -14,9 +14,9 @@ from pydantic import SecretStr
 from pydantic_core import to_jsonable_python
 
 from app.clients.responses import TIMEOUT_SECONDS, HintResponse
-from app.config import Settings, get_settings
-from app.messages import negotiate_language, t
-from app.schemas import ErrorReport
+from app.core.config import Settings, get_settings
+from app.core.messages import negotiate_language, t
+from app.core.schemas import ErrorReport
 
 log = structlog.get_logger()
 

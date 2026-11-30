@@ -1,11 +1,11 @@
-"""The page of the Vue app, and the built files at /public/ (app/routers/pages.py)."""
+"""The page of the Vue app, and the built files at /public/ (app/routers/front_end.py)."""
 
 from pathlib import Path
 
 import httpx2
 import pytest
 
-from app.routers.pages import APP_PAGES
+from app.routers.front_end import APP_PAGES
 
 PAGE = "<!DOCTYPE html><html><body><div id=app></div></body></html>"
 
@@ -27,7 +27,7 @@ def static_dir(tmp_path: Path, settings_overrides: dict) -> Path:
 async def test_each_page_of_the_app_is_the_built_page(
     anonymous_client: httpx2.AsyncClient, static_dir: Path, path: str
 ):
-    # No identity headers: nobody needs to be logged in to get the page. The app then asks GET /me
+    # No session cookie: nobody needs to be logged in to get the page. The app then asks GET /me
     r = await anonymous_client.get(path)
 
     assert r.status_code == 200

@@ -4,11 +4,11 @@ from typing import NamedTuple
 from sqlalchemy import Integer, String, delete, func, insert, literal, select, update
 from sqlalchemy.dialects import postgresql, sqlite
 
-from app import schemas
+from app.core import schemas
+from app.core.errors import LoadFailedError, VersionDoesNotExistError
+from app.core.schemas import FileType
 from app.db.database import DbSession
 from app.db.models import File, Project, ProjectVersion, VersionFile
-from app.errors import LoadFailedError, VersionDoesNotExistError
-from app.schemas import FileType
 
 
 class VersionOwner(NamedTuple):
@@ -222,6 +222,10 @@ class VersionRepository:
         await self.set_files_for_version(new_version_id, await self.get_version_files(parent_version_id))
 
     async def _next_version_number(self, project_id: int | None) -> int:
+        if project_id is None:
+            # A guest's version is in no project, so it is the first. Counting all the versions with no project would
+            # number one guest's version after every other guest's (Kotlin's `PROJECT_ID.eq(null)` matched no row)
+            return 1
         highest = await self.db_session.scalar(
             select(func.max(ProjectVersion.version_number)).where(ProjectVersion.project_id == project_id)
         )

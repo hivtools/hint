@@ -11,8 +11,8 @@ from typing import Annotated
 import structlog
 from fastapi import APIRouter, Depends, Request
 
-from app import schemas
-from app.dependencies import (
+from app.core import schemas
+from app.core.dependencies import (
     LoggedInUser,
     ParentVersionOfUser,
     ProjectOfUser,
@@ -22,10 +22,10 @@ from app.dependencies import (
     find_owned_version,
     requested_version_id,
 )
-from app.errors import EmptyBodyError
-from app.ids import new_version_id
-from app.schemas import SuccessResponse, empty_success, success
+from app.core.errors import EmptyBodyError
+from app.core.schemas import SuccessResponse, empty_success, success
 from app.services.project_service import ProjectService, get_project_service
+from app.utils.ids import new_version_id
 
 log = structlog.get_logger()
 
