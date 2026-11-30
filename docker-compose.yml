@@ -31,17 +31,14 @@ services:
         condition: service_healthy
 
   db-users:
-    image: ghcr.io/hivtools/hint-user-cli:main
-    entrypoint:
-      - sh
-      - -c
-      - |
-        for user in "test.user@example.com password" "naomi-support@imperial.ac.uk password" "guest"; do
-          sh /userCLI/bin/userCLI add-user $$user || true
-        done
+    # The users of the development stack (scripts/dev-users.sql), added with plain SQL
+    image: ghcr.io/hivtools/hint-db:main
+    entrypoint: ["psql", "-h", "db", "-U", "hintuser", "-d", "hint", "-v", "ON_ERROR_STOP=1", "-q", "-f", "/dev-users.sql"]
+    environment:
+      PGPASSWORD: changeme
     configs:
-      - source: user-cli-config
-        target: /etc/hint/config.properties
+      - source: dev-users
+        target: /dev-users.sql
     depends_on:
       db-migrate:
         condition: service_completed_successfully
@@ -181,6 +178,5 @@ services:
         condition: service_healthy
 
 configs:
-  user-cli-config:
-    content: |
-      db_url=jdbc:postgresql://db/hint
+  dev-users:
+    file: ./scripts/dev-users.sql
