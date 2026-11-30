@@ -1,0 +1,50 @@
+name: "Start the stack for the browser e2e tests"
+description: >-
+  Everything the Playwright tests need: the front end built, the whole dev stack (scripts/dev.sh up) and the browser.
+  The e2e tests and the snapshot update both use this, so the snapshots are made on the stack they are checked on.
+
+inputs:
+  ghcr-username:
+    description: "User for ghcr.io"
+    required: true
+  ghcr-password:
+    description: "Token for ghcr.io"
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - name: Make shared env
+      uses: ./.github/actions/make-shared-env
+      with:
+        ghcr-username: ${{ inputs.ghcr-username }}
+        ghcr-password: ${{ inputs.ghcr-password }}
+
+    # scripts/dev.sh runs the stubs of the contract tests, in this environment
+    - uses: ./.github/actions/setup-python-env
+      with:
+        working-directory: contract-tests
+
+    # The Python API serves the page of the app and the built files (src/app/static/public)
+    - name: Build the front end
+      run: npm run build --prefix=src/app/static && npm run copy --prefix=src/app/static
+      shell: bash
+
+    # The whole stack, as in development: nginx on :8080 in front of the Python API, with hintr (mock model), postgres
+    # and redis. The app needs all of it: it asks the Python API who the user is (GET /me) before it starts. The ADR
+    # stub, not the real dev ADR, which only accepts some IP addresses.
+    - name: Start the dev stack
+      run: scripts/dev.sh up
+      shell: bash
+      env:
+        OTEL: 0
+        REAL_ADR: 0
+
+    # Playwright itself comes from package-lock.json (make-shared-env installs it). Here we install only the browser for
+    # that version. The tests run headless, so the headless shell is enough. The browser is not cached: the Playwright
+    # docs advise against it, and the slow part is the system packages (fonts), which apt installs and a cache of the
+    # browser does not include.
+    - name: Install playwright et al
+      run: npx playwright install --with-deps --only-shell --no-progress chromium
+      shell: bash
+      working-directory: src/app/static
