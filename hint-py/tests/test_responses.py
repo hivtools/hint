@@ -1,10 +1,10 @@
-"""`HintResponse`, the answer in the format of this API that both clients return."""
+"""`HintResponse`, the format of every answer of this API."""
 
 import json
 
 import pytest
 
-from app.clients.responses import HintResponse
+from app.core.responses import HintResponse
 from tests.hintr import SUCCESS
 
 

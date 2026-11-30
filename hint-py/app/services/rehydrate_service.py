@@ -20,6 +20,7 @@ the hashes in the state. It can do that only for files that were uploaded before
 """
 
 import asyncio
+from dataclasses import dataclass
 from typing import IO, Annotated, Any
 
 import structlog
@@ -29,7 +30,6 @@ from pydantic_core import from_json
 
 from app.clients.adr_client import Adr, AdrClient
 from app.clients.hintr_client import Hintr, HintrClient
-from app.clients.responses import HintResponse
 from app.core.errors import (
     FailedZipRehydrateError,
     RehydrateCalibrateIdUnknownError,
@@ -126,35 +126,39 @@ def _check_shape(state: Any) -> _State:
         raise RehydrateMissingInputFileError from None
 
 
+@dataclass(frozen=True)
+class RehydratedProject:
+    """What the Vue app needs to load the project: the notes, and the project state as it was read, not changed."""
+
+    notes: str | None
+    state: Any
+
+
 class RehydrateService:
-    """Loads a project from an output zip. Each method answers with a `HintResponse`: `{notes, state}` for the Vue app,
-    or the failure of the download from ADR. It raises one of the errors of the checks (all 400), or the failure of
-    hintr if it cannot say whether a task exists."""
+    """Loads a project from an output zip. Each method gives the notes and the state of the project. It raises one of the errors of the checks (all 400), the error of the download from ADR, or the failure of hintr if
+    it cannot say whether a task exists."""
 
     def __init__(self, hintr: HintrClient, adr: AdrClient, storage: UploadStorage):
         self._hintr = hintr
         self._adr = adr
         self._storage = storage
 
-    async def from_upload(self, output_zip: IO[bytes]) -> HintResponse:
+    async def from_upload(self, output_zip: IO[bytes]) -> RehydratedProject:
         """The notes and the state of the project in a zip that the user uploaded. The file must support `seek`."""
         return await self._load(output_zip)
 
-    async def from_adr(self, resource: AdrResource) -> HintResponse:
+    async def from_adr(self, resource: AdrResource) -> RehydratedProject:
         """The notes and the state of the project in an output zip on ADR.
 
         The zip is downloaded as the user from ADR's own address, as an import of an input file is (see
-        `app/services/adr_imports.py`). If the link is not on ADR, or there is no credential for ADR, the error is raised.
-        If the download fails, the failure is the answer.
+        `app/services/adr_imports.py`). If the link is not on ADR, there is no credential for ADR, or the download
+        fails, the error is raised.
         """
         file = self._adr.file_at(resource.url)
-        async with self._adr.spooled_download(file, file_types.OUTPUT_ZIP.max_upload_bytes) as (
-            downloaded,
-            content,
-        ):
-            return await self._load(content) if downloaded.ok else downloaded
+        async with self._adr.spooled_download(file, file_types.OUTPUT_ZIP.max_upload_bytes) as content:
+            return await self._load(content)
 
-    async def _load(self, output_zip: IO[bytes]) -> HintResponse:
+    async def _load(self, output_zip: IO[bytes]) -> RehydratedProject:
         try:
             entries = await asyncio.to_thread(
                 read_entries, output_zip, {PROJECT_STATE_PATH: MAX_STATE_BYTES, NOTES_PATH: MAX_NOTES_BYTES}
@@ -169,9 +173,7 @@ class RehydrateService:
         state = _parse_state(state_bytes)
         await self._check(_check_shape(state))
         notes = None if notes_bytes is None else notes_bytes.decode("utf-8", errors="replace")
-        # The state is the JSON that was read, not changed. `errors` is null, as in hintr's own answers and as Kotlin sent
-        # it here. Other answers have an empty list.
-        return HintResponse(200, {"data": {"notes": notes, "state": state}, "errors": None, "status": "success"})
+        return RehydratedProject(notes=notes, state=state)
 
     async def _check(self, state: _State) -> None:
         """The input files come first, then the model fit, then the calibration: the first that fails is the error.

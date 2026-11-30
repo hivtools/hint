@@ -14,7 +14,8 @@ in Postgres: see `docs/login-and-sessions.md` and `app/services/web_sessions_ser
 app/main.py          creates the FastAPI app and includes the routers
 app/core/            what the whole app shares: settings from HINT_* environment variables (config.py), FastAPI
                      dependencies such as who is making the request (dependencies.py), request and response models
-                     (schemas.py), errors in the format the Vue app expects (errors.py), their translations
+                     (schemas.py), the envelope of every answer (responses.py), errors in the format the Vue app
+                     expects and which of them keep the request's database changes (errors.py), their translations
                      (messages.py, from the gettext .po files in locale/, read with Babel), where the logs go
                      (logging_setup.py, see Logging below) and the spans of outgoing calls (telemetry.py)
 app/db/              engine and session (database.py), SQLAlchemy tables (models.py), and the queries, one repository per

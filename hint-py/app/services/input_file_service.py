@@ -7,20 +7,22 @@ about the type: its URL, the extensions that hintr accepts and the size limit of
 (`app/services/adr_imports.py`) call it. An import also calls
 `refuse_wrong_extension` before it downloads the file, so that a file of the wrong type is not downloaded.
 
-The rule that matters most: once the file is stored and recorded, a failed validation is answered and not raised. A
-raised error rolls back the request's transaction, which would drop the new file from the version. The user must keep
-the new file and see why it is not valid (and the Vue app has already taken the old file off the screen).
+The rule that matters most: the version's file changes even when the user sees an error. The Vue app takes the old
+file off the screen as soon as an upload starts, so a refused file takes the old file off the version too, and a new
+file that is not valid stays the version's file while the user sees why. hintr's validation is hintr's answer, success
+or failure, passed on as it is (a pass-through, which is an answer like any other, so the changes are kept). The errors
+of this module that come after a change are raised with `keeping_changes()`, so that the change is committed with them.
 """
 
 import re
 from typing import IO, Annotated
 
-from fastapi import Depends, Header
+from fastapi import Depends
 
 from app.clients.hintr_client import Hintr, HintrClient
-from app.clients.responses import HintResponse
 from app.core import schemas
-from app.core.errors import EmptyFileNameError, HintError, InvalidFileExtensionError, MissingShapeFileError
+from app.core.errors import EmptyFileNameError, InvalidFileExtensionError, MissingShapeFileError
+from app.core.responses import HintResponse
 from app.core.schemas import FileType
 from app.services.file_types import INPUT_FILE_TYPES, InputFileType
 from app.services.version_files import Files, VersionFiles
@@ -42,28 +44,27 @@ def _wrong_extension(spec: InputFileType, filename: str) -> InvalidFileExtension
 class InputFileService:
     """The input files of the version in the request, as hintr validates them.
 
-    Both methods return the answer for the browser: hintr's validation, or the error that the user should see. It is
-    a `HintResponse`, as hintr's own answer is, so a caller can also read whether the file is valid.
+    `save` and `validate` return hintr's validation, success or failure, to pass on to the browser as it is. The errors
+    that this API finds itself are raised.
     """
 
-    def __init__(self, files: VersionFiles, storage: UploadStorage, hintr: HintrClient, accept_language: str | None):
+    def __init__(self, files: VersionFiles, storage: UploadStorage, hintr: HintrClient):
         self._files = files
         self._storage = storage
         self._hintr = hintr
-        self._accept_language = accept_language
 
-    async def refuse_wrong_extension(self, file_type: FileType, filename: str) -> HintResponse | None:
-        """The answer that refuses a file whose name has an extension that the type does not have, or None if the
-        extension is a good one. Check this before the file is received, written or downloaded.
+    async def refuse_wrong_extension(self, file_type: FileType, filename: str) -> None:
+        """Raises `InvalidFileExtensionError` for a file whose name has an extension that the type does not have. Check
+        this before the file is received, written or downloaded.
 
         A refused file is not written, and the version's file of this type is taken off: the Vue app has already taken it
-        off the screen when the upload or import started.
+        off the screen when the upload or import started. The error keeps that change.
         """
         refused = _wrong_extension(INPUT_FILE_TYPES[file_type], filename)
         if refused is None:
-            return None
+            return
         await self._files.remove(file_type)
-        return self._answer(refused)
+        raise refused.keeping_changes()
 
     async def save(
         self,
@@ -84,9 +85,7 @@ class InputFileService:
         """
         if not filename:
             raise EmptyFileNameError()
-        refused = await self.refuse_wrong_extension(file_type, filename)
-        if refused is not None:
-            return refused
+        await self.refuse_wrong_extension(file_type, filename)
         stored_name = await self._storage.save(source, filename)
         saved = await self._files.record(
             file_type,
@@ -110,21 +109,13 @@ class InputFileService:
         # So the version must have a shape file before the user adds any of the other files
         shape = await self._files.get_file(FileType.SHAPE)
         if shape is None:
-            return self._answer(MissingShapeFileError())
+            # In `save`, the version keeps the new file all the same (see the top of this module)
+            raise MissingShapeFileError().keeping_changes()
         return await self._hintr.validate_survey_and_programme(file_type, file, shape.path)
 
-    def _answer(self, error: HintError) -> HintResponse:
-        # Answered and not raised, so that the request's transaction commits (see the top of this module)
-        return error.hint_response(self._accept_language)
 
-
-def get_input_file_service(
-    files: Files,
-    storage: Uploads,
-    hintr: Hintr,
-    accept_language: Annotated[str | None, Header()] = None,
-) -> InputFileService:
-    return InputFileService(files, storage, hintr, accept_language)
+def get_input_file_service(files: Files, storage: Uploads, hintr: Hintr) -> InputFileService:
+    return InputFileService(files, storage, hintr)
 
 
 InputFiles = Annotated[InputFileService, Depends(get_input_file_service)]
