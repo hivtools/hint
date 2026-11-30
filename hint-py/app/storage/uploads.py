@@ -1,7 +1,11 @@
-"""Writes the uploaded files to the uploads folder. This folder is the Azure Files share, and hintr reads the files from it.
+"""The uploads folder: this API writes the uploaded files to it. This folder is the Azure Files share, and hintr reads the
+files from it.
 
-The name of a file is `<MD5 of the content in upper case>.<extension>`. If a user uploads the same file again, the file
-is already there. Projects that the Kotlin app saved find their files with the same names.
+`UploadStorage` is the one place that knows how the folder is laid out. Everything else holds a file's stored name (the
+`hash` of a version's file in the database) and asks `UploadStorage` where the file is, or whether it is there.
+
+The stored name of a file is `<MD5 of the content in upper case>.<extension>`. If a user uploads the same file again, the
+file is already there. Projects that the Kotlin app saved find their files with the same names.
 """
 
 import asyncio
@@ -10,8 +14,11 @@ import os
 import shutil
 import tempfile
 from pathlib import Path
-from typing import IO
+from typing import IO, Annotated
 
+from fastapi import Depends
+
+from app.core.config import Settings, get_settings
 from app.core.errors import NullInFileNameError
 from app.utils.byte_limit import MB
 
@@ -82,17 +89,34 @@ def _store(directory: Path, source: IO[bytes], filename: str) -> str:
 
 class UploadStorage:
     def __init__(self, directory: str):
-        self._directory = Path(directory)
+        # Kept as the text of the setting, so that hintr is told a path with `/` on every system
+        self._directory = directory
 
-    async def has_file(self, name: str) -> bool:
+    def path_for_hintr(self, stored_name: str) -> str:
+        """The path that hintr is told the file is at. hintr has the share at the same path as this API (see
+        `upload_dir` in `app/core/config.py`)."""
+        return f"{self._directory}/{stored_name}"
+
+    @staticmethod
+    def stored_name_in_hintr_path(path: str) -> str:
+        """The stored name of the file at a path that hintr reported, for example in the state of a saved project. hintr
+        sees the share at its own mount, which may not be where this API has it now, so only the last part of the path
+        is the name."""
+        return path.rsplit("/", 1)[-1]
+
+    def path_of(self, stored_name: str) -> Path:
+        """Where this API reads the file. Check `exists` first: a name from the database may not be a file here."""
+        return Path(self._directory) / stored_name
+
+    async def exists(self, stored_name: str) -> bool:
         """Whether a file with this stored name is in the folder. A name that is empty, or is `.` or `..`, or has a path
         separator, is not the name of a file of the folder, so it is never found."""
-        if name in ("", ".", "..") or "/" in name or "\\" in name:
+        if stored_name in ("", ".", "..") or "/" in stored_name or "\\" in stored_name:
             return False
-        return await asyncio.to_thread((self._directory / name).is_file)
+        return await asyncio.to_thread(self.path_of(stored_name).is_file)
 
     async def save(self, source: IO[bytes], filename: str) -> str:
-        """Writes the file, unless it is already there. Returns the name of the file, which contains its hash.
+        """Writes the file, unless it is already there. Returns the stored name of the file, which contains its hash.
 
         The source must support `seek`, so that it can be read again from the start. An upload does."""
         # The name comes from the user, and the extension of the name is part of the stored name. A null character is not
@@ -100,4 +124,11 @@ class UploadStorage:
         # Postgres also refuses it in text. Either way the request would end as a 500, so refuse it here with a 400.
         if "\x00" in filename:
             raise NullInFileNameError()
-        return await asyncio.to_thread(_store, self._directory, source, filename)
+        return await asyncio.to_thread(_store, Path(self._directory), source, filename)
+
+
+def get_upload_storage(settings: Annotated[Settings, Depends(get_settings)]) -> UploadStorage:
+    return UploadStorage(settings.upload_dir)
+
+
+Uploads = Annotated[UploadStorage, Depends(get_upload_storage)]
