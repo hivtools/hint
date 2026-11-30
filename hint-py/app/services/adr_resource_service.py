@@ -28,7 +28,6 @@ import structlog
 from fastapi import Depends
 
 from app.clients.adr_client import Adr, AdrClient, ResourceUpload
-from app.clients.responses import HintResponse
 from app.core.errors import (
     AdrHashUnavailableError,
     DescriptionRequiredError,
@@ -36,7 +35,9 @@ from app.core.errors import (
     InvalidResourceTypeError,
     MissingUploadFileError,
     ResourceIdRequiredError,
+    ServiceFailedError,
 )
+from app.core.responses import HintResponse
 from app.core.schemas import FileType
 from app.services.file_types import input_file_type_on_adr, is_output_on_adr
 from app.services.task_results import Results, TaskResults
@@ -90,7 +91,8 @@ class AdrResourceService:
         Raises an error for a request that cannot be done (see `app/core/errors.py`): a resource type that is not known, no
         description for an output, no resource id for an input file, an input file that the version does not have, no
         credential for ADR, or no way to get the hash of the resource. If hintr cannot give the output, hintr's failure
-        is raised (`HintrFailedError`). If ADR fails, or does not answer, the answer is the failure.
+        is raised (`ServiceFailedError`). If ADR fails to take the file, or does not answer, ADR's failure is the answer
+        (a pass-through).
 
         A resource that ADR has already with the same file (the same hash) is a success that sends nothing.
         """
@@ -112,10 +114,11 @@ class AdrResourceService:
         )
         if push.resource_id is None:
             return await self._adr.create_resource(push.dataset_id, upload)
-        stored = await self._adr.resource_hash(push.resource_id)
-        if not stored.ok:
-            raise AdrHashUnavailableError
-        if stored.data == upload.hash:
+        try:
+            stored = await self._adr.resource_hash(push.resource_id)
+        except ServiceFailedError:
+            raise AdrHashUnavailableError from None
+        if stored == upload.hash:
             return HintResponse.success(True)
         return await self._adr.update_resource(push.resource_id, upload)
 

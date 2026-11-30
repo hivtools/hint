@@ -5,6 +5,7 @@ from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.config import Settings
+from app.core.errors import HintError
 
 
 def create_engine(settings: Settings) -> AsyncEngine:
@@ -19,9 +20,20 @@ def create_db_session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSe
 
 
 async def get_db_session(request: Request) -> AsyncIterator[AsyncSession]:
-    """One db session, and one transaction, per request: committed when the endpoint returns, rolled back if it raises."""
-    async with request.app.state.db_session_factory() as db_session, db_session.begin():
-        yield db_session
+    """One db session, and one transaction, per request: committed when the endpoint returns, rolled back if it raises.
+
+    The one exception is an error that keeps the changes (`HintError.keeping_changes()`): the transaction is committed,
+    and then the user gets the error. A refused input file is taken off the version this way.
+
+    Closing the session rolls back anything that was not committed."""
+    async with request.app.state.db_session_factory() as db_session:
+        try:
+            yield db_session
+        except HintError as error:
+            if error.keeps_changes:
+                await db_session.commit()
+            raise
+        await db_session.commit()
 
 
 # scope="function" makes the commit happen as soon as the endpoint returns, before the response is sent. By default

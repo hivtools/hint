@@ -9,7 +9,7 @@ from typing import Any
 
 from app.clients.adr_client import AdrClient
 from app.core.config import Settings
-from app.core.errors import AdrFetchingDatasetsError
+from app.core.errors import AdrFetchingDatasetsError, ServiceFailedError
 from app.core.schemas import AdrDatasetType
 from app.services.file_types import OUTPUT_ZIP
 
@@ -41,11 +41,13 @@ async def find_datasets(
         years = [settings.adr_schema_this_year, settings.adr_schema_last_year]
 
     # The Vue app never asks to see the datasets that the user has no permission to use. Only tests do.
-    answer = await adr.search_datasets(years, MAX_DATASETS, show_inaccessible)
-    if not answer.ok:
-        raise AdrFetchingDatasetsError(answer.status_code, NO_ADR_ACCOUNT in str(answer.envelope))
+    try:
+        found = await adr.search_datasets(years, MAX_DATASETS, show_inaccessible)
+    except ServiceFailedError as failed:
+        raise AdrFetchingDatasetsError(
+            failed.answer.status_code, NO_ADR_ACCOUNT in str(failed.answer.envelope)
+        ) from None
 
-    found = answer.data
     if dataset_type == AdrDatasetType.INPUT:
         return [dataset for dataset in found if dataset["resources"]]
     return [dataset for dataset in found if has_output_zip(dataset)]

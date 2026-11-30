@@ -1,7 +1,9 @@
 """The hintr API, the R service that validates inputs, builds chart data and runs the model.
 
-hintr answers in the format the Vue app expects, so most answers are passed on as they are. What is not hintr's own
-format is made to look like it (see `HintResponse.from_service`). Each call returns a `HintResponse`.
+hintr answers in the format the Vue app expects, so most answers are passed on as they are: those calls return hintr's
+answer, success or failure, as a `HintResponse` (a pass-through, see app/clients/responses.py). What is not hintr's own
+format is made to look like it (`answer_from_service`). The few calls whose answer this API reads return the data, and
+raise `ServiceFailedError` with hintr's failure.
 """
 
 from collections.abc import AsyncIterator, Mapping
@@ -15,10 +17,11 @@ from fastapi.responses import StreamingResponse
 from pydantic_core import to_jsonable_python
 from starlette.background import BackgroundTask
 
-from app.clients.responses import TIMEOUT_SECONDS, HintResponse
+from app.clients.responses import TIMEOUT_SECONDS, answer_from_service
 from app.core.config import Settings
-from app.core.errors import HintrFailedError
+from app.core.errors import ServiceFailedError
 from app.core.messages import negotiate_language, t
+from app.core.responses import HintResponse
 from app.core.schemas import DownloadResult, FileType, HintrFile, ModelOptions
 
 log = structlog.get_logger()
@@ -41,7 +44,7 @@ def create_hintr_http_client(settings: Settings) -> httpx2.AsyncClient:
 class HintrClient:
     """Calls to hintr on behalf of one request, so they carry that request's language (hintr translates its messages).
 
-    It returns hintr's answer in the format of this API, which the router sends back to the browser.
+    A pass-through call returns hintr's answer in the format of this API, which the router sends back to the browser.
     """
 
     def __init__(self, http: httpx2.AsyncClient, language: str):
@@ -68,7 +71,7 @@ class HintrClient:
         except httpx2.RequestError:
             log.exception("No response from hintr", method=method, path=path)
             return HintResponse.failure(500, t("noResponse", negotiate_language(self._language)))
-        return HintResponse.from_service(r, negotiate_language(self._language))
+        return answer_from_service(r, negotiate_language(self._language))
 
     # The calls that have a body. The files are the ones hint looked up for the version, hintr reads them from the
     # uploads folder. Each of hintr's calls has its own shape: the files are the whole body, or under "data", or in
@@ -123,13 +126,13 @@ class HintrClient:
         """The files are by the name of the type, and null where the version has no file of that type."""
         return await self.forward("POST", "/review-input/metadata", json={"data": files, "iso3": iso3})
 
-    # The calls that hint needs the answer of, not only to pass it on. If hintr does not succeed, `HintrFailedError` is
+    # The calls that hint needs the answer of, not only to pass it on. If hintr does not succeed, `ServiceFailedError` is
     # raised with hintr's answer, and that answer is what the browser gets.
 
     async def _data(self, method: str, path: str, params: Mapping[str, str]) -> Any:
         answer = await self.forward(method, path, params)
         if not answer.ok:
-            raise HintrFailedError(answer)
+            raise ServiceFailedError(answer)
         return answer.data
 
     async def task_exists(self, task_id: str) -> bool:
@@ -161,7 +164,7 @@ class HintrClient:
         """The debug zip of a model run: the task's inputs and options, for a developer to run it again.
 
         The zip goes on to the browser in pieces, as hintr sends it. It keeps hintr's content type, file name (in the
-        Content-Disposition) and length. If hintr does not send the zip, `HintrFailedError` is raised with hintr's
+        Content-Disposition) and length. If hintr does not send the zip, `ServiceFailedError` is raised with hintr's
         answer.
         """
         path = f"/model/debug/{quote(task_id, safe='')}"
@@ -174,16 +177,16 @@ class HintrClient:
             r = await self._http.send(request, stream=True)
         except httpx2.RequestError:
             log.exception("No response from hintr", method="GET", path=path)
-            raise HintrFailedError(HintResponse.failure(500, t("noResponse", language))) from None
+            raise ServiceFailedError(HintResponse.failure(500, t("noResponse", language))) from None
         if not r.is_success:
             try:
                 await r.aread()
             except httpx2.RequestError:
                 log.exception("No response from hintr", method="GET", path=path)
-                raise HintrFailedError(HintResponse.failure(500, t("noResponse", language))) from None
+                raise ServiceFailedError(HintResponse.failure(500, t("noResponse", language))) from None
             finally:
                 await r.aclose()
-            raise HintrFailedError(HintResponse.from_service(r, language))
+            raise ServiceFailedError(answer_from_service(r, language))
         headers = {name: r.headers[name] for name in FILE_HEADERS if name in r.headers}
         headers.setdefault("content-type", "application/octet-stream")
         log.info("Sending the debug zip of a task", task=task_id, size=r.headers.get("content-length"))
