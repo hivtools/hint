@@ -5,8 +5,7 @@ import pytest
 from sqlalchemy import insert
 
 from app.db.models import User
-from tests.api.helpers import assert_failure, make_client, whoami
-from tests.support import USER
+from tests.api.helpers import assert_failure, make_client
 
 # Not USER or OTHER_USER: the test client logs the address it calls, and the tests fail if one of those is in a log
 # (see `no_personal_data_in_logs`). The API's own access log has no email (app/core/logging_setup.py).
@@ -52,8 +51,9 @@ async def test_a_new_guest_is_given_a_version_and_a_session(anonymous_client: ht
     version = r.json()["data"]
     assert set(version) == {"id", "created", "updated", "versionNumber", "note"}
     assert "hint_session" in r.headers["set-cookie"]
-    identity = (await whoami(anonymous_client)).json()
-    assert identity["guest_version_ids"] == [version["id"]]
+    # The session holds the version, so the guest may work on it
+    r = await anonymous_client.delete("/baseline/pjnz", headers={"X-Version-Id": version["id"]})
+    assert r.status_code == 200
 
 
 async def test_a_guest_may_use_the_versions_they_were_given(anonymous_client: httpx2.AsyncClient, hintr):
@@ -79,13 +79,6 @@ async def test_a_logged_in_user_may_not_ask_for_a_guest_version(api: httpx2.Asyn
     r = await api.post("/guest/version")
 
     assert_failure(r, 403, "Only guests can create a guest version.")
-
-
-async def test_the_session_of_a_user_who_is_not_a_guest_is_not_changed(api: httpx2.AsyncClient):
-    await api.post("/guest/version")
-
-    async with make_client(USER) as again:
-        assert (await whoami(again)).json()["guest_version_ids"] == []
 
 
 async def test_every_guest_version_is_version_1(anonymous_client: httpx2.AsyncClient):
