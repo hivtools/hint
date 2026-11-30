@@ -1,9 +1,9 @@
 import pytest
 
+from app.core.errors import VersionDoesNotExistError
 from app.db.project_repository import ProjectRepository
 from app.db.user_repository import UserRepository
 from app.db.version_repository import VersionRepository
-from app.errors import VersionDoesNotExistError
 from app.services.project_service import ProjectService
 from tests.support import USER
 

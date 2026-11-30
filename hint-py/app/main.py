@@ -7,31 +7,34 @@ from fastapi import FastAPI
 from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
 
 from app.clients.adr_client import create_adr_http_client
+from app.clients.auth0_client import create_auth0_oauth_client
 from app.clients.github_client import create_github_http_client
 from app.clients.hintr_client import create_hintr_http_client
 from app.clients.issue_reporter import create_issue_report_http_client
-from app.config import get_settings
+from app.core.config import get_settings
+from app.core.errors import register_error_handlers
+from app.core.logging_setup import configure_logging
+from app.core.telemetry import trace_outgoing_calls
 from app.db.database import create_db_session_factory, create_engine
-from app.errors import register_error_handlers
-from app.logging_setup import configure_logging
 from app.middleware.upload_limit import UploadSizeLimitMiddleware
 from app.routers import (
     adr,
     calibrate_results,
     downloads,
     error_report,
+    front_end,
     hintr_forwards,
     input_files,
     items,
+    login,
     me,
     model,
-    pages,
     projects,
     rehydrate,
     review_inputs,
+    users,
 )
 from app.services.file_types import upload_file_types
-from app.telemetry import trace_outgoing_calls
 
 # pyproject.toml is the one place the version is set. The project is not installed as a package, so there is no
 # package metadata to read it from.
@@ -48,7 +51,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     app.state.adr_http = create_adr_http_client(get_settings())
     app.state.github_http = create_github_http_client(get_settings())
     app.state.issue_report_http = create_issue_report_http_client()
+    app.state.auth0_oauth = create_auth0_oauth_client(get_settings())
     yield
+    await app.state.auth0_oauth.aclose()
     await app.state.issue_report_http.aclose()
     await app.state.github_http.aclose()
     await app.state.adr_http.aclose()
@@ -81,7 +86,9 @@ app.include_router(adr.router)
 app.include_router(rehydrate.router)
 app.include_router(error_report.router)
 app.include_router(me.router)
-app.include_router(pages.router)
+app.include_router(login.router)
+app.include_router(users.router)
+app.include_router(front_end.router)
 
 
 @app.get("/version")

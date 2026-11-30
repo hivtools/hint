@@ -13,8 +13,8 @@ from fastapi.responses import Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.clients.responses import DEFAULT_ERROR, HintResponse
-from app.config import get_settings
-from app.messages import negotiate_language, t
+from app.core.config import get_settings
+from app.core.messages import negotiate_language, t
 from app.utils.byte_limit import MB
 
 log = structlog.get_logger()
@@ -102,6 +102,35 @@ class UserDoesNotExistError(HintError):
 class InvalidEmailError(HintError):
     def __init__(self):
         super().__init__("invalidEmail", 400)
+
+
+class GuestsOnlyError(HintError):
+    """POST /guest/version, by a user who is logged in."""
+
+    def __init__(self):
+        super().__init__("guestsOnly", 403)
+
+
+class LoginStateMissingError(HintError):
+    """The callback from Auth0 has no state, so it cannot be matched to a login that this browser started."""
+
+    def __init__(self):
+        super().__init__("auth0StateMissing", 400)
+
+
+class LoginStateMismatchError(HintError):
+    """The callback from Auth0 has a state that this browser did not start (it is not in its login cookie): possibly someone else's
+    login."""
+
+    def __init__(self):
+        super().__init__("auth0StateMismatch", 400)
+
+
+class LoginCodeMissingError(HintError):
+    """The callback from Auth0 has the right state but no code (the user cancelled, or Auth0 sent an error)."""
+
+    def __init__(self):
+        super().__init__("auth0CodeMissing", 400)
 
 
 class MissingCalibrateDataError(HintError):

@@ -1,12 +1,9 @@
 """Who is making the request, and which projects and versions they may use.
 
-Authentication still lives in the Kotlin app. The nginx proxy in front of both apps asks Kotlin who the user is and
-passes the answer on in headers (see proxy/snippets/python.conf), so this API only ever reads headers. When login and
-sessions move to Python, only `current_user` needs to change.
-
-The project version a request works on is a separate matter: the browser tab sends it, and `current_version_id` checks
-that the user may use it. The Auth0 access token of a single sign-on user comes the same way, in
-`current_adr_access_token`.
+The user comes from the session cookie (app/services/web_sessions.py): a logged in user, or the guest user for anyone
+else. The project version a request works on is a separate matter: the browser tab sends it, and `current_version_id`
+checks that the user may use it. The Auth0 access token of a single sign-on user is kept in their session, and
+`current_adr_access_token` gives it to the endpoints that call ADR.
 
 The project endpoints name a project or version in their path. `owned_project` and `owned_version` check that it is the
 user's before the endpoint runs, and give the endpoint an `OwnedProject` or `OwnedVersion`. The repositories do not check
@@ -25,18 +22,20 @@ from fastapi import Depends, Header, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import SecretStr
 
-from app import schemas
 from app.clients.github_client import GitHub
-from app.config import Settings, get_settings
-from app.db.project_repository import ProjectRepository, get_project_repository
-from app.db.version_repository import VersionRepository, get_version_repository
-from app.errors import (
+from app.core import schemas
+from app.core.config import Settings, get_settings
+from app.core.errors import (
     GitHubTokenRequiredError,
     InvalidVersionError,
     NotInGitHubTeamError,
     ProjectDoesNotExistError,
     VersionDoesNotExistError,
 )
+from app.db.project_repository import ProjectRepository, get_project_repository
+from app.db.user_repository import UserRepository, get_user_repository
+from app.db.version_repository import VersionRepository, get_version_repository
+from app.services.web_sessions import CurrentWebSession
 
 log = structlog.get_logger()
 
@@ -55,28 +54,29 @@ class User:
         return self.id == GUEST_USER
 
 
-def current_user(
-    x_hint_user: Annotated[str | None, Header()] = None,
-    x_hint_guest_versions: Annotated[str | None, Header()] = None,
-) -> User:
-    if not x_hint_user:
-        # Only happens if the API is reached without going through the proxy
-        raise HTTPException(status_code=401, detail="Missing identity header")
-    user = User(id=x_hint_user)
-    if not user.is_guest:
-        return user
-    # A comma separated list, kept in the Kotlin session (see `Session.addGuestVersionId`)
-    ids = frozenset(v.strip() for v in (x_hint_guest_versions or "").split(",") if v.strip())
-    return User(id=x_hint_user, guest_version_ids=ids)
+def _login_required() -> HTTPException:
+    """401: the Vue app sends the user to the login page (Kotlin: SecurePaths)."""
+    return HTTPException(status_code=401, detail="Login required")
 
 
-def current_adr_access_token(x_hint_access_token: Annotated[str | None, Header()] = None) -> str | None:
-    """The user's Auth0 access token, which the proxy passes on for single sign-on users so that ADR can be called as
-    them. It is None for everyone else (a guest, a password login, anyone whose token the session does not hold).
+def current_user(session: CurrentWebSession) -> User:
+    user_id = session.user_id if session else None
+    if user_id is None:
+        # Nobody has logged in. A guest who was given versions has a session that lists them
+        return User(id=GUEST_USER, guest_version_ids=session.guest_version_ids if session else frozenset())
+    return User(id=user_id)
+
+
+def current_adr_access_token(session: CurrentWebSession) -> str | None:
+    """The user's Auth0 access token, kept in the session of a single sign-on user so that ADR can be called as them. It
+    is None for everyone else (a guest, a dev login). The session ends when the token expires
+    (app/services/web_sessions.py), so a token here still works.
 
     The token is a credential. Use it only to call ADR, never put it in a response, a log line or an error message.
     """
-    return x_hint_access_token or None
+    if session is None or session.is_guest:
+        return None
+    return session.access_token or None
 
 
 def requested_version_id(x_version_id: Annotated[str | None, Header()] = None) -> str | None:
@@ -101,11 +101,20 @@ async def current_version_id(
     the server gave to them (`POST /guest/version`). Anything else, including no header at all, is a 403 with the error
     code INVALID_VERSION, and the Vue app then clears the tab's state and starts again from the Projects page. This is
     checked on every request: a version id is hard to guess, but that is not what keeps users out of each other's files.
+
+    One exception: a guest with a version of a project is a user whose session has ended (they logged out in another
+    tab, or their login expired). That is a 401, as for any endpoint that needs a login: the Vue app sends them to the
+    login page and the tab keeps its state, so after the login it goes on with the same project (target design R6). If
+    they log in as someone else, the version is not theirs and they get the 403 then.
     """
     if not version_id:
         raise InvalidVersionError()
     if user.is_guest:
-        allowed = version_id in user.guest_version_ids
+        if version_id in user.guest_version_ids:
+            return version_id
+        if await versions.get_owner(version_id) is not None:
+            raise _login_required()
+        allowed = False
     else:
         allowed = await find_owned_version(version_id, user, versions) is not None
     if not allowed:
@@ -116,12 +125,14 @@ async def current_version_id(
 def logged_in_user(user: Annotated[User, Depends(current_user)]) -> User:
     """For endpoints that guests may not use (Kotlin: SecurePaths)."""
     if user.is_guest:
-        raise HTTPException(status_code=401, detail="Login required")
+        raise _login_required()
     return user
 
 
 LoggedInUser = Annotated[User, Depends(logged_in_user)]
+SettingsDep = Annotated[Settings, Depends(get_settings)]
 Projects = Annotated[ProjectRepository, Depends(get_project_repository)]
+Users = Annotated[UserRepository, Depends(get_user_repository)]
 Versions = Annotated[VersionRepository, Depends(get_version_repository)]
 
 

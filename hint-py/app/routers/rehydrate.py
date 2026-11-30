@@ -11,8 +11,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, File, UploadFile
 from fastapi.responses import Response
 
-from app.dependencies import current_user, logged_in_user
-from app.schemas import AdrResource
+from app.core.dependencies import current_user, logged_in_user
+from app.core.schemas import AdrResource
 from app.services.file_types import OUTPUT_ZIP
 from app.services.rehydrate_service import Rehydrate
 

@@ -24,8 +24,8 @@ from app.clients.adr_client import (
     create_adr_http_client,
 )
 from app.clients.responses import HintResponse
-from app.config import Settings
-from app.errors import NoAdrCredentialsError, NotOnAdrError
+from app.core.config import Settings
+from app.core.errors import NoAdrCredentialsError, NotOnAdrError
 from app.utils import http_streams
 from tests.adr import FakeAdr, ckan_error, ckan_ok, file_response
 from tests.support import ADR_KEY, ADR_TOKEN, ADR_WAF_SECRET

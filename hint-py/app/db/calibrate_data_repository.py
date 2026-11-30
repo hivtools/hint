@@ -8,7 +8,7 @@ from pathlib import Path
 
 import duckdb
 
-from app.schemas import FilterQuery
+from app.core.schemas import FilterQuery
 
 
 def _float32(column: str) -> str:

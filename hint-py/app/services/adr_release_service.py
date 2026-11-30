@@ -13,7 +13,7 @@ from fastapi import Depends
 
 from app.clients.adr_client import Adr, AdrClient
 from app.clients.responses import HintResponse
-from app.schemas import AdrDatasetType
+from app.core.schemas import AdrDatasetType
 from app.services.adr_datasets import has_output_zip
 
 
