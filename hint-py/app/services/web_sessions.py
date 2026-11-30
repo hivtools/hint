@@ -74,6 +74,15 @@ class WebSession:
         return self.access_token is not None
 
 
+@dataclass(frozen=True)
+class _LiveSession:
+    """A session that has not ended, with what keeping it alive needs: its row, and the id for the cookie."""
+
+    session_id: str
+    row: WebSessionRow
+    session: WebSession
+
+
 class WebSessions:
     """Reads the session of a request, and starts and ends sessions. It sets the cookie on the response it is given."""
 
@@ -85,28 +94,56 @@ class WebSessions:
         )
 
     async def get_current(self, request: Request, response: Response) -> WebSession | None:
-        """The live session of the request, or None (no cookie, an unknown id, or a session that has ended)."""
-        session_id = request.cookies.get(COOKIE_NAME)
+        """The live session of the request, or None. Using it keeps it alive."""
+        now = clock.utc_now()
+        live = await self._find_live(request.cookies.get(COOKIE_NAME), now)
+        if live is None:
+            return None
+        await self._extend_if_due(live, response, now)
+        return live.session
+
+    async def _find_live(self, session_id: str | None, now: datetime) -> _LiveSession | None:
+        """The session, or None if it has ended. It has ended if:
+
+        - the request has no cookie;
+        - no live row has its id: unknown, idle for too long, older than `MAX_SESSION_AGE`, or with an Auth0 token
+          that has expired (`get_live_session` checks these in its query, so a row that has ended and is still in the
+          table lets nobody in);
+        - no key decrypts its access token (the key that encrypted it has been removed).
+        """
         if not session_id:
             return None
-        now = clock.utc_now()
-        # A row that has ended stays in the table until the clean-up, and the query does not find it
         row = await self.session_repository.get_live_session(
             _hash(session_id), now=now, created_after=now - MAX_SESSION_AGE
         )
         if row is None:
             return None
-        session = self._from_row(row)
-        if session is None:
-            return None
-        idle_timeout = _idle_timeout(session)
-        if row.expires_at - idle_timeout < now - EXPIRY_REFRESH_INTERVAL:
-            await self.session_repository.extend_session(row.id_hash, now + idle_timeout)
-            if not session.is_guest:
-                # The cookie lasts as long as the session can: no longer than its end, however often it is used
-                end = _latest_end(row.created_at, row.access_token_expires_at)
-                self._set_session_cookie(response, session_id, max_age=min(idle_timeout, end - now))
-        return session
+        access_token = None
+        if row.access_token is not None:
+            access_token = self._decrypt(row.access_token)
+            if access_token is None:
+                # The user logs in again to get a new token
+                log.warning("No key decrypts the access token of a session, so it has ended")
+                return None
+        session = WebSession(
+            id_hash=row.id_hash,
+            user_id=row.user_id,
+            access_token=access_token,
+            guest_version_ids=row.guest_version_ids,
+        )
+        return _LiveSession(session_id=session_id, row=row, session=session)
+
+    async def _extend_if_due(self, live: _LiveSession, response: Response, now: datetime) -> None:
+        """Moves the idle end of the session on, if it was last moved more than `EXPIRY_REFRESH_INTERVAL` ago."""
+        idle_timeout = _idle_timeout(live.session)
+        last_extended_at = live.row.expires_at - idle_timeout
+        if last_extended_at >= now - EXPIRY_REFRESH_INTERVAL:
+            return
+        await self.session_repository.extend_session(live.row.id_hash, now + idle_timeout)
+        if not live.session.is_guest:
+            # The cookie lasts as long as the session can: no longer than its end, however often it is used
+            end = _latest_end(live.row.created_at, live.row.access_token_expires_at)
+            self._set_session_cookie(response, live.session_id, max_age=min(idle_timeout, end - now))
 
     async def start_guest(self, response: Response) -> WebSession:
         """A new session for a visitor who has not logged in."""
@@ -164,20 +201,9 @@ class WebSessions:
             raise RuntimeError(message)
         return self._encryption.encrypt(token)
 
-    def _from_row(self, row: WebSessionRow) -> WebSession | None:
-        access_token = None
-        if row.access_token is not None:
-            access_token = self._encryption.decrypt(row.access_token) if self._encryption else None
-            if access_token is None:
-                # The key that encrypted it has been removed. The user logs in again to get a new token
-                log.warning("No key decrypts the access token of a session, so it has ended")
-                return None
-        return WebSession(
-            id_hash=row.id_hash,
-            user_id=row.user_id,
-            access_token=access_token,
-            guest_version_ids=row.guest_version_ids,
-        )
+    def _decrypt(self, token: str) -> str | None:
+        """None if no key decrypts it (or there are no keys)."""
+        return self._encryption.decrypt(token) if self._encryption else None
 
     def _set_session_cookie(self, response: Response, session_id: str, *, max_age: timedelta | None) -> None:
         set_cookie(response, self.settings, COOKIE_NAME, session_id, max_age=max_age)
