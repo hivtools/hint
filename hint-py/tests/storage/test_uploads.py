@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-from app.errors import NullInFileNameError
+from app.core.errors import NullInFileNameError
 from app.storage.uploads import UploadStorage, file_extension, md5_of_file
 
 

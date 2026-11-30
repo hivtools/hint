@@ -8,9 +8,9 @@ is asked. This module does not.
 from typing import Any
 
 from app.clients.adr_client import AdrClient
-from app.config import Settings
-from app.errors import AdrFetchingDatasetsError
-from app.schemas import AdrDatasetType
+from app.core.config import Settings
+from app.core.errors import AdrFetchingDatasetsError
+from app.core.schemas import AdrDatasetType
 from app.services.file_types import OUTPUT_ZIP
 
 # The most datasets that one search returns. A search is one call, and one year has fewer datasets than this.

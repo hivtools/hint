@@ -20,9 +20,9 @@ from typing import Annotated
 from fastapi import APIRouter, File, UploadFile
 from fastapi.responses import Response
 
-from app import schemas
 from app.clients.hintr_client import BASELINE_TYPES, Hintr
-from app.schemas import FileType, SuccessResponse, empty_success, success
+from app.core import schemas
+from app.core.schemas import FileType, SuccessResponse, empty_success, success
 from app.services.file_types import INPUT_FILE_TYPES, InputFileType
 from app.services.input_file_service import InputFiles
 from app.services.version_files import Files

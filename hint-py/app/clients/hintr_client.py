@@ -16,10 +16,10 @@ from pydantic_core import to_jsonable_python
 from starlette.background import BackgroundTask
 
 from app.clients.responses import TIMEOUT_SECONDS, HintResponse
-from app.config import Settings
-from app.errors import HintrFailedError
-from app.messages import negotiate_language, t
-from app.schemas import DownloadResult, FileType, HintrFile, ModelOptions
+from app.core.config import Settings
+from app.core.errors import HintrFailedError
+from app.core.messages import negotiate_language, t
+from app.core.schemas import DownloadResult, FileType, HintrFile, ModelOptions
 
 log = structlog.get_logger()
 

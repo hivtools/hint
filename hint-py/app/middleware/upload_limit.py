@@ -28,7 +28,7 @@ from collections.abc import Callable, Sequence
 from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.errors import FileTooLargeError, hint_error_response
+from app.core.errors import FileTooLargeError, hint_error_response
 from app.services.file_types import UploadFileType
 
 

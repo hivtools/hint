@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from app.dependencies import User, current_adr_access_token, current_user, requested_version_id
+from app.core.dependencies import User, current_adr_access_token, current_user, requested_version_id
 
 router = APIRouter(prefix="/items", tags=["items"])
 

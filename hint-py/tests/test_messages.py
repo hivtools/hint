@@ -3,7 +3,7 @@ import re
 import pytest
 from babel.messages.pofile import read_po
 
-from app.messages import LANGUAGES, LOCALE_DIR, negotiate_language, t
+from app.core.messages import LANGUAGES, LOCALE_DIR, negotiate_language, t
 
 
 @pytest.mark.parametrize(
@@ -55,7 +55,9 @@ def test_message_that_is_not_in_the_catalogs_is_its_key_and_is_logged(caplog):
 
 
 def test_message_that_is_not_translated_is_shown_in_english_and_logged(caplog, monkeypatch):
-    monkeypatch.setattr("app.messages._translation", lambda key, language: None if language == "pt" else f"{language}!")
+    monkeypatch.setattr(
+        "app.core.messages._translation", lambda key, language: None if language == "pt" else f"{language}!"
+    )
 
     assert t("anyKey", "pt") == "en!"
 

@@ -3,9 +3,9 @@ from datetime import datetime, timedelta
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.errors import ProjectDoesNotExistError
 from app.db.models import ProjectVersion
 from app.db.project_repository import ProjectRepository
-from app.errors import ProjectDoesNotExistError
 from tests.support import OTHER_USER, USER
 
 NOW = datetime(2026, 1, 1, 12, 0, 0)

@@ -6,16 +6,16 @@ from datetime import datetime
 
 from sqlalchemy import delete, insert, or_, select, update
 
-from app.clock import as_utc
 from app.db.database import DbSession
 from app.db.models import WebSession, WebSessionGuestVersion
+from app.utils.clock import as_utc
 
 
 @dataclass(frozen=True)
 class WebSessionRow:
     id_hash: bytes
     user_id: str | None
-    # Encrypted, as it is in the table (app/token_encryption.py)
+    # Encrypted, as it is in the table (app/utils/token_encryption.py)
     access_token: str | None
     access_token_expires_at: datetime | None
     created_at: datetime

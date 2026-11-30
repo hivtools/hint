@@ -1,7 +1,7 @@
 """The GitHub API. This API asks it one thing: is the user of a GitHub token a member of a GitHub team?
 
 The debug zip of a model run has a user's input files in it. Only the developers in one GitHub team may download it.
-They send a GitHub token, and the `github_team_member` dependency (app/dependencies.py) checks it with this client.
+They send a GitHub token, and the `github_team_member` dependency (app/core/dependencies.py) checks it with this client.
 
 The token is a secret. It goes only in the header of a call to GitHub. Never log it, and never put it in an error.
 """
@@ -15,8 +15,8 @@ from fastapi import Depends, Request
 from pydantic import SecretStr
 
 from app.clients.responses import TIMEOUT_SECONDS, parse_json
-from app.config import Settings
-from app.errors import GitHubFailedError, GitHubTokenInvalidError
+from app.core.config import Settings
+from app.core.errors import GitHubFailedError, GitHubTokenInvalidError
 
 log = structlog.get_logger()
 

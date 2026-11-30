@@ -13,8 +13,8 @@ from pydantic import ValidationError
 
 from app.clients.hintr_client import HintrClient
 from app.clients.responses import HintResponse
-from app.errors import HintrFailedError
-from app.schemas import FileType, HintrFile, ModelOptions
+from app.core.errors import HintrFailedError
+from app.core.schemas import FileType, HintrFile, ModelOptions
 from tests.hintr import HINTR_FAILURE, SUCCESS, FakeHintr, failure, success
 
 

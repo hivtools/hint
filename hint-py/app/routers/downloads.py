@@ -9,7 +9,7 @@ from fastapi import APIRouter, Body
 from fastapi.responses import FileResponse, Response
 
 from app.clients.hintr_client import Hintr
-from app.schemas import FileType
+from app.core.schemas import FileType
 from app.services.task_results import Results
 from app.services.version_files import Files
 

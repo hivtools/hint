@@ -22,19 +22,19 @@ from fastapi import Depends, Header, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import SecretStr
 
-from app import schemas
 from app.clients.github_client import GitHub
-from app.config import Settings, get_settings
-from app.db.project_repository import ProjectRepository, get_project_repository
-from app.db.user_repository import UserRepository, get_user_repository
-from app.db.version_repository import VersionRepository, get_version_repository
-from app.errors import (
+from app.core import schemas
+from app.core.config import Settings, get_settings
+from app.core.errors import (
     GitHubTokenRequiredError,
     InvalidVersionError,
     NotInGitHubTeamError,
     ProjectDoesNotExistError,
     VersionDoesNotExistError,
 )
+from app.db.project_repository import ProjectRepository, get_project_repository
+from app.db.user_repository import UserRepository, get_user_repository
+from app.db.version_repository import VersionRepository, get_version_repository
 from app.services.web_sessions import CurrentWebSession
 
 log = structlog.get_logger()

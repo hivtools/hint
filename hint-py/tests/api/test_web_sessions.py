@@ -10,10 +10,10 @@ import pytest_asyncio
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from app import clock as app_clock
 from app.db.models import WebSession
 from app.main import app
 from app.services.web_sessions import COOKIE_NAME
+from app.utils import clock as app_clock
 from tests.support import USER
 
 START = datetime(2026, 11, 1, 9, 0, tzinfo=UTC)

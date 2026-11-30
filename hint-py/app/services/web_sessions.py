@@ -19,7 +19,7 @@ How long a session lasts:
 - Every read checks all of these in its query (`get_live_session`), so a row that is still in the table lets nobody in
   after its end.
 
-The access token is kept encrypted (app/token_encryption.py). A session whose token no key decrypts (the key
+The access token is kept encrypted (app/utils/token_encryption.py). A session whose token no key decrypts (the key
 was removed) has ended too.
 
 A visitor with no session, or a session that has ended, is the guest user. Nothing is written for them until they need a
@@ -35,11 +35,11 @@ from typing import Annotated
 import structlog
 from fastapi import Depends, Request, Response
 
-from app import clock
 from app.clients.auth0_client import Auth0Token
-from app.config import Settings, get_settings
+from app.core.config import Settings, get_settings
 from app.db.web_session_repository import WebSessionRepository, WebSessionRow, get_web_session_repository
-from app.token_encryption import TokenEncryption
+from app.utils import clock
+from app.utils.token_encryption import TokenEncryption
 
 log = structlog.get_logger()
 
@@ -84,7 +84,7 @@ class WebSessions:
             TokenEncryption(settings.session_encryption_keys) if settings.session_encryption_keys else None
         )
 
-    async def current(self, request: Request, response: Response) -> WebSession | None:
+    async def get_current(self, request: Request, response: Response) -> WebSession | None:
         """The live session of the request, or None (no cookie, an unknown id, or a session that has ended)."""
         session_id = request.cookies.get(COOKIE_NAME)
         if not session_id:
@@ -227,9 +227,9 @@ Sessions = Annotated[WebSessions, Depends(get_web_sessions)]
 
 
 async def current_web_session(request: Request, response: Response, sessions: Sessions) -> WebSession | None:
-    """The session of the request (see `WebSessions.current`). FastAPI runs it once for each request, however many
+    """The session of the request (see `WebSessions.get_current`). FastAPI runs it once for each request, however many
     dependencies use it."""
-    return await sessions.current(request, response)
+    return await sessions.get_current(request, response)
 
 
 CurrentWebSession = Annotated[WebSession | None, Depends(current_web_session)]

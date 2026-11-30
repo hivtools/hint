@@ -10,7 +10,7 @@ from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 from sqlalchemy import URL
 
-from app.token_encryption import TokenEncryption
+from app.utils.token_encryption import TokenEncryption
 
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 LogFormat = Literal["auto", "console", "json"]
@@ -75,7 +75,7 @@ class Settings(BaseSettings):
     results_dir: str = "results"
 
     # The folder of the built front end (src/app/static/public after `npm run build && npm run copy`): the page of the
-    # app (index.html) and the files at /public/ (see app/routers/pages.py). The default is that folder in this
+    # app (index.html) and the files at /public/ (see app/routers/front_end.py). The default is that folder in this
     # repository, for `make run`. A container sets it to where the files are in it.
     static_dir: str = "../src/app/static/public"
 
@@ -92,7 +92,7 @@ class Settings(BaseSettings):
     auth0_audience: str = "naomi"
     # The ADR scope gives an access token that ADR accepts, so that this API can call ADR as the user
     auth0_scope: str = "openid profile email access:adr"
-    # The keys that encrypt the Auth0 access tokens in the `web_session` table (app/token_encryption.py), comma
+    # The keys that encrypt the Auth0 access tokens in the `web_session` table (app/utils/token_encryption.py), comma
     # separated, the one that encrypts first. Make one with
     # `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`. Needed with Auth0.
     session_encryption_keys: Annotated[list[SecretStr], NoDecode] = []

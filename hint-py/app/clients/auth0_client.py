@@ -26,7 +26,7 @@ from authlib.integrations.base_client import OAuthError
 from authlib.integrations.httpx_client import AsyncOAuth2Client
 from fastapi import Depends, Request
 
-from app.config import Settings, get_settings
+from app.core.config import Settings, get_settings
 
 log = structlog.get_logger()
 

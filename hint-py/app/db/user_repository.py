@@ -1,8 +1,8 @@
 from sqlalchemy import func, insert, select
 
+from app.core.errors import InvalidEmailError
 from app.db.database import DbSession
 from app.db.models import User
-from app.errors import InvalidEmailError
 
 GUEST_USER = "guest"
 

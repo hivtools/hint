@@ -13,8 +13,8 @@ from fastapi.responses import Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.clients.responses import DEFAULT_ERROR, HintResponse
-from app.config import get_settings
-from app.messages import negotiate_language, t
+from app.core.config import get_settings
+from app.core.messages import negotiate_language, t
 from app.utils.byte_limit import MB
 
 log = structlog.get_logger()

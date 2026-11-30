@@ -9,8 +9,8 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 from app.clients.hintr_client import Hintr
-from app.errors import UnknownInputTimeSeriesTypeError, UnknownReviewInputFileTypeError
-from app.schemas import FileType
+from app.core.errors import UnknownInputTimeSeriesTypeError, UnknownReviewInputFileTypeError
+from app.core.schemas import FileType
 from app.services.version_files import Files
 
 router = APIRouter(tags=["hintr"])

@@ -4,10 +4,10 @@ from typing import Any
 from sqlalchemy import Row, Select, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import schemas
+from app.core import schemas
+from app.core.errors import ProjectDoesNotExistError
 from app.db.database import DbSession
 from app.db.models import Project, ProjectVersion
-from app.errors import ProjectDoesNotExistError
 
 _PROJECT_WITH_VERSIONS = (
     select(

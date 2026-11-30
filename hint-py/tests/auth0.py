@@ -10,7 +10,7 @@ from urllib.parse import parse_qs
 import httpx2
 
 from app.clients.auth0_client import create_auth0_oauth_client
-from app.config import Settings
+from app.core.config import Settings
 
 DOMAIN = "auth0.example"
 CLIENT_ID = "the-client"

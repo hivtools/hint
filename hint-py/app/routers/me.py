@@ -1,6 +1,6 @@
 """GET /me: who is using the app, and the title of this deployment.
 
-The page of the app is a static file, the same for everybody (see app/routers/pages.py), so the Vue app asks for both
+The page of the app is a static file, the same for everybody (see app/routers/front_end.py), so the Vue app asks for both
 here before it starts: it needs the user to make its store, and shows the title in the browser tab. A visitor who has
 not logged in is the guest user.
 """
@@ -9,9 +9,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response
 
-from app import schemas
-from app.config import Settings, get_settings
-from app.dependencies import User, current_user
+from app.core import schemas
+from app.core.config import Settings, get_settings
+from app.core.dependencies import User, current_user
 
 router = APIRouter(tags=["me"])
 
