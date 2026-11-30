@@ -1,8 +1,8 @@
 # Login and sessions
 
 How the Python API knows who is using the app: guests, logged in users, the cookies, the timeouts, and the Auth0 token
-used to call ADR. The code is in `hint-py/app/routers/login.py`, `hint-py/app/services/web_sessions.py` and
-`hint-py/app/clients/auth0_client.py`.
+used to call ADR. The code is in `hint-py/app/routers/login.py`, `hint-py/app/services/auth0_login_service.py` (the Auth0 flow),
+`hint-py/app/services/web_sessions.py` and `hint-py/app/clients/auth0_client.py`.
 
 ## Who is who
 

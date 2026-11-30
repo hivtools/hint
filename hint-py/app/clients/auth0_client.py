@@ -2,7 +2,7 @@
 protocol from authlib's (`AsyncOAuth2Client`).
 
 1. `GET /oauth2` sends the browser to Auth0's `/authorize`, with a random `state` and a PKCE code challenge. The `state`
-   and the code verifier go in a short-lived cookie (app/routers/login.py).
+   and the code verifier go in a short-lived cookie (app/services/auth0_login_service.py).
 2. The user logs in at Auth0, which sends the browser back to `/callback/oauth2Client` with a `code` and the `state`.
 3. The API swaps the code, and the code verifier, for an access token (`/oauth/token`), and asks Auth0 who the user is
    (`/userinfo`).
