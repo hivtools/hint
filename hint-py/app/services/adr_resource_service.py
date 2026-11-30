@@ -41,7 +41,7 @@ from app.core.schemas import FileType
 from app.services.file_types import input_file_type_on_adr, is_output_on_adr
 from app.services.task_results import Results, TaskResults
 from app.services.version_files import Files, VersionFiles
-from app.storage.uploads import md5_of_file
+from app.storage.uploads import Uploads, UploadStorage, md5_of_file
 
 log = structlog.get_logger()
 
@@ -78,10 +78,11 @@ class _FileToSend:
 class AdrResourceService:
     """Puts the files of a project on ADR, as the user."""
 
-    def __init__(self, adr: AdrClient, results: TaskResults, files: VersionFiles):
+    def __init__(self, adr: AdrClient, results: TaskResults, files: VersionFiles, storage: UploadStorage):
         self._adr = adr
         self._results = results
         self._files = files
+        self._storage = storage
 
     async def push(self, push: FileToPush) -> HintResponse:
         """Puts the file on ADR as a resource of the dataset, or replaces the resource that ADR has.
@@ -132,16 +133,15 @@ class AdrResourceService:
         file = await self._files.get_file(file_type)
         if file is None:
             raise FileDoesNotExistError
-        path = Path(file.path)
-        if not path.is_file():
+        if not await self._storage.exists(file.hash):
             # The database has the file, and the uploads folder does not. This is not for the user to act on.
-            log.error("File of the version missing from the uploads folder", path=str(path), file_type=file_type.value)
-            raise MissingUploadFileError(str(path))
-        return _FileToSend(path, file.filename, None)
+            log.error("File of the version missing from the uploads folder", path=file.path, file_type=file_type.value)
+            raise MissingUploadFileError(file.path)
+        return _FileToSend(self._storage.path_of(file.hash), file.filename, None)
 
 
-def get_adr_resource_service(adr: Adr, results: Results, files: Files) -> AdrResourceService:
-    return AdrResourceService(adr, results, files)
+def get_adr_resource_service(adr: Adr, results: Results, files: Files, storage: Uploads) -> AdrResourceService:
+    return AdrResourceService(adr, results, files, storage)
 
 
 AdrResources = Annotated[AdrResourceService, Depends(get_adr_resource_service)]
