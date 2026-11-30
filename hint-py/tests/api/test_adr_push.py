@@ -21,7 +21,7 @@ from app.services.file_types import INPUT_FILE_TYPES, OUTPUT_FILE_TYPES
 from tests.adr import FakeAdr, ckan_error, ckan_ok
 from tests.api.helpers import add_files, assert_failure, make_client
 from tests.hintr import HINTR_FAILURE, success
-from tests.support import ADR_KEY, ADR_TOKEN, USER
+from tests.support import ADR_KEY, ADR_TOKEN, OTHER_USER, USER
 
 UNEXPECTED = "An unexpected error occurred."
 # What a request needs for any kind of file
@@ -570,13 +570,42 @@ async def test_the_name_of_the_file_and_of_the_resource_are_needed_for_every_typ
     assert hintr.calls == []
 
 
-async def test_a_push_needs_a_version_even_for_an_output(adr, hintr, settings_overrides, results_dir, api):
-    # The Vue app always sends one. An endpoint that is for a version checks it, as the download endpoints do.
+async def test_an_output_needs_no_version(adr, hintr, settings_overrides, results_dir, api):
+    # An output is the file of a download, and does not read the version, so there is nothing to check
+    settings_overrides["environment"] = "development"
+    settings_overrides["adr_api_key"] = ADR_KEY
+    (results_dir / "t1").mkdir()
+    (results_dir / OUTPUT_PATH).write_bytes(CONTENT)
+    hintr.answer(200, json=success({"path": OUTPUT_PATH, "metadata": METADATA}))
+
+    async with make_client(USER) as no_version:
+        r = await no_version.post(push_path(OUTPUTS["outputZip"]), data={**REQUIRED, "description": "d"})
+
+    assert r.status_code == 200
+    assert adr.uploads[0].content == CONTENT
+
+
+async def test_an_input_file_needs_a_version(adr, settings_overrides, api):
     settings_overrides["environment"] = "development"
     settings_overrides["adr_api_key"] = ADR_KEY
 
     async with make_client(USER) as no_version:
-        r = await no_version.post(push_path(OUTPUTS["outputZip"]), data={**REQUIRED, "description": "d"})
+        r = await no_version.post(push_path(INPUTS["pjnz"]), data={**REQUIRED, "resourceId": "res-in"})
+
+    assert r.status_code == 403
+    assert failure_of(r)["error"] == "INVALID_VERSION"
+    assert adr.calls == []
+
+
+async def test_an_input_file_of_a_version_of_another_user_is_not_pushed(
+    adr, settings_overrides, engine, version_id, uploads_dir
+):
+    settings_overrides["environment"] = "development"
+    settings_overrides["adr_api_key"] = ADR_KEY
+    await give_input_file(engine, version_id, uploads_dir, "pjnz")
+
+    async with make_client(OTHER_USER, version_id) as someone_else:
+        r = await someone_else.post(push_path(INPUTS["pjnz"]), data={**REQUIRED, "resourceId": "res-in"})
 
     assert r.status_code == 403
     assert failure_of(r)["error"] == "INVALID_VERSION"

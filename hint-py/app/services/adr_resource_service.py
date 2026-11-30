@@ -8,7 +8,8 @@ The user pushes one of these:
 - An output of the model (the output zip, the summary report or the comparison report). It is the file of a finished
   download, which hintr wrote to the results folder. It is sent from there, and is not copied.
 - An input file of the version (PJNZ, shape, population, survey, programme or ANC). It is sent from the uploads folder, and
-  is not copied. ADR gets it under the name that the user uploaded it with.
+  is not copied. ADR gets it under the name that the user uploaded it with. Only this kind reads the version, so only
+  it needs the X-Version-Id header (the version is checked when the file is looked up).
 
 Which of the two it is comes from the resource type, which is the type that ADR gives to the resource (see
 `app/services/file_types.py`). With no resource id the file becomes a new resource. With one, the file replaces the
@@ -40,7 +41,7 @@ from app.core.errors import (
 from app.core.schemas import FileType
 from app.services.file_types import input_file_type_on_adr, is_output_on_adr
 from app.services.task_results import Results, TaskResults
-from app.services.version_files import Files, VersionFiles
+from app.services.version_files import FilesWhenRead, VersionFiles
 from app.storage.uploads import Uploads, UploadStorage, md5_of_file
 
 log = structlog.get_logger()
@@ -140,7 +141,7 @@ class AdrResourceService:
         return _FileToSend(self._storage.path_of(file.hash), file.filename, None)
 
 
-def get_adr_resource_service(adr: Adr, results: Results, files: Files, storage: Uploads) -> AdrResourceService:
+def get_adr_resource_service(adr: Adr, results: Results, files: FilesWhenRead, storage: Uploads) -> AdrResourceService:
     return AdrResourceService(adr, results, files, storage)
 
 

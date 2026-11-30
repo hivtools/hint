@@ -6,6 +6,8 @@ about the type: its URL, the extensions that hintr accepts and the size limit of
 `InputFileService.save` is the one way a new file becomes a version's file. An upload and an import from ADR
 (`app/services/adr_imports.py`) call it. An import also calls
 `refuse_wrong_extension` before it downloads the file, so that a file of the wrong type is not downloaded.
+How hintr validates a file (a baseline file on its own, the others against the shape file) is in
+`app/services/version_hintr_service.py`.
 
 The rule that matters most: once the file is stored and recorded, a failed validation is answered and not raised. A
 raised error rolls back the request's transaction, which would drop the new file from the version. The user must keep
@@ -17,13 +19,13 @@ from typing import IO, Annotated
 
 from fastapi import Depends, Header
 
-from app.clients.hintr_client import Hintr, HintrClient
 from app.clients.responses import HintResponse
 from app.core import schemas
-from app.core.errors import EmptyFileNameError, HintError, InvalidFileExtensionError, MissingShapeFileError
+from app.core.errors import EmptyFileNameError, HintError, InvalidFileExtensionError
 from app.core.schemas import FileType
 from app.services.file_types import INPUT_FILE_TYPES, InputFileType
 from app.services.version_files import Files, VersionFiles
+from app.services.version_hintr_service import VersionHintr, VersionHintrService
 from app.storage.uploads import Uploads, UploadStorage, file_extension
 
 
@@ -46,7 +48,9 @@ class InputFileService:
     a `HintResponse`, as hintr's own answer is, so a caller can also read whether the file is valid.
     """
 
-    def __init__(self, files: VersionFiles, storage: UploadStorage, hintr: HintrClient, accept_language: str | None):
+    def __init__(
+        self, files: VersionFiles, storage: UploadStorage, hintr: VersionHintrService, accept_language: str | None
+    ):
         self._files = files
         self._storage = storage
         self._hintr = hintr
@@ -94,7 +98,7 @@ class InputFileService:
                 hash=stored_name, filename=filename, from_adr=resource_url is not None, resource_url=resource_url
             ),
         )
-        return await self._validate(file_type, saved)
+        return await self._hintr.validate_input_file(file_type, saved)
 
     async def validate(self, file_type: FileType) -> HintResponse:
         """Asks hintr to validate the version's file of this type again. Only hintr can read what is in a file. A
@@ -102,16 +106,7 @@ class InputFileService:
         file = await self._files.get_file(file_type)
         if file is None:
             return HintResponse.success(None)
-        return await self._validate(file_type, file)
-
-    async def _validate(self, file_type: FileType, file: schemas.HintrFile) -> HintResponse:
-        if INPUT_FILE_TYPES[file_type].is_baseline:
-            return await self._hintr.validate_baseline_individual(file_type, file)
-        # So the version must have a shape file before the user adds any of the other files
-        shape = await self._files.get_file(FileType.SHAPE)
-        if shape is None:
-            return self._answer(MissingShapeFileError())
-        return await self._hintr.validate_survey_and_programme(file_type, file, shape.path)
+        return await self._hintr.validate_input_file(file_type, file)
 
     def _answer(self, error: HintError) -> HintResponse:
         # Answered and not raised, so that the request's transaction commits (see the top of this module)
@@ -121,7 +116,7 @@ class InputFileService:
 def get_input_file_service(
     files: Files,
     storage: Uploads,
-    hintr: Hintr,
+    hintr: VersionHintr,
     accept_language: Annotated[str | None, Header()] = None,
 ) -> InputFileService:
     return InputFileService(files, storage, hintr, accept_language)

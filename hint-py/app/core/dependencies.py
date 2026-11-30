@@ -2,8 +2,9 @@
 
 The user comes from the session cookie (app/core/session_cookie.py): a logged in user, or the guest user for anyone
 else. The project version a request works on is a separate matter: the browser tab sends it, and `current_version_id`
-checks that the user may use it. The Auth0 access token of a single sign-on user is kept in their session, and
-`current_adr_access_token` gives it to the endpoints that call ADR.
+checks that the user may use it. `VersionInRequest` makes the same check when the endpoint first asks for the version,
+for an endpoint that reads it only for some requests. The Auth0 access token of a single sign-on user is kept in their
+session, and `current_adr_access_token` gives it to the endpoints that call ADR.
 
 The project endpoints name a project or version in their path. `owned_project` and `owned_version` check that it is the
 user's before the endpoint runs, and give the endpoint an `OwnedProject` or `OwnedVersion`. The repositories do not check
@@ -132,6 +133,38 @@ LoggedInUser = Annotated[User, Depends(logged_in_user)]
 Projects = Annotated[ProjectRepository, Depends(get_project_repository)]
 Users = Annotated[UserRepository, Depends(get_user_repository)]
 Versions = Annotated[VersionRepository, Depends(get_version_repository)]
+
+
+class VersionInRequest:
+    """The version that the request names, checked by `current_version_id` the first time the endpoint needs it.
+
+    Some endpoints read the version only for some requests: a download adds a file of the version only for some types,
+    and a push to ADR reads it only for an input file. With this, a request that does not read the version does not
+    need the header. The check is the same, it is only made later. It is made at most once in a request, however many
+    times the id is asked for (FastAPI gives every dependency of the request the same object)."""
+
+    def __init__(self, user: User, version_id: str | None, versions: VersionRepository):
+        self._user = user
+        self._version_id = version_id
+        self._versions = versions
+        self._checked: str | None = None
+
+    async def checked_id(self) -> str:
+        """The id of the version, if the user may use it. Otherwise this raises the error of `current_version_id`."""
+        if self._checked is None:
+            self._checked = await current_version_id(self._user, self._version_id, self._versions)
+        return self._checked
+
+
+def version_in_request(
+    user: Annotated[User, Depends(current_user)],
+    version_id: Annotated[str | None, Depends(requested_version_id)],
+    versions: Versions,
+) -> VersionInRequest:
+    return VersionInRequest(user, version_id, versions)
+
+
+RequestVersion = Annotated[VersionInRequest, Depends(version_in_request)]
 
 
 @dataclass(frozen=True)

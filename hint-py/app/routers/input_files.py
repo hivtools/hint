@@ -20,12 +20,12 @@ from typing import Annotated
 from fastapi import APIRouter, File, UploadFile
 from fastapi.responses import Response
 
-from app.clients.hintr_client import BASELINE_TYPES, Hintr
 from app.core import schemas
 from app.core.schemas import FileType, SuccessResponse, empty_success, success
 from app.services.file_types import INPUT_FILE_TYPES, InputFileType
 from app.services.input_file_service import InputFiles
 from app.services.version_files import Files
+from app.services.version_hintr_service import VersionHintr
 
 router = APIRouter(tags=["input files"])
 
@@ -58,8 +58,8 @@ for spec in INPUT_FILE_TYPES.values():
 
 
 @router.get("/baseline/validate", summary="Validate the baseline files against each other")
-async def validate_baseline(files: Files, hintr: Hintr) -> Response:
-    return (await hintr.validate_baseline_combined(await files.get_files(*BASELINE_TYPES))).response()
+async def validate_baseline(hintr: VersionHintr) -> Response:
+    return (await hintr.validate_baseline()).response()
 
 
 @router.post("/session/files", summary="Set all the files of the version")

@@ -8,10 +8,8 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Body
 from fastapi.responses import FileResponse, Response
 
-from app.clients.hintr_client import Hintr
-from app.core.schemas import FileType
 from app.services.task_results import Results
-from app.services.version_files import Files
+from app.services.version_hintr_service import VersionHintr
 
 router = APIRouter(tags=["hintr"])
 
@@ -20,22 +18,13 @@ router = APIRouter(tags=["hintr"])
 async def submit_download(
     download_type: str,
     task_id: str,
-    files: Files,
-    hintr: Hintr,
+    hintr: VersionHintr,
     body: Annotated[dict[str, Any] | None, Body()] = None,
 ) -> Response:
     """The body is what the browser sends (the state, notes and iso3), to which hint adds the VMMC file for some types.
 
-    The version is checked for every type, though only some use its files."""
-    payload = dict(body or {})
-    if download_type in ("spectrum", "datapack"):
-        # Only ever the version's own file: one in the browser's body is dropped if the version has none
-        vmmc = await files.get_file(FileType.VMMC)
-        if vmmc is None:
-            payload.pop("vmmc", None)
-        else:
-            payload["vmmc"] = vmmc
-    return (await hintr.submit_download(download_type, task_id, payload)).response()
+    Only those types look at the version, so only they need the X-Version-Id header."""
+    return (await hintr.submit_download(download_type, task_id, body)).response()
 
 
 @router.get("/download/result/{task_id}")

@@ -87,7 +87,7 @@ async def push_resource(
 
     The parameters are in the query or in a form body (the Vue app sends a form): `resourceFileName` and `resourceName`
     (both always needed), `resourceId` (the resource to replace: needed for an input file), and `description` (needed for
-    an output). The version is checked for every type, though only an input file uses it."""
+    an output). Only an input file reads the version, so only it needs the X-Version-Id header."""
     push = FileToPush(
         dataset_id=dataset_id,
         resource_type=resource_type,

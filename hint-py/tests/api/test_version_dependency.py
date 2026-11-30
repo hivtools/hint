@@ -1,8 +1,9 @@
-"""`current_version_id`: the version a request works on is only used if the user may use it.
+"""`current_version_id`: the version a request works on is only used if the user may use it. And `VersionInRequest`,
+which makes the same check only when the endpoint asks for the version.
 
-The endpoints that work on the files of a version use it, through `VersionFiles` (app/services/version_files.py): the
-input files, the model, the downloads, the review of the inputs and the ADR endpoints that use the version's files. This tests it on its own, on a
-route of a test-only app, on the same database as the real app.
+The endpoints that work on the files of a version use them, through `VersionFiles` (app/services/version_files.py): the
+input files, the model, the downloads, the review of the inputs and the ADR endpoints that use the version's files.
+These are tested on routes of a test-only app, on the same database as the real app.
 """
 
 from collections.abc import AsyncIterator
@@ -13,7 +14,7 @@ import pytest_asyncio
 from fastapi import Depends, FastAPI
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from app.core.dependencies import current_version_id
+from app.core.dependencies import RequestVersion, current_version_id
 from app.core.errors import register_error_handlers
 from app.db.database import create_db_session_factory
 from app.db.version_repository import VersionRepository
@@ -36,6 +37,15 @@ async def version_app(engine: AsyncEngine) -> AsyncIterator[FastAPI]:
     @app.get("/on-a-version")
     async def on_a_version(version_id: Annotated[str, Depends(current_version_id)]):
         return {"version_id": version_id}
+
+    @app.get("/maybe-on-a-version")
+    async def maybe_on_a_version(version: RequestVersion, read: bool = False):
+        if not read:
+            return {"version_id": None}
+        # Asked twice, to show that it is the same answer
+        first = await version.checked_id()
+        assert await version.checked_id() == first
+        return {"version_id": first}
 
     yield app
 
@@ -111,3 +121,24 @@ async def test_the_error_is_translated(version_app):
     async with client_of(version_app, USER, "no-such-version") as client:
         r = await client.get("/on-a-version", headers={"Accept-Language": "fr"})
     assert r.json()["errors"][0]["detail"] == "Cet utilisateur ne peut pas utiliser cette version."
+
+
+# ---- VersionInRequest
+
+
+async def test_a_version_that_is_not_asked_for_is_not_needed(version_app):
+    async with client_of(version_app, USER) as client:
+        r = await client.get("/maybe-on-a-version")
+    assert r.json() == {"version_id": None}
+
+
+async def test_a_version_that_is_asked_for_is_checked_as_current_version_id_checks_it(api, version_app):
+    version_id = (await create_project(api))["versions"][0]["id"]
+    async with client_of(version_app, USER, version_id) as client:
+        assert (await client.get("/maybe-on-a-version?read=true")).json() == {"version_id": version_id}
+    async with client_of(version_app, OTHER_USER, version_id) as client:
+        r = await client.get("/maybe-on-a-version?read=true")
+    assert r.status_code == 403
+    assert r.json() == INVALID_VERSION
+    async with client_of(version_app, USER) as client:
+        assert (await client.get("/maybe-on-a-version?read=true")).json() == INVALID_VERSION

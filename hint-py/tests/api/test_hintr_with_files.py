@@ -38,7 +38,7 @@ ENDPOINTS = {
     "model options": ("GET", "/model/options", None),
     "validate options": ("POST", "/model/validate/options", OPTIONS),
     "run": ("POST", "/model/run", OPTIONS),
-    "download": ("POST", "/download/submit/summary/t1", {"iso3": "MWI"}),
+    "download with the vmmc file": ("POST", "/download/submit/spectrum/t1", {"iso3": "MWI"}),
 }
 
 
@@ -150,10 +150,12 @@ async def test_the_refusal_of_a_time_series_type_is_translated(on_a_version):
     assert r.json()["errors"][0]["detail"] == "Type de série temporelle d'entrée inconnu"
 
 
-async def test_an_unknown_time_series_type_is_refused_with_no_version_first(api):
-    # The version is checked before anything else about the request
+async def test_an_unknown_time_series_type_is_refused_before_the_version_is_looked_at(api, hintr):
+    # The refusal says nothing about any version, so a request with no version gets it too
     r = await api.get("/chart-data/input-time-series/bogus")
-    assert r.status_code == 403
+    assert r.status_code == 400
+    assert r.json() == failure("Unknown input time series type.")
+    assert hintr.calls == []
 
 
 async def test_the_comparison_is_drawn_from_four_files_which_are_the_body_itself(
@@ -453,12 +455,20 @@ async def test_a_download_with_no_payload_is_sent_with_no_body(on_a_version, hin
     assert sent_to_hintr(hintr) == [("POST", "/download/submit/summary/c1", None)]
 
 
-@pytest.mark.parametrize("download_type", ["spectrum", "datapack", "summary", "comparison", "coarse-output"])
-async def test_every_type_of_download_needs_a_version(api, hintr, download_type):
-    # Even the ones that add no file, so that all of the downloads are checked in the same way
+@pytest.mark.parametrize("download_type", ["spectrum", "datapack"])
+async def test_a_download_that_adds_the_vmmc_file_needs_a_version(api, hintr, download_type):
     r = await api.post(f"/download/submit/{download_type}/c1", json=PAYLOAD)
     assert r.status_code == 403
+    assert r.json()["errors"][0]["error"] == "INVALID_VERSION"
     assert hintr.calls == []
+
+
+@pytest.mark.parametrize("download_type", ["summary", "comparison", "coarse-output"])
+async def test_a_download_that_adds_no_file_needs_no_version(api, hintr, download_type):
+    # It is made from the calibration alone and does not read the version, so there is nothing to check
+    r = await api.post(f"/download/submit/{download_type}/c1", json=PAYLOAD)
+    assert r.status_code == 200
+    assert sent_to_hintr(hintr) == [("POST", f"/download/submit/{download_type}/c1", PAYLOAD)]
 
 
 async def test_a_download_with_a_payload_that_is_not_an_object_is_an_unexpected_error(on_a_version, hintr):
