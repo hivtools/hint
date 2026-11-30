@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import Response
 
 from app.clients.issue_reporter import IssueReporting
-from app.core.config import Settings, get_settings
+from app.core.config import SettingsDep
 from app.core.dependencies import User, current_user
 from app.core.schemas import ErrorReport
 from app.services.project_service import ProjectService, get_project_service
@@ -33,7 +33,7 @@ async def error_report(
     user: Annotated[User, Depends(current_user)],
     reporter: IssueReporting,
     service: Annotated[ProjectService, Depends(get_project_service)],
-    settings: Annotated[Settings, Depends(get_settings)],
+    settings: SettingsDep,
 ) -> Response:
     log.info("Sending an error report", project=report.project_id, guest=user.is_guest)
     answer = await reporter.send(report)

@@ -36,7 +36,7 @@ import structlog
 from fastapi import Depends, Request, Response
 
 from app.clients.auth0_client import Auth0Token
-from app.core.config import Settings, get_settings
+from app.core.config import Settings, SettingsDep
 from app.db.web_session_repository import WebSessionRepository, WebSessionRow, get_web_session_repository
 from app.utils import clock
 from app.utils.token_encryption import TokenEncryption
@@ -244,7 +244,7 @@ def _latest_end(created_at: datetime, access_token_expires_at: datetime | None) 
 
 def get_web_sessions(
     session_repository: Annotated[WebSessionRepository, Depends(get_web_session_repository)],
-    settings: Annotated[Settings, Depends(get_settings)],
+    settings: SettingsDep,
 ) -> WebSessions:
     return WebSessions(session_repository, settings)
 

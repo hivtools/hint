@@ -15,7 +15,7 @@ from typing import Annotated
 from fastapi import Depends
 
 from app.clients.hintr_client import Hintr, HintrClient
-from app.core.config import Settings, get_settings
+from app.core.config import SettingsDep
 from app.core.errors import MissingCalibrateDataError, MissingResultFileError
 from app.core.schemas import DownloadMetadata
 from app.storage.results import find_result_file
@@ -58,7 +58,7 @@ class TaskResults:
         return DownloadFile(path, download_filename(result.metadata, clock.utc_now()))
 
 
-def get_task_results(hintr: Hintr, settings: Annotated[Settings, Depends(get_settings)]) -> TaskResults:
+def get_task_results(hintr: Hintr, settings: SettingsDep) -> TaskResults:
     return TaskResults(hintr, settings.results_dir)
 
 
