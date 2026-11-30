@@ -8,8 +8,9 @@ It is Fernet (AES-128-CBC with an HMAC-SHA256, from `cryptography`), so a token 
 refused, not decrypted to something else.
 
 Changing the key: put the new key first and keep the old one after it (`new,old`). New tokens are encrypted with the
-first key, and any of the keys decrypts. Once every session that the old key encrypted has ended (30 days at most),
-remove it. A token that no key can decrypt counts as expired, so its user logs in again.
+first key, and any of the keys decrypts. Once every session that the old key encrypted has ended (a day: a session
+ends when its Auth0 token expires), remove it. A token that no key can decrypt counts as expired, so its user logs in
+again.
 """
 
 from cryptography.fernet import Fernet, InvalidToken, MultiFernet
