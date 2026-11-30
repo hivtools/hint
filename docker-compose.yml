@@ -89,7 +89,7 @@ services:
   python:
     profiles: [proxy]
     build: ./hint-py
-    # Not published to the host: the only way in is through the proxy, which sets the identity headers it trusts
+    # Not published to the host: the only way in is through the proxy, as for a deployment
     expose:
       - "8000"
     environment:

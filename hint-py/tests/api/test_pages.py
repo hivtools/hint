@@ -27,7 +27,7 @@ def static_dir(tmp_path: Path, settings_overrides: dict) -> Path:
 async def test_each_page_of_the_app_is_the_built_page(
     anonymous_client: httpx2.AsyncClient, static_dir: Path, path: str
 ):
-    # No identity headers: nobody needs to be logged in to get the page. The app then asks GET /me
+    # No session cookie: nobody needs to be logged in to get the page. The app then asks GET /me
     r = await anonymous_client.get(path)
 
     assert r.status_code == 200
