@@ -1,5 +1,5 @@
-"""Login with Auth0 (single sign-on): the OAuth 2 authorization code flow, with PKCE. The protocol is authlib's
-(`AsyncOAuth2Client`); this file only says which Auth0 addresses and settings it uses.
+"""Login with Auth0 (single sign-on): the OAuth 2 authorization code flow, with PKCE. This uses the
+protocol from authlib's (`AsyncOAuth2Client`).
 
 1. `GET /oauth2` sends the browser to Auth0's `/authorize`, with a random `state` and a PKCE code challenge. The `state`
    and the code verifier go in a short-lived cookie (app/routers/login.py).
@@ -9,9 +9,6 @@
 
 The access token is for ADR as well (the `audience` and the `access:adr` scope), so the API keeps it in the session
 (encrypted) and calls ADR as the user with it.
-
-PKCE means that a code is no use to someone who steals it on its way back (in a log, in the browser's history): only
-the browser that started the login has the verifier.
 """
 
 from dataclasses import dataclass
