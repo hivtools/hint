@@ -25,7 +25,6 @@ from app.routers import (
     front_end,
     hintr_forwards,
     input_files,
-    items,
     login,
     me,
     model,
@@ -74,7 +73,6 @@ app.add_middleware(
     exclude_content_types=(*DEFAULT_EXCLUDED_CONTENT_TYPES, "application/octet-stream"),
 )
 
-app.include_router(items.router)
 app.include_router(projects.router)
 app.include_router(input_files.router)
 app.include_router(hintr_forwards.router)

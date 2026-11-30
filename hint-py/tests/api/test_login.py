@@ -18,6 +18,7 @@ from app.services.web_sessions import COOKIE_NAME
 from app.utils import clock
 from app.utils.clock import as_utc
 from app.utils.token_encryption import TokenEncryption
+from tests.api.helpers import whoami
 from tests.auth0 import APPLICATION_URL as APP_URL
 from tests.auth0 import CLIENT_ID, CLIENT_SECRET, CODE, DOMAIN, TOKEN
 from tests.support import SESSION_ENCRYPTION_KEY, USER
@@ -227,7 +228,7 @@ async def test_the_access_token_is_kept_to_call_adr_but_never_sent_to_the_browse
 
     assert TOKEN not in r.text
     assert TOKEN not in str(r.headers)
-    assert (await browser.get("/items/whoami")).json()["has_access_token"] is True
+    assert (await whoami(browser)).json()["has_access_token"] is True
 
 
 async def test_the_access_token_is_encrypted_in_the_database(browser, auth0, engine):
