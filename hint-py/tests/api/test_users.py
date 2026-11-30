@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy import insert
 
 from app.db.models import User
-from tests.api.helpers import assert_failure, make_client
+from tests.api.helpers import assert_failure, make_client, whoami
 from tests.support import USER
 
 # Not USER or OTHER_USER: the test client logs the address it calls, and the tests fail if one of those is in a log
@@ -52,8 +52,8 @@ async def test_a_new_guest_is_given_a_version_and_a_session(anonymous_client: ht
     version = r.json()["data"]
     assert set(version) == {"id", "created", "updated", "versionNumber", "note"}
     assert "hint_session" in r.headers["set-cookie"]
-    whoami = (await anonymous_client.get("/items/whoami")).json()
-    assert whoami["guest_version_ids"] == [version["id"]]
+    identity = (await whoami(anonymous_client)).json()
+    assert identity["guest_version_ids"] == [version["id"]]
 
 
 async def test_a_guest_may_use_the_versions_they_were_given(anonymous_client: httpx2.AsyncClient, hintr):
@@ -85,7 +85,7 @@ async def test_the_session_of_a_user_who_is_not_a_guest_is_not_changed(api: http
     await api.post("/guest/version")
 
     async with make_client(USER) as again:
-        assert (await again.get("/items/whoami")).json()["guest_version_ids"] == []
+        assert (await whoami(again)).json()["guest_version_ids"] == []
 
 
 async def test_every_guest_version_is_version_1(anonymous_client: httpx2.AsyncClient):
