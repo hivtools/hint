@@ -20,12 +20,11 @@ from fastapi import Depends, Header
 from app.clients.hintr_client import Hintr, HintrClient
 from app.clients.responses import HintResponse
 from app.core import schemas
-from app.core.config import Settings, get_settings
 from app.core.errors import EmptyFileNameError, HintError, InvalidFileExtensionError, MissingShapeFileError
 from app.core.schemas import FileType
 from app.services.file_types import INPUT_FILE_TYPES, InputFileType
 from app.services.version_files import Files, VersionFiles
-from app.storage.uploads import UploadStorage, file_extension
+from app.storage.uploads import Uploads, UploadStorage, file_extension
 
 
 def _wrong_extension(spec: InputFileType, filename: str) -> InvalidFileExtensionError | None:
@@ -88,11 +87,11 @@ class InputFileService:
         refused = await self.refuse_wrong_extension(file_type, filename)
         if refused is not None:
             return refused
-        file_hash = await self._storage.save(source, filename)
+        stored_name = await self._storage.save(source, filename)
         saved = await self._files.record(
             file_type,
             schemas.VersionFile(
-                hash=file_hash, filename=filename, from_adr=resource_url is not None, resource_url=resource_url
+                hash=stored_name, filename=filename, from_adr=resource_url is not None, resource_url=resource_url
             ),
         )
         return await self._validate(file_type, saved)
@@ -121,11 +120,11 @@ class InputFileService:
 
 def get_input_file_service(
     files: Files,
+    storage: Uploads,
     hintr: Hintr,
-    settings: Annotated[Settings, Depends(get_settings)],
     accept_language: Annotated[str | None, Header()] = None,
 ) -> InputFileService:
-    return InputFileService(files, UploadStorage(settings.upload_dir), hintr, accept_language)
+    return InputFileService(files, storage, hintr, accept_language)
 
 
 InputFiles = Annotated[InputFileService, Depends(get_input_file_service)]

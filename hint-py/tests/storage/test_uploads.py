@@ -146,18 +146,18 @@ async def test_a_file_that_is_in_the_folder_is_found_by_its_stored_name(tmp_path
     storage = UploadStorage(str(tmp_path))
     name = await storage.save(io.BytesIO(b"abc"), "a.csv")
 
-    assert await storage.has_file(name)
-    assert not await storage.has_file("OTHER.csv")
+    assert await storage.exists(name)
+    assert not await storage.exists("OTHER.csv")
 
 
 async def test_a_folder_in_the_folder_is_not_a_file(tmp_path):
     (tmp_path / "folder").mkdir()
 
-    assert not await UploadStorage(str(tmp_path)).has_file("folder")
+    assert not await UploadStorage(str(tmp_path)).exists("folder")
 
 
 async def test_a_folder_that_is_not_there_has_no_files(tmp_path):
-    assert not await UploadStorage(str(tmp_path / "not-there")).has_file("a.csv")
+    assert not await UploadStorage(str(tmp_path / "not-there")).exists("a.csv")
 
 
 @pytest.mark.parametrize(
@@ -172,7 +172,43 @@ async def test_a_name_that_is_not_the_name_of_a_file_of_the_folder_is_not_found(
     (tmp_path / "outside.txt").write_bytes(b"x")
     (folder / "sub\\ABC.csv").write_bytes(b"x")
 
-    assert not await UploadStorage(str(folder)).has_file(name)
+    assert not await UploadStorage(str(folder)).exists(name)
+
+
+async def test_a_stored_file_is_read_at_its_path(tmp_path):
+    storage = UploadStorage(str(tmp_path))
+    name = await storage.save(io.BytesIO(b"abc"), "a.csv")
+
+    assert storage.path_of(name) == tmp_path / name
+    assert storage.path_of(name).read_bytes() == b"abc"
+
+
+@pytest.mark.parametrize("folder", ["/uploads", "C:\\share"])
+def test_hintr_is_told_the_folder_and_the_stored_name_joined_by_a_slash(folder):
+    # The same text on every system, as hintr runs on Linux
+    assert UploadStorage(folder).path_for_hintr("ABC.PJNZ") == f"{folder}/ABC.PJNZ"
+
+
+@pytest.mark.parametrize(
+    ("path", "name"),
+    [
+        ("/uploads/ABC.PJNZ", "ABC.PJNZ"),
+        # hintr may have the share at another mount than this API has now
+        ("/some/other/mount/ABC.csv", "ABC.csv"),
+        ("ABC.csv", "ABC.csv"),
+        ("/uploads/", ""),
+    ],
+)
+def test_the_stored_name_in_a_path_from_hintr_is_its_last_part(path, name):
+    assert UploadStorage.stored_name_in_hintr_path(path) == name
+
+
+async def test_a_path_from_hintr_finds_the_file_that_was_stored(tmp_path):
+    storage = UploadStorage(str(tmp_path))
+    name = await storage.save(io.BytesIO(b"abc"), "a.csv")
+
+    assert await storage.exists(storage.stored_name_in_hintr_path(storage.path_for_hintr(name)))
+    assert await storage.exists(storage.stored_name_in_hintr_path(f"/elsewhere/{name}"))
 
 
 def test_the_md5_of_a_file_is_in_upper_case_and_the_file_is_not_changed(tmp_path):
