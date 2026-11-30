@@ -111,6 +111,9 @@ async def test_current_project_is_null_without_a_version(api):
     r = await api.get("/project/current")
 
     assert r.json() == {"data": {"project": None, "version": None}, "errors": [], "status": "success"}
+    # A blank X-Version-Id is no version
+    r = await api.get("/project/current", headers={"X-Version-Id": ""})
+    assert r.json()["data"] == {"project": None, "version": None}
 
 
 async def test_current_project_is_the_one_the_tab_is_working_on(api):
