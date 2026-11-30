@@ -3,13 +3,13 @@ from typing import Annotated
 import structlog
 from fastapi import Depends
 
-from app import schemas
+from app.core import schemas
+from app.core.dependencies import GUEST_USER
+from app.core.errors import ProjectDoesNotExistError, UserDoesNotExistError
 from app.db.project_repository import ProjectRepository, get_project_repository
 from app.db.user_repository import UserRepository, get_user_repository
 from app.db.version_repository import VersionRepository, get_version_repository
-from app.dependencies import GUEST_USER
-from app.errors import ProjectDoesNotExistError, UserDoesNotExistError
-from app.ids import new_version_id
+from app.utils.ids import new_version_id
 
 log = structlog.get_logger()
 

@@ -12,8 +12,8 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 
 from app.clients.responses import HintResponse
+from app.core.schemas import FilterQuery
 from app.db.calibrate_data_repository import read_filtered_calibrate_data
-from app.schemas import FilterQuery
 from app.services.task_results import Results
 
 router = APIRouter(tags=["calibrate"])

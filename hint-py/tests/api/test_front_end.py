@@ -1,11 +1,11 @@
-"""The page of the Vue app, and the built files at /public/ (app/routers/pages.py)."""
+"""The page of the Vue app, and the built files at /public/ (app/routers/front_end.py)."""
 
 from pathlib import Path
 
 import httpx2
 import pytest
 
-from app.routers.pages import APP_PAGES
+from app.routers.front_end import APP_PAGES
 
 PAGE = "<!DOCTYPE html><html><body><div id=app></div></body></html>"
 

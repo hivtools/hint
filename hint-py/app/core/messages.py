@@ -1,11 +1,11 @@
-"""Translated messages, from the gettext catalogs in app/locale (en, fr, pt).
+"""Translated messages, from the gettext catalogs in app/core/locale (en, fr, pt).
 
 The message ids are keys (the ones the Kotlin app uses), not English text, so there is an English catalog too. The
 catalogs are read from the .po files when first used, there is no compile step.
 
 To add or change a message, edit the .pot template and run
-`uv run pybabel update -i app/locale/messages.pot -d app/locale` to add it to every language, then translate it in each
-`app/locale/<language>/LC_MESSAGES/messages.po`.
+`uv run pybabel update -i app/core/locale/messages.pot -d app/core/locale` to add it to every language, then translate it in each
+`app/core/locale/<language>/LC_MESSAGES/messages.po`.
 """
 
 from functools import lru_cache

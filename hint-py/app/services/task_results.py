@@ -14,12 +14,12 @@ from typing import Annotated
 
 from fastapi import Depends
 
-from app import clock
 from app.clients.hintr_client import Hintr, HintrClient
-from app.config import Settings, get_settings
-from app.errors import MissingCalibrateDataError, MissingResultFileError
-from app.schemas import DownloadMetadata
+from app.core.config import Settings, get_settings
+from app.core.errors import MissingCalibrateDataError, MissingResultFileError
+from app.core.schemas import DownloadMetadata
 from app.storage.results import find_result_file
+from app.utils import clock
 
 
 def download_filename(metadata: DownloadMetadata, now: datetime) -> str:

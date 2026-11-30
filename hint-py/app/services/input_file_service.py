@@ -17,12 +17,12 @@ from typing import IO, Annotated
 
 from fastapi import Depends, Header
 
-from app import schemas
 from app.clients.hintr_client import Hintr, HintrClient
 from app.clients.responses import HintResponse
-from app.config import Settings, get_settings
-from app.errors import EmptyFileNameError, HintError, InvalidFileExtensionError, MissingShapeFileError
-from app.schemas import FileType
+from app.core import schemas
+from app.core.config import Settings, get_settings
+from app.core.errors import EmptyFileNameError, HintError, InvalidFileExtensionError, MissingShapeFileError
+from app.core.schemas import FileType
 from app.services.file_types import INPUT_FILE_TYPES, InputFileType
 from app.services.version_files import Files, VersionFiles
 from app.storage.uploads import UploadStorage, file_extension

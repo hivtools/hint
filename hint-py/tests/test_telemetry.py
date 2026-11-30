@@ -15,7 +15,7 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from sqlalchemy import text
 
-from app.telemetry import URL_ATTRIBUTES, redact_span_url, redact_url, trace_outgoing_calls
+from app.core.telemetry import URL_ATTRIBUTES, redact_span_url, redact_url, trace_outgoing_calls
 
 
 class _Ok(BaseHTTPRequestHandler):

@@ -32,8 +32,8 @@ import structlog
 from structlog.stdlib import LOG_KWARG_NAMES
 from structlog.typing import EventDict, Processor
 
-from app.config import Settings
-from app.telemetry import redact_url
+from app.core.config import Settings
+from app.core.telemetry import redact_url
 
 # The loggers that uvicorn gives handlers of its own (and that do not pass on to the root logger) when it starts
 UVICORN_LOGGERS = ("uvicorn", "uvicorn.error", "uvicorn.access")
@@ -110,7 +110,7 @@ def _redact_outgoing_url(record: logging.LogRecord) -> bool:
     """Redact the secrets in the address in the line that httpx logs for each call that this API makes.
 
     ADR redirects a download to its storage, with a token in the query string that lets anyone read the file for 5
-    minutes. The token must not be in the log. The same secrets are redacted as in the traces (see app/telemetry.py).
+    minutes. The token must not be in the log. The same secrets are redacted as in the traces (see app/core/telemetry.py).
     """
     args = record.args
     # httpx logs: method, URL, HTTP version, status, reason

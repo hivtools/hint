@@ -4,11 +4,11 @@ from typing import NamedTuple
 from sqlalchemy import Integer, String, delete, func, insert, literal, select, update
 from sqlalchemy.dialects import postgresql, sqlite
 
-from app import schemas
+from app.core import schemas
+from app.core.errors import LoadFailedError, VersionDoesNotExistError
+from app.core.schemas import FileType
 from app.db.database import DbSession
 from app.db.models import File, Project, ProjectVersion, VersionFile
-from app.errors import LoadFailedError, VersionDoesNotExistError
-from app.schemas import FileType
 
 
 class VersionOwner(NamedTuple):

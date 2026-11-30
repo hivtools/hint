@@ -13,16 +13,16 @@ from pydantic import SecretStr
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
-from app import schemas
+from app.core import schemas
+from app.core.dependencies import GUEST_USER
+from app.core.schemas import FileType
 from app.db.database import create_db_session_factory
 from app.db.models import File, ProjectVersion
 from app.db.version_repository import VersionRepository
 from app.db.web_session_repository import WebSessionRepository
-from app.dependencies import GUEST_USER
 from app.main import app
-from app.schemas import FileType
 from app.services.web_sessions import COOKIE_NAME
-from app.token_encryption import TokenEncryption
+from app.utils.token_encryption import TokenEncryption
 from tests.support import SESSION_ENCRYPTION_KEY
 
 STATE = json.dumps({"datasets": {}, "model_fit": {"id": "abc"}, "step": 3})

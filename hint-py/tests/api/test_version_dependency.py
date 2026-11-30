@@ -11,10 +11,10 @@ import pytest_asyncio
 from fastapi import Depends, FastAPI
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from app.core.dependencies import current_version_id
+from app.core.errors import register_error_handlers
 from app.db.database import create_db_session_factory
 from app.db.version_repository import VersionRepository
-from app.dependencies import current_version_id
-from app.errors import register_error_handlers
 from tests.api.helpers import create_project, make_client
 from tests.support import OTHER_USER, USER
 

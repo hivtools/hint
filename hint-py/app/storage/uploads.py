@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 from typing import IO
 
-from app.errors import NullInFileNameError
+from app.core.errors import NullInFileNameError
 from app.utils.byte_limit import MB
 
 CHUNK_SIZE = 1 * MB

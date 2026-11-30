@@ -30,14 +30,14 @@ from pydantic_core import from_json
 from app.clients.adr_client import Adr, AdrClient
 from app.clients.hintr_client import Hintr, HintrClient
 from app.clients.responses import HintResponse
-from app.config import Settings, get_settings
-from app.errors import (
+from app.core.config import Settings, get_settings
+from app.core.errors import (
     FailedZipRehydrateError,
     RehydrateCalibrateIdUnknownError,
     RehydrateMissingInputFileError,
     RehydrateModelFitIdUnknownError,
 )
-from app.schemas import AdrResource
+from app.core.schemas import AdrResource
 from app.services import file_types
 from app.storage.uploads import UploadStorage
 from app.utils.byte_limit import MB

@@ -11,7 +11,7 @@ from urllib.parse import parse_qs
 
 from fastapi import Depends, Request
 
-from app.errors import FormTooLargeError, MissingParameterError
+from app.core.errors import FormTooLargeError, MissingParameterError
 
 # A form of a few parameters is under 1 KB. The limit is for a body that is not.
 MAX_FORM_BYTES = 64 * 1024

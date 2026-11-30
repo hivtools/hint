@@ -4,7 +4,7 @@ import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
-from app.dependencies import User, current_adr_access_token, current_user, logged_in_user
+from app.core.dependencies import User, current_adr_access_token, current_user, logged_in_user
 from app.services.web_sessions import WebSession, current_web_session
 
 

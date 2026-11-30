@@ -14,10 +14,10 @@ from tests.support import SESSION_ENCRYPTION_KEY
 # Before any Settings is made: every test's settings have a key to encrypt the Auth0 tokens of the sessions with
 os.environ["HINT_SESSION_ENCRYPTION_KEYS"] = SESSION_ENCRYPTION_KEY
 
-from app.config import Settings
+from app.core.config import Settings
+from app.core.logging_setup import RESERVED_FIELDS, UVICORN_LOGGERS, LogHandler, configure_logging
 from app.db.database import create_db_session_factory
 from app.db.models import Base, User
-from app.logging_setup import RESERVED_FIELDS, UVICORN_LOGGERS, LogHandler, configure_logging
 from tests.adr import FakeAdr
 from tests.github import INVITED_TOKEN, FakeGitHub
 from tests.hintr import FakeHintr

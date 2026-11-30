@@ -9,7 +9,7 @@ from tests.api.helpers import assert_failure, make_client
 from tests.support import USER
 
 # Not USER or OTHER_USER: the test client logs the address it calls, and the tests fail if one of those is in a log
-# (see `no_personal_data_in_logs`). The API's own access log has no email (app/logging_setup.py).
+# (see `no_personal_data_in_logs`). The API's own access log has no email (app/core/logging_setup.py).
 SHARED_WITH = "shared.with@example.com"
 
 

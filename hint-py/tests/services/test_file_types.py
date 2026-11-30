@@ -1,4 +1,4 @@
-from app.schemas import FileType
+from app.core.schemas import FileType
 from app.services.file_types import (
     INPUT_FILE_TYPES,
     OUTPUT_FILE_TYPES,

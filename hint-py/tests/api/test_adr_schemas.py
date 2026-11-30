@@ -3,9 +3,9 @@ needs no identity, no version, no database and no hintr."""
 
 from dataclasses import replace
 
-from app.config import Settings, get_settings
+from app.core.config import Settings, get_settings
+from app.core.schemas import FileType
 from app.main import app
-from app.schemas import FileType
 from app.services.file_types import INPUT_FILE_TYPES, OUTPUT_ZIP
 
 

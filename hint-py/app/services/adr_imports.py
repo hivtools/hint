@@ -15,7 +15,7 @@ an upload.
 
 from app.clients.adr_client import AdrClient
 from app.clients.responses import HintResponse
-from app.schemas import AdrResource, FileType
+from app.core.schemas import AdrResource, FileType
 from app.services.file_types import INPUT_FILE_TYPES
 from app.services.input_file_service import InputFileService
 

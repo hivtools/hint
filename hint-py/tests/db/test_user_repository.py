@@ -1,7 +1,7 @@
 import pytest
 
+from app.core.errors import InvalidEmailError
 from app.db.user_repository import UserRepository
-from app.errors import InvalidEmailError
 from tests.support import OTHER_USER, USER
 
 

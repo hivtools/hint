@@ -1,6 +1,6 @@
 """GET /model/debug/{id} (app/routers/model.py): the debug zip of a model run, for the developers in one GitHub team.
 
-The caller shows a GitHub token, not a hint login (`github_team_member` in app/dependencies.py). What the GitHub client
+The caller shows a GitHub token, not a hint login (`github_team_member` in app/core/dependencies.py). What the GitHub client
 makes of each answer of GitHub is in tests/clients/test_github_client.py, and how hintr's zip is passed on is in
 tests/clients/test_hintr_client.py.
 """
