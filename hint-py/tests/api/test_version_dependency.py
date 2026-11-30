@@ -1,6 +1,8 @@
 """`current_version_id`: the version a request works on is only used if the user may use it.
 
-No endpoint uses it yet, so this tests it on a route of its own, on the same database as the real app.
+The endpoints that work on the files of a version use it, through `VersionFiles` (app/services/version_files.py): the
+input files, the model, the downloads, the review of the inputs and the ADR endpoints that use the version's files. This tests it on its own, on a
+route of a test-only app, on the same database as the real app.
 """
 
 from collections.abc import AsyncIterator
