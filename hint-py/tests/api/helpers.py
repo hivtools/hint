@@ -6,15 +6,16 @@ import secrets
 from collections.abc import AsyncGenerator, Collection
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
+from typing import Annotated
 
 import httpx2
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from pydantic import SecretStr
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core import schemas
-from app.core.dependencies import GUEST_USER
+from app.core.dependencies import GUEST_USER, User, current_adr_access_token, current_user, requested_version_id
 from app.core.schemas import FileType
 from app.db.database import create_db_session_factory
 from app.db.models import File, ProjectVersion
@@ -81,6 +82,42 @@ async def make_client(
     transport = httpx2.ASGITransport(app=to, raise_app_exceptions=False)
     async with httpx2.AsyncClient(transport=transport, base_url="http://test", headers=headers, cookies=cookies) as c:
         yield c
+
+
+# A test-only app with one route, which says who a request is from, as the endpoints of the real app see it. It shares
+# the real app's state (the database) and its dependency overrides (the settings of the test), so a client of the real
+# app is the same user here.
+identity_app = FastAPI()
+identity_app.state = app.state
+identity_app.dependency_overrides = app.dependency_overrides
+
+
+@identity_app.get("/whoami")
+async def _whoami(
+    user: Annotated[User, Depends(current_user)],
+    version_id: Annotated[str | None, Depends(requested_version_id)],
+    access_token: Annotated[str | None, Depends(current_adr_access_token)],
+):
+    return {
+        "user": user.id,
+        "version_id": version_id,
+        "is_guest": user.is_guest,
+        "guest_version_ids": sorted(user.guest_version_ids),
+        # Whether, never the token itself: it is a credential
+        "has_access_token": access_token is not None,
+    }
+
+
+async def whoami(client: httpx2.AsyncClient, headers: dict[str, str] | None = None) -> httpx2.Response:
+    """Who the app takes `client` to be. The client's cookies and headers (and `headers`) are sent to `identity_app`.
+    The client keeps any cookie that the answer sets, as a browser would."""
+    transport = httpx2.ASGITransport(app=identity_app, raise_app_exceptions=False)
+    async with httpx2.AsyncClient(
+        transport=transport, base_url=client.base_url, headers=client.headers, cookies=client.cookies
+    ) as identity_client:
+        r = await identity_client.get("/whoami", headers=headers)
+    client.cookies.extract_cookies(r)
+    return r
 
 
 async def create_project(client: httpx2.AsyncClient, name: str = "p", note: str | None = None) -> dict:
