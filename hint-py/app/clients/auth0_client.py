@@ -23,7 +23,7 @@ from authlib.integrations.base_client import OAuthError
 from authlib.integrations.httpx_client import AsyncOAuth2Client
 from fastapi import Depends, Request
 
-from app.core.config import Settings, get_settings
+from app.core.config import Settings, SettingsDep
 
 log = structlog.get_logger()
 
@@ -135,7 +135,7 @@ class Auth0Client:
         return email if isinstance(email, str) else None
 
 
-def get_auth0_client(request: Request, settings: Annotated[Settings, Depends(get_settings)]) -> Auth0Client:
+def get_auth0_client(request: Request, settings: SettingsDep) -> Auth0Client:
     return Auth0Client(request.app.state.auth0_oauth, settings)
 
 
