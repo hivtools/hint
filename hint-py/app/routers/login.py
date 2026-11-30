@@ -26,7 +26,7 @@ from app.clients.auth0_client import Auth0Token
 from app.core import schemas
 from app.core.config import Settings, SettingsDep
 from app.core.dependencies import Users
-from app.core.errors import HintError, InvalidEmailError, hint_error_response
+from app.core.errors import HintError, InvalidEmailError
 from app.core.session_cookie import (
     CurrentWebSession,
     Sessions,
@@ -115,7 +115,7 @@ async def auth0_callback(
         )
         log.info("Logged in with Auth0")
     except HintError as e:
-        response = hint_error_response(e, request.headers.get("accept-language"))
+        response = e.response(request.headers.get("accept-language"))
     # The login that the cookie was for has come back, whether it worked or not, so it cannot be finished again
     delete_cookie(response, settings, _login_cookie(settings))
     return response

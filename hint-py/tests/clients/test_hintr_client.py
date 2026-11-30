@@ -12,8 +12,8 @@ from fastapi.responses import StreamingResponse
 from pydantic import ValidationError
 
 from app.clients.hintr_client import HintrClient
-from app.clients.responses import HintResponse
-from app.core.errors import HintrFailedError
+from app.core.errors import ServiceFailedError
+from app.core.responses import HintResponse
 from app.core.schemas import FileType, HintrFile, ModelOptions
 from tests.hintr import HINTR_FAILURE, SUCCESS, FakeHintr, failure, success
 
@@ -237,7 +237,7 @@ async def test_an_answer_without_exists_means_that_the_task_does_not_exist(clien
 async def test_a_failure_of_hintr_is_raised_and_is_not_a_task_that_does_not_exist(client, hintr, status):
     hintr.answer(status, json=HINTR_FAILURE)
 
-    with pytest.raises(HintrFailedError) as raised:
+    with pytest.raises(ServiceFailedError) as raised:
         await client.task_exists("t1")
 
     assert raised.value.answer.status_code == (status if status <= 404 else 500)
@@ -246,7 +246,7 @@ async def test_a_failure_of_hintr_is_raised_and_is_not_a_task_that_does_not_exis
 async def test_no_answer_from_hintr_is_raised_when_asking_if_a_task_exists(client, hintr):
     hintr.fail_to_connect(httpx2.ConnectError("refused"))
 
-    with pytest.raises(HintrFailedError):
+    with pytest.raises(ServiceFailedError):
         await client.task_exists("t1")
 
 
@@ -282,7 +282,7 @@ async def test_what_is_not_a_download_to_hintr_is_not_one_here(client, hintr):
 async def test_a_failure_of_hintr_is_raised_with_hintrs_own_answer(client, hintr, call, status):
     hintr.answer(status, json=HINTR_FAILURE)
 
-    with pytest.raises(HintrFailedError) as raised:
+    with pytest.raises(ServiceFailedError) as raised:
         await getattr(client, call)("t1")
 
     assert (raised.value.answer.status_code, raised.value.answer.envelope) == (
@@ -295,7 +295,7 @@ async def test_a_failure_of_hintr_is_raised_with_hintrs_own_answer(client, hintr
 async def test_no_answer_from_hintr_is_raised_as_a_failure(client, hintr, call):
     hintr.fail_to_connect(httpx2.ConnectError("refused"))
 
-    with pytest.raises(HintrFailedError) as raised:
+    with pytest.raises(ServiceFailedError) as raised:
         await getattr(client, call)("t1")
 
     assert raised.value.answer == HintResponse(500, failure("No response returned. The request may have timed out."))
@@ -395,7 +395,7 @@ async def test_a_failure_of_hintr_is_raised_with_hintrs_own_answer_for_the_debug
     }
     hintr.answer(status, json=invalid_task)
 
-    with pytest.raises(HintrFailedError) as raised:
+    with pytest.raises(ServiceFailedError) as raised:
         await client.model_debug("x")
 
     assert (raised.value.answer.status_code, raised.value.answer.envelope) == (status, invalid_task)
@@ -404,7 +404,7 @@ async def test_a_failure_of_hintr_is_raised_with_hintrs_own_answer_for_the_debug
 async def test_no_answer_from_hintr_is_raised_as_a_failure_for_the_debug_zip(client, hintr):
     hintr.fail_to_connect(httpx2.ConnectError("refused"))
 
-    with pytest.raises(HintrFailedError) as raised:
+    with pytest.raises(ServiceFailedError) as raised:
         await client.model_debug("t1")
 
     assert raised.value.answer == HintResponse(500, failure("No response returned. The request may have timed out."))
@@ -413,7 +413,7 @@ async def test_no_answer_from_hintr_is_raised_as_a_failure_for_the_debug_zip(cli
 async def test_a_failure_whose_body_does_not_arrive_is_no_answer(client, hintr):
     hintr.answer(400, content=pieces(b'{"status": "fail', then=httpx2.ReadError("connection reset")))
 
-    with pytest.raises(HintrFailedError) as raised:
+    with pytest.raises(ServiceFailedError) as raised:
         await client.model_debug("t1")
 
     assert raised.value.answer == HintResponse(500, failure("No response returned. The request may have timed out."))
