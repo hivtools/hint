@@ -10,9 +10,9 @@ import uuid
 
 from fastapi import APIRouter, Response
 
-from app import schemas
-from app.dependencies import LoggedInUser, Users, Versions
-from app.errors import GuestsOnlyError
+from app.core import schemas
+from app.core.dependencies import LoggedInUser, Users, Versions
+from app.core.errors import GuestsOnlyError
 from app.services.web_sessions import CurrentWebSession, Sessions
 
 router = APIRouter(tags=["users"])

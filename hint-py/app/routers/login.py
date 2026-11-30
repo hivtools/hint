@@ -19,18 +19,17 @@ logged in as them, and its user would put their data in someone else's account.
 
 import secrets
 from datetime import timedelta
-from pathlib import Path
 from typing import Annotated
 
 import structlog
 from fastapi import APIRouter, Form, Request, Response
 from fastapi.responses import FileResponse, RedirectResponse
 
-from app import schemas
 from app.clients.auth0_client import Auth0
-from app.config import Settings
-from app.dependencies import SettingsDep, Users
-from app.errors import (
+from app.core import schemas
+from app.core.config import Settings
+from app.core.dependencies import SettingsDep, Users
+from app.core.errors import (
     HintError,
     InvalidEmailError,
     LoginCodeMissingError,
@@ -38,13 +37,13 @@ from app.errors import (
     LoginStateMissingError,
     hint_error_response,
 )
+from app.pages import LOGIN_PAGE
 from app.services.web_sessions import CurrentWebSession, Sessions, delete_cookie, set_cookie
 
 log = structlog.get_logger()
 
 router = APIRouter(tags=["login"], include_in_schema=False)
 
-LOGIN_PAGE = Path(__file__).parent.parent / "pages" / "login.html"
 # Long enough to log in at Auth0, or to make an account there
 LOGIN_COOKIE_MAX_AGE = timedelta(minutes=15)
 

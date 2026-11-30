@@ -9,7 +9,7 @@ import pytest_asyncio
 from pydantic import SecretStr
 
 from app.clients.issue_reporter import TeamsFlowReporter
-from app.schemas import ErrorReport
+from app.core.schemas import ErrorReport
 from tests.teams_flow import OK, TEAMS_FLOW_URL, FakeTeamsFlow
 
 REPORT = ErrorReport(

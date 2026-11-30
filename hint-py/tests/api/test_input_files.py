@@ -13,9 +13,9 @@ from typing import Any
 import httpx2
 import pytest
 
+from app.core.schemas import FileType
 from app.db.database import create_db_session_factory
 from app.db.version_repository import VersionRepository
-from app.schemas import FileType
 from tests.api.helpers import add_files, create_project, hintr_file, known_hashes, make_client, version_files
 from tests.hintr import HINTR_FAILURE, SUCCESS, failure
 from tests.support import OTHER_USER, USER

@@ -12,16 +12,15 @@ in Postgres: see `docs/login-and-sessions.md` and `app/services/web_sessions.py`
 
 ```
 app/main.py          creates the FastAPI app and includes the routers
-app/dependencies.py  shared FastAPI dependencies, e.g. who is making the request
-app/config.py        settings, read from HINT_* environment variables
+app/core/            what the whole app shares: settings from HINT_* environment variables (config.py), FastAPI
+                     dependencies such as who is making the request (dependencies.py), request and response models
+                     (schemas.py), errors in the format the Vue app expects (errors.py), their translations
+                     (messages.py, from the gettext .po files in locale/, read with Babel), where the logs go
+                     (logging_setup.py, see Logging below) and the spans of outgoing calls (telemetry.py)
 app/db/              engine and session (database.py), SQLAlchemy tables (models.py), and the queries, one repository per
                      group of tables. The schema is owned by the Kotlin migrations
-app/schemas.py       request and response models
-app/errors.py        errors in the format the Vue app expects, with translated messages
-app/logging_setup.py where the logs go (see Logging below)
-app/messages.py      looks up translations in app/locale/ (gettext .po files, one per language, read with Babel)
-app/clock.py         the time, in UTC, in one place so the tests can move it
-app/token_encryption.py  encrypts the Auth0 access tokens kept in the sessions
+app/utils/           small helpers: the clock (in one place so the tests can move it), the encryption of the Auth0
+                     access tokens, new ids, zip reading, byte limits, HTTP streams
 app/pages/           the login page (a static file; the app's own page is the front-end build)
 app/clients/         the HTTP services this API calls: hintr, ADR, GitHub and Auth0
 app/storage/         the files on the share: the uploads this API writes, and the results hintr writes
@@ -52,7 +51,7 @@ Field values should be text, numbers, booleans or lists of those (OpenTelemetry 
 A field called `name`, `message`, `args` or another name that Python's `logging` keeps for itself gets an `_` at the
 end (`name_`). Tracebacks never show the values of variables, as they could be what users sent.
 
-`app/logging_setup.py` (called when the app starts, in the lifespan of `app/main.py`) sends everything to stderr in one format: what this API logs, and
+`app/core/logging_setup.py` (called when the app starts, in the lifespan of `app/main.py`) sends everything to stderr in one format: what this API logs, and
 what the libraries it uses log (uvicorn, httpx, SQLAlchemy...). structlog gives its messages to Python's `logging`, so
 there is one path for all of them, and OpenTelemetry's handler (if it is on) gets each message once.
 
@@ -88,10 +87,10 @@ What protects this:
 - **The tests.** Every test fails if a message, a field, a traceback or a library's message has the email of a test
   user (`no_personal_data_in_logs` in `tests/conftest.py`). It checks all the requests that the tests make.
 - **Database errors** do not have the values of the statement (`hide_parameters` in `app/db/database.py`).
-- **The access log** of uvicorn has no query string (`_drop_query_string` in `app/logging_setup.py`).
+- **The access log** of uvicorn has no query string (`_drop_query_string` in `app/core/logging_setup.py`).
 - **The calls that the API makes** are logged by httpx with their address. The value of each secret in its query (the
-  token of ADR's storage, `jwt`) is replaced by `REDACTED` (`_redact_outgoing_url` in `app/logging_setup.py`), as it is
-  in their spans (`app/telemetry.py`).
+  token of ADR's storage, `jwt`) is replaced by `REDACTED` (`_redact_outgoing_url` in `app/core/logging_setup.py`), as it is
+  in their spans (`app/core/telemetry.py`).
 - **No request headers or bodies** are logged, and OpenTelemetry does not collect them unless it is told to.
 - **No SQL** is logged.
 
@@ -100,14 +99,14 @@ there is a record of who downloaded a user's files. GitHub tokens are never logg
 
 What does not: a test only catches what the tests do, and the text of an email is easy to miss in free text, so
 redacting by pattern would not be a guarantee. Two known gaps: OpenTelemetry's trace of a request has its URL with the
-query string (`http.url`; in the spans of the calls that the API makes, secrets are redacted, see `app/telemetry.py`), and the messages that hintr gives are logged as they are (`hintr failed`).
+query string (`http.url`; in the spans of the calls that the API makes, secrets are redacted, see `app/core/telemetry.py`), and the messages that hintr gives are logged as they are (`hintr failed`).
 
 ### OpenTelemetry, on your machine
 
 OpenTelemetry sends the logs of the API (with their fields as attributes) and a trace of each request to a collector.
 Each call that the API makes to hintr, ADR or GitHub is a span in the trace of its request, with its status and time,
 so the code does not time or log the calls itself. The value of a secret query parameter in the address of that span is
-replaced by `REDACTED`: ADR's storage gets a token in `jwt` (see `app/telemetry.py`).
+replaced by `REDACTED`: ADR's storage gets a token in `jwt` (see `app/core/telemetry.py`).
 To see them locally there is a dashboard (the [.NET Aspire dashboard](https://learn.microsoft.com/dotnet/aspire/fundamentals/dashboard/standalone), which runs in
 Docker, keeps what it gets in memory, has no login and only listens on this machine):
 
@@ -284,7 +283,7 @@ give the Vue app the state and the notes of a project from an output zip, so tha
 that a developer can run the model again on their own machine. The R function `hintr::download_debug` calls it. It does
 not use the hint login. The caller sends a GitHub token (`Authorization: Bearer <token>`), and the API asks GitHub who
 the token's user is and whether that user is an active member of one GitHub team (`github_team_member` in
-`app/dependencies.py`). A classic token needs the `read:org` scope to show the team. The proxy sends no hint identity
+`app/core/dependencies.py`). A classic token needs the `read:org` scope to show the team. The proxy sends no hint identity
 and no cookie on this path (see `proxy/snippets/python-github.conf`), so a hint session cannot take the place of the
 token.
 
@@ -329,7 +328,7 @@ In the dev stack, `scripts/dev.sh` sets `HINT_ISSUE_REPORT_URL` to the stub of t
 
 The API logs users in (`app/routers/login.py`) and keeps the sessions in Postgres (`app/services/web_sessions.py`, the
 tables `web_session` and `web_session_guest_version` from hint-db). The browser has a `hint_session` cookie with a random
-id, and the table only its SHA-256. Every endpoint gets the user from `Depends(current_user)` (`app/dependencies.py`).
+id, and the table only its SHA-256. Every endpoint gets the user from `Depends(current_user)` (`app/core/dependencies.py`).
 A visitor with no session is the guest user. A login lasts 7 days after its last use (30 days at most), a guest's
 session 24 hours. The Auth0 access token is encrypted in the table. `docs/login-and-sessions.md` has diagrams of the
 flows, the cookies and the timeouts; D22 in `docs/porting-checklist.md` has the differences from Kotlin.
@@ -352,7 +351,7 @@ Deployed, users log in with Auth0. In development there is no Auth0: the login p
 
 The Vue app is built in `src/app/static` (`npm run build && npm run copy`) to `src/app/static/public`. This API serves
 that folder: `index.html` for each page of the app (`/`, `/projects`, `/accessibility`, `/privacy`, see
-`app/routers/pages.py`), and the files at `/public/`. The page is the same for everybody. The app asks `GET /me` (the
+`app/routers/front_end.py`), and the files at `/public/`. The page is the same for everybody. The app asks `GET /me` (the
 user, and `HINT_APPLICATION_TITLE`) before it starts.
 
 | Path               | Cache-Control                         | Why                                                                  |

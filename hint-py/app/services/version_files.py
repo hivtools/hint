@@ -6,11 +6,11 @@ from typing import Annotated
 
 from fastapi import Depends
 
-from app import schemas
-from app.config import Settings, get_settings
+from app.core import schemas
+from app.core.config import Settings, get_settings
+from app.core.dependencies import current_version_id
+from app.core.schemas import FileType
 from app.db.version_repository import VersionRepository, get_version_repository
-from app.dependencies import current_version_id
-from app.schemas import FileType
 
 
 class VersionFiles:

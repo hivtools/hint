@@ -1,4 +1,4 @@
-from app.config import Settings
+from app.core.config import Settings
 from app.db.database import create_engine
 
 

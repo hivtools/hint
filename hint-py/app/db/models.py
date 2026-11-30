@@ -94,7 +94,7 @@ class WebSession(Base):
     id_hash: Mapped[bytes] = mapped_column(LargeBinary, primary_key=True)
     # None for someone who has not logged in (a guest)
     user_id: Mapped[str | None]
-    # Encrypted (app/token_encryption.py)
+    # Encrypted (app/utils/token_encryption.py)
     access_token: Mapped[str | None]
     access_token_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

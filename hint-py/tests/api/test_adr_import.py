@@ -18,8 +18,8 @@ import httpx2
 import pytest
 import pytest_asyncio
 
+from app.core.schemas import FileType
 from app.main import app
-from app.schemas import FileType
 from tests.adr import STORAGE, FakeAdr, ckan_error, download_link, file_response
 from tests.api.helpers import add_files, assert_failure, known_hashes, make_client, version_files
 from tests.hintr import SUCCESS

@@ -33,9 +33,9 @@ from fastapi import Depends, Header, Request
 from pydantic import SecretStr
 
 from app.clients.responses import TIMEOUT_SECONDS, HintResponse, hint_status, parse_json
-from app.config import Settings, get_settings
-from app.dependencies import current_adr_access_token
-from app.errors import (
+from app.core.config import Settings, get_settings
+from app.core.dependencies import current_adr_access_token
+from app.core.errors import (
     AdrResourceError,
     FileTooLargeError,
     HintError,
@@ -44,7 +44,7 @@ from app.errors import (
     NoResponseFromAdrError,
     NotOnAdrError,
 )
-from app.messages import negotiate_language, t
+from app.core.messages import negotiate_language, t
 from app.utils.byte_limit import MB, TooMuchData, within_limit_async
 from app.utils.http_streams import read_in_thread
 
