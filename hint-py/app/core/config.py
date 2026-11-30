@@ -34,7 +34,8 @@ class Settings(BaseSettings):
     hintr_url: str = "http://localhost:8888"
 
     # The folder of the uploaded files. This API writes the files here. It tells hintr that each file is at
-    # "<upload_dir>/<hash>". So the share must be at the same path in both containers. The path is "/uploads".
+    # "<upload_dir>/<stored name>" (see `app/storage/uploads.py`). So the share must be at the same path in both
+    # containers. The path is "/uploads".
     upload_dir: str = "/uploads"
 
     # The address of ADR. This API calls ADR here. The browser also gets it (GET /adr/schemas), and builds the links to

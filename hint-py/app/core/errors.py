@@ -185,8 +185,8 @@ class HintrFailedError(Exception):
 
 
 class MissingUploadFileError(Exception):
-    """A file of the version is in the database, but not in the uploads folder. Not for the user to act on, so it is
-    reported as an unexpected error, and what is missing is in the log."""
+    """A file of the version is in the database, or was about to be recorded there, but is not in the uploads folder. Not
+    for the user to act on, so it is reported as an unexpected error, and what is missing is in the log."""
 
 
 class BadRequestError(Exception):

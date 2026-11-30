@@ -30,7 +30,6 @@ from pydantic_core import from_json
 from app.clients.adr_client import Adr, AdrClient
 from app.clients.hintr_client import Hintr, HintrClient
 from app.clients.responses import HintResponse
-from app.core.config import Settings, get_settings
 from app.core.errors import (
     FailedZipRehydrateError,
     RehydrateCalibrateIdUnknownError,
@@ -39,7 +38,7 @@ from app.core.errors import (
 )
 from app.core.schemas import AdrResource
 from app.services import file_types
-from app.storage.uploads import UploadStorage
+from app.storage.uploads import Uploads, UploadStorage
 from app.utils.byte_limit import MB
 from app.utils.zip_files import UnreadableZipError, read_entries
 
@@ -62,12 +61,6 @@ class _Dataset(BaseModel):
     model_config = ConfigDict(strict=True)
 
     path: str
-
-    @property
-    def stored_name(self) -> str:
-        """The name of the file in the uploads folder. The path is the one that hintr saw, in its own mount of the share:
-        only the last part is the name."""
-        return self.path.rsplit("/", 1)[-1]
 
 
 class _Task(BaseModel):
@@ -186,7 +179,7 @@ class RehydrateService:
         One check at a time, and not all at once: a missing file must stop the checks before hintr is asked anything.
         """
         for dataset in state.datasets.values():
-            if not await self._storage.has_file(dataset.stored_name):
+            if not await self._storage.exists(self._storage.stored_name_in_hintr_path(dataset.path)):
                 raise RehydrateMissingInputFileError
         if state.model_fit is None or not await self._hintr.task_exists(state.model_fit.id):
             raise RehydrateModelFitIdUnknownError
@@ -194,10 +187,8 @@ class RehydrateService:
             raise RehydrateCalibrateIdUnknownError
 
 
-def get_rehydrate_service(
-    hintr: Hintr, adr: Adr, settings: Annotated[Settings, Depends(get_settings)]
-) -> RehydrateService:
-    return RehydrateService(hintr, adr, UploadStorage(settings.upload_dir))
+def get_rehydrate_service(hintr: Hintr, adr: Adr, storage: Uploads) -> RehydrateService:
+    return RehydrateService(hintr, adr, storage)
 
 
 Rehydrate = Annotated[RehydrateService, Depends(get_rehydrate_service)]
