@@ -6,7 +6,7 @@ import pytest
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-from app.errors import ProjectDoesNotExistError, register_error_handlers
+from app.core.errors import ProjectDoesNotExistError, register_error_handlers
 
 
 class Body(BaseModel):

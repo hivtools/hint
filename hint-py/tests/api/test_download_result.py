@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from app.schemas import DownloadMetadata
+from app.core.schemas import DownloadMetadata
 from app.services.task_results import download_filename
 from tests.hintr import HINTR_FAILURE, failure, success
 

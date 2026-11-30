@@ -13,10 +13,10 @@ from fastapi.responses import Response
 
 from app.clients.adr_client import Adr
 from app.clients.responses import HintResponse
-from app.config import Settings, get_settings
-from app.dependencies import logged_in_user
-from app.request_parameters import Parameters
-from app.schemas import AdrDatasetType, AdrResource, FileType, SuccessResponse, success
+from app.core.config import Settings, get_settings
+from app.core.dependencies import logged_in_user
+from app.core.schemas import AdrDatasetType, AdrResource, FileType, SuccessResponse, success
+from app.routers.request_parameters import Parameters
 from app.services.adr_datasets import find_datasets
 from app.services.adr_imports import import_input_file
 from app.services.adr_release_service import AdrReleases

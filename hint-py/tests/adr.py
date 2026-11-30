@@ -26,9 +26,9 @@ import httpx2
 import pytest
 
 from app.clients.adr_client import create_adr_http_client
-from app.config import Settings
+from app.core.config import Settings
 
-# The resource type of each kind of file, and the type of the datasets of this year and of last year (see app/config.py)
+# The resource type of each kind of file, and the type of the datasets of this year and of last year (see app/core/config.py)
 PJNZ = "inputs-unaids-spectrum-file"
 SHAPE = "inputs-unaids-geographic"
 OUTPUT_ZIP = "inputs-unaids-naomi-output-zip"

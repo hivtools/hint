@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from app.clients.hintr_client import BASELINE_TYPES
-from app.schemas import FileType
+from app.core.schemas import FileType
 from app.utils.byte_limit import MB
 
 

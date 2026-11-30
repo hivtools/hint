@@ -2,8 +2,8 @@ import json
 
 import pytest
 
+from app.core.schemas import FilterQuery
 from app.db.calibrate_data_repository import read_filtered_calibrate_data
-from app.schemas import FilterQuery
 from tests.results import ROWS, write_results_database
 
 

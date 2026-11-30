@@ -17,9 +17,9 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import Response
 
 from app.clients.issue_reporter import IssueReporting
-from app.config import Settings, get_settings
-from app.dependencies import User, current_user
-from app.schemas import ErrorReport
+from app.core.config import Settings, get_settings
+from app.core.dependencies import User, current_user
+from app.core.schemas import ErrorReport
 from app.services.project_service import ProjectService, get_project_service
 
 log = structlog.get_logger()

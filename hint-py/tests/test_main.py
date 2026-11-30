@@ -4,8 +4,8 @@ import httpx2
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from app.config import get_settings
-from app.logging_setup import LogHandler
+from app.core.config import get_settings
+from app.core.logging_setup import LogHandler
 from app.main import app, lifespan
 
 

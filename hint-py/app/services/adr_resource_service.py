@@ -29,7 +29,7 @@ from fastapi import Depends
 
 from app.clients.adr_client import Adr, AdrClient, ResourceUpload
 from app.clients.responses import HintResponse
-from app.errors import (
+from app.core.errors import (
     AdrHashUnavailableError,
     DescriptionRequiredError,
     FileDoesNotExistError,
@@ -37,7 +37,7 @@ from app.errors import (
     MissingUploadFileError,
     ResourceIdRequiredError,
 )
-from app.schemas import FileType
+from app.core.schemas import FileType
 from app.services.file_types import input_file_type_on_adr, is_output_on_adr
 from app.services.task_results import Results, TaskResults
 from app.services.version_files import Files, VersionFiles
@@ -86,7 +86,7 @@ class AdrResourceService:
     async def push(self, push: FileToPush) -> HintResponse:
         """Puts the file on ADR as a resource of the dataset, or replaces the resource that ADR has.
 
-        Raises an error for a request that cannot be done (see `app/errors.py`): a resource type that is not known, no
+        Raises an error for a request that cannot be done (see `app/core/errors.py`): a resource type that is not known, no
         description for an output, no resource id for an input file, an input file that the version does not have, no
         credential for ADR, or no way to get the hash of the resource. If hintr cannot give the output, hintr's failure
         is raised (`HintrFailedError`). If ADR fails, or does not answer, the answer is the failure.

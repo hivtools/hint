@@ -9,8 +9,8 @@ from fastapi import APIRouter
 from fastapi.responses import Response
 
 from app.clients.hintr_client import Hintr
-from app.dependencies import GitHubTeamMember
-from app.schemas import FileType, ModelOptions
+from app.core.dependencies import GitHubTeamMember
+from app.core.schemas import FileType, ModelOptions
 from app.services.version_files import Files
 
 router = APIRouter(tags=["hintr"])

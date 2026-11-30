@@ -13,7 +13,7 @@ import httpx2
 import structlog
 from fastapi.responses import JSONResponse, Response
 
-from app.messages import t
+from app.core.messages import t
 
 log = structlog.get_logger()
 

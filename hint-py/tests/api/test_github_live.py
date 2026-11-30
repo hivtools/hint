@@ -14,8 +14,8 @@ import pytest_asyncio
 from pydantic import SecretStr
 
 from app.clients.github_client import GitHubClient, create_github_http_client
-from app.config import Settings
-from app.errors import GitHubTokenInvalidError
+from app.core.config import Settings
+from app.core.errors import GitHubTokenInvalidError
 
 pytestmark = [
     pytest.mark.github_live,

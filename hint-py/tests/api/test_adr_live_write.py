@@ -23,9 +23,9 @@ import pytest
 import pytest_asyncio
 
 from app.clients.adr_client import create_adr_http_client
-from app.config import Settings
+from app.core.config import Settings
+from app.core.schemas import FileType
 from app.main import app
-from app.schemas import FileType
 from app.services.file_types import INPUT_FILE_TYPES, OUTPUT_SUMMARY
 from tests.api.helpers import add_files, make_client
 from tests.hintr import FakeHintr, success

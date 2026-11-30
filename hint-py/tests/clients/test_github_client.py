@@ -10,8 +10,8 @@ import pytest
 from pydantic import SecretStr
 
 from app.clients.github_client import GitHubClient, create_github_http_client
-from app.config import Settings
-from app.errors import GitHubFailedError, GitHubTokenInvalidError
+from app.core.config import Settings
+from app.core.errors import GitHubFailedError, GitHubTokenInvalidError
 from tests.github import INVITED, INVITED_TOKEN, MEMBER, ORG, OUTSIDER, TEAM, FakeGitHub, github_error
 from tests.support import GITHUB_OTHER_TOKEN, GITHUB_TOKEN
 
