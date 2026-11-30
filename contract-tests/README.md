@@ -15,7 +15,7 @@ emails written to disk, the calls hint makes to hintr / ADR).
 ## Quick start (Kotlin app, everything local)
 
 Requirements: Docker, Java 17, `uv` (or Python >= 3.11 + pip), `psql` not needed. The images
-`ghcr.io/hivtools/{hint-db,hint-db-migrate,hintr,hint-user-cli}` and `redis:7-alpine` must be present or pullable
+`ghcr.io/hivtools/{hint-db,hint-db-migrate,hintr}` and `redis:7-alpine` must be present or pullable
 (`scripts/dev.sh up` pulls them, so the tests run against the latest hintr; `NO_PULL=1` skips that).
 
 ```bash
