@@ -14,7 +14,7 @@ from pydantic import SecretStr
 from pydantic_core import to_jsonable_python
 
 from app.clients.responses import TIMEOUT_SECONDS, HintResponse
-from app.core.config import Settings, get_settings
+from app.core.config import SettingsDep
 from app.core.messages import negotiate_language, t
 from app.core.schemas import ErrorReport
 
@@ -64,7 +64,7 @@ class TeamsFlowReporter:
 
 def get_issue_reporter(
     request: Request,
-    settings: Annotated[Settings, Depends(get_settings)],
+    settings: SettingsDep,
     accept_language: Annotated[str | None, Header()] = None,
 ) -> IssueReporter:
     return TeamsFlowReporter(

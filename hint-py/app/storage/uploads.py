@@ -18,7 +18,7 @@ from typing import IO, Annotated
 
 from fastapi import Depends
 
-from app.core.config import Settings, get_settings
+from app.core.config import SettingsDep
 from app.core.errors import NullInFileNameError
 from app.utils.byte_limit import MB
 
@@ -127,7 +127,7 @@ class UploadStorage:
         return await asyncio.to_thread(_store, Path(self._directory), source, filename)
 
 
-def get_upload_storage(settings: Annotated[Settings, Depends(get_settings)]) -> UploadStorage:
+def get_upload_storage(settings: SettingsDep) -> UploadStorage:
     return UploadStorage(settings.upload_dir)
 
 

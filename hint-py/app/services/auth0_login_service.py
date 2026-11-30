@@ -29,7 +29,7 @@ from fastapi import Depends, Request, Response
 from fastapi.responses import RedirectResponse
 
 from app.clients.auth0_client import Auth0, Auth0Client
-from app.core.config import Settings, get_settings
+from app.core.config import Settings, SettingsDep
 from app.core.errors import (
     HintError,
     InvalidEmailError,
@@ -133,7 +133,7 @@ def get_auth0_login_service(
     auth0: Auth0,
     sessions: Sessions,
     users: Annotated[UserRepository, Depends(get_user_repository)],
-    settings: Annotated[Settings, Depends(get_settings)],
+    settings: SettingsDep,
 ) -> Auth0LoginService:
     return Auth0LoginService(auth0, sessions, users, settings)
 

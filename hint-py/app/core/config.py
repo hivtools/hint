@@ -6,6 +6,7 @@ The defaults match the development database (docker-compose.yml).
 from functools import lru_cache
 from typing import Annotated, Literal
 
+from fastapi import Depends
 from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 from sqlalchemy import URL
@@ -183,3 +184,6 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+SettingsDep = Annotated[Settings, Depends(get_settings)]

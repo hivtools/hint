@@ -10,7 +10,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Response
 
 from app.core import schemas
-from app.core.config import Settings, get_settings
+from app.core.config import SettingsDep
 from app.core.dependencies import User, current_user
 
 router = APIRouter(tags=["me"])
@@ -19,7 +19,7 @@ router = APIRouter(tags=["me"])
 @router.get("/me")
 async def me(
     user: Annotated[User, Depends(current_user)],
-    settings: Annotated[Settings, Depends(get_settings)],
+    settings: SettingsDep,
     response: Response,
 ) -> schemas.SuccessResponse[schemas.Me]:
     # no-store: no cache may keep a copy at all, not the browser's, a proxy's or a CDN's (Front Door). The answer is
