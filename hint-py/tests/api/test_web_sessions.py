@@ -14,7 +14,6 @@ from app.db.models import WebSession
 from app.main import app
 from app.services.web_sessions import COOKIE_NAME
 from app.utils import clock as app_clock
-from tests.api.helpers import whoami
 from tests.support import USER
 
 START = datetime(2026, 11, 1, 9, 0, tzinfo=UTC)
@@ -96,10 +95,13 @@ async def test_a_login_lasts_30_days_at_most_however_much_it_is_used(browser, cl
 async def test_a_guest_session_lasts_24_hours_after_its_last_use(browser, clock):
     version = (await browser.post("/guest/version")).json()["data"]["id"]
 
+    on_the_version = {"X-Version-Id": version}
+
     clock.move(hours=23)
-    assert (await whoami(browser)).json()["guest_version_ids"] == [version]
+    assert (await browser.delete("/baseline/pjnz", headers=on_the_version)).status_code == 200
     clock.move(hours=24, minutes=1)
-    assert (await whoami(browser)).json()["guest_version_ids"] == []
+    # The session has ended, so the version is no longer the guest's
+    assert (await browser.delete("/baseline/pjnz", headers=on_the_version)).status_code == 403
 
 
 async def test_the_expiry_is_moved_at_most_every_5_minutes(browser, clock, engine):
