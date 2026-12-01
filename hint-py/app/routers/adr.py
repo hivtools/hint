@@ -12,9 +12,9 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 
 from app.clients.adr_client import Adr
-from app.clients.responses import HintResponse
 from app.core.config import SettingsDep
 from app.core.dependencies import logged_in_user
+from app.core.responses import HintResponse
 from app.core.schemas import AdrDatasetType, AdrResource, FileType, SuccessResponse, success
 from app.routers.request_parameters import Parameters
 from app.services.adr_datasets import find_datasets

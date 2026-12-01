@@ -2,6 +2,14 @@
 
 `detail` is translated using the Accept-Language header. Raise a HintError (or one of its subclasses) for an error the
 user should see; anything else that goes wrong is reported as an "unexpected error" with a code to quote to support.
+
+The rule for failures: code that works out an answer returns its data, and raises an error if it fails. It does not
+return a failure. The handlers at the end of this module turn the error into the answer, in the language of the request.
+The one thing that is returned whether it is a success or a failure is an answer of hintr or ADR that goes to the
+browser as it is (a pass-through, see app/clients/responses.py).
+
+A raised error rolls back the database changes of the request that are not saved yet (see `get_db_session` in
+app/db/database.py). A change to a version's files is saved at once, so it stays (see app/services/version_files.py).
 """
 
 import secrets
@@ -12,9 +20,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.clients.responses import DEFAULT_ERROR, HintResponse
 from app.core.config import get_settings
 from app.core.messages import negotiate_language, t
+from app.core.responses import DEFAULT_ERROR, HintResponse
 from app.pages import NOT_FOUND_PAGE
 from app.utils.byte_limit import MB
 
@@ -22,6 +30,8 @@ log = structlog.get_logger()
 
 
 class HintError(Exception):
+    """An error that the user sees, with a message that is translated (`key` in the .po files of app/core/locale)."""
+
     def __init__(
         self,
         key: str,
@@ -39,11 +49,15 @@ class HintError(Exception):
         # Headers to add to the response, such as WWW-Authenticate for a 401
         self.headers = headers or {}
 
-    def hint_response(self, accept_language: str | None) -> HintResponse:
-        """The failure that the user sees, in the language of the request."""
-        return HintResponse.failure(
+    def response(self, accept_language: str | None) -> Response:
+        """The failure that the user sees, in the language of the request. The error handler sends it. Code that must
+        answer before the app's error handlers can (a middleware), or that changes the response first, uses it too."""
+        answer = HintResponse.failure(
             self.status_code, t(self.key, negotiate_language(accept_language), **self.arguments), self.code
         )
+        response = answer.response()
+        response.headers.update(self.headers)
+        return response
 
 
 class ProjectDoesNotExistError(HintError):
@@ -175,13 +189,20 @@ class MissingResultFileError(Exception):
     an unexpected error, and what is missing is in the log."""
 
 
-class HintrFailedError(Exception):
-    """A call to hintr that this API needed the answer of did not succeed. The answer is hintr's own failure, which is
-    sent to the browser as it is for any call that is passed on."""
+class ServiceFailedError(Exception):
+    """A call to hintr or ADR that this API needed the answer of did not succeed. `answer` is the service's own failure,
+    in the format of this API. If nothing catches the error, the browser gets that failure as it is, as it does for any
+    call that is passed on."""
 
     def __init__(self, answer: HintResponse):
-        super().__init__(f"hintr answered {answer.status_code}")
+        super().__init__(f"The service answered {answer.status_code}")
         self.answer = answer
+
+
+class ReleaseDatasetUnavailableError(Exception):
+    """ADR did not give the dataset of one of the releases of a dataset, so it is not known whether the release has an
+    output zip. It is an unexpected error (500): the list of releases would be wrong without it, and the user cannot
+    act on it."""
 
 
 class MissingUploadFileError(Exception):
@@ -350,15 +371,6 @@ class UnknownDownloadTypeError(HintError):
         super().__init__("unknownDownloadType", 400)
 
 
-def hint_error_response(exc: HintError, accept_language: str | None) -> Response:
-    """Returns the response for an error. Use it when an endpoint must answer with the error and not raise it.
-
-    A raised error rolls back the database changes of the request. An answer does not."""
-    response = exc.hint_response(accept_language).response()
-    response.headers.update(exc.headers)
-    return response
-
-
 def unexpected_error(request: Request, status_code: int, reason: str, exc_info: BaseException | None = None):
     """The response for something that should not happen, and an error in the log with the same code.
 
@@ -400,10 +412,10 @@ def register_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(HintError)
     async def hint_error(request: Request, exc: HintError) -> Response:
-        return hint_error_response(exc, request.headers.get("accept-language"))
+        return exc.response(request.headers.get("accept-language"))
 
-    @app.exception_handler(HintrFailedError)
-    async def hintr_failed(request: Request, exc: HintrFailedError) -> Response:
+    @app.exception_handler(ServiceFailedError)
+    async def service_failed(request: Request, exc: ServiceFailedError) -> Response:
         return exc.answer.response()
 
     @app.exception_handler(RequestValidationError)

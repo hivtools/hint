@@ -3,7 +3,8 @@ to it.
 
 ADR answers in the format of CKAN: `{"success": true, "result": ...}`. It answers with status 200 for most failures. This
 module turns each answer into one in the format of this API (a `HintResponse`), so the Vue app does not see the
-difference.
+difference. A call whose answer is passed on to the browser returns that answer, success or failure (a pass-through, see
+app/clients/responses.py). A call whose answer this API reads returns the data, and raises if ADR failed.
 
 The rules for what a user can choose are in `app/services/adr_datasets.py` (the datasets) and
 `app/services/adr_release_service.py` (the releases, which also makes a new one). The rules for importing a file are in
@@ -24,7 +25,7 @@ from dataclasses import dataclass
 from http.cookiejar import CookieJar, DefaultCookiePolicy
 from io import BufferedReader
 from pathlib import Path
-from typing import IO, Annotated
+from typing import IO, Annotated, Any
 from urllib.parse import quote, urlsplit
 
 import httpx2
@@ -32,7 +33,7 @@ import structlog
 from fastapi import Depends, Header, Request
 from pydantic import SecretStr
 
-from app.clients.responses import TIMEOUT_SECONDS, HintResponse, hint_status, parse_json
+from app.clients.responses import TIMEOUT_SECONDS, hint_status, parse_json
 from app.core.config import Settings, SettingsDep
 from app.core.dependencies import current_adr_access_token
 from app.core.errors import (
@@ -43,8 +44,10 @@ from app.core.errors import (
     NoPermissionToAccessResourceError,
     NoResponseFromAdrError,
     NotOnAdrError,
+    ServiceFailedError,
 )
 from app.core.messages import negotiate_language, t
+from app.core.responses import HintResponse
 from app.utils.byte_limit import MB, TooMuchData, within_limit_async
 from app.utils.http_streams import read_in_thread
 
@@ -215,8 +218,9 @@ def _open_for_reading(path: Path) -> BufferedReader:
 class AdrClient:
     """Calls to ADR for one request, as the user who made it.
 
-    Each method that calls ADR answers with a `HintResponse`, which is a failure if ADR did not answer as it should. This
-    class knows how ADR (CKAN) is asked: the name of each action, the spelling of its parameters, and the format of its
+    A pass-through method answers with a `HintResponse`, which is a failure if ADR did not answer as it should. A method
+    whose answer this API reads returns the data, and raises `ServiceFailedError` with that failure. This class knows
+    how ADR (CKAN) is asked: the name of each action, the spelling of its parameters, and the format of its
     answer. The code that uses it does not.
 
     It looks for the credential only when it makes a call. An endpoint can then check its own parameters first. A wrong
@@ -249,18 +253,18 @@ class AdrClient:
             raise NotOnAdrError(link) from None
         return AdrFile(link, url)
 
-    async def download(self, file: AdrFile, target: IO[bytes], max_bytes: int) -> HintResponse:
-        """Writes the file into `target`. It is downloaded from the address of ADR, as the user. On success the data is
-        null.
+    async def download(self, file: AdrFile, target: IO[bytes], max_bytes: int) -> None:
+        """Writes the file into `target`. It is downloaded from the address of ADR, as the user.
 
         ADR answers a download with a redirect to its storage, which has another address. The redirect is followed.
         httpx drops the `Authorization` header when a redirect leads to another address, so the credential stays with ADR.
 
-        The storage does not say how big the file is, so the download is counted as it arrives. It is a failure:
-        - 413 `FILE_TOO_LARGE` when the file passes `max_bytes`. The download stops at the first piece past it;
-        - `adrResourceError` if ADR answers with another status than 200;
-        - `noPermissionToAccessResource` if ADR answers with a web page (its login page) and not with the file;
-        - `noResponse` if ADR does not answer.
+        The storage does not say how big the file is, so the download is counted as it arrives. It raises:
+        - `FileTooLargeError` (413 `FILE_TOO_LARGE`) when the file passes `max_bytes`. The download stops at the first
+          piece past it;
+        - `AdrResourceError` if ADR answers with another status than 200;
+        - `NoPermissionToAccessResourceError` if ADR answers with a web page (its login page) and not with the file;
+        - `NoResponseFromAdrError` if ADR does not answer.
         After a failure, `target` may have a part of the file.
 
         Raises `NoAdrCredentialsError` if there is no credential to call ADR, as every call does.
@@ -271,28 +275,28 @@ class AdrClient:
                 # Do not log ADR's answer: a web page of ADR can have the name of the user in it.
                 refused = _refused_download(r, file)
                 if refused is not None:
-                    return refused.hint_response(self._language)
+                    raise refused
                 # Each piece as it arrives, so the download stops at the first piece past the limit
                 async for chunk in within_limit_async(r.aiter_bytes(), max_bytes):
                     await asyncio.to_thread(target.write, chunk)
         except TooMuchData:
             log.warning("ADR file is too large", max_bytes=max_bytes)
-            return FileTooLargeError(max_bytes).hint_response(self._language)
+            raise FileTooLargeError(max_bytes) from None
         except httpx2.RequestError:
             log.exception("No response from ADR to a download")
-            return NoResponseFromAdrError().hint_response(self._language)
-        return HintResponse.success(None)
+            raise NoResponseFromAdrError from None
 
     @asynccontextmanager
-    async def spooled_download(self, file: AdrFile, max_bytes: int) -> AsyncGenerator[tuple[HintResponse, IO[bytes]]]:
-        """Downloads the file (see `download`) into a temporary file, which is deleted when the block ends. It gives the
-        answer of the download, and the file. If the answer is a failure, the file may have a part of the content.
+    async def spooled_download(self, file: AdrFile, max_bytes: int) -> AsyncGenerator[IO[bytes]]:
+        """Downloads the file (see `download`, which says what is raised) into a temporary file, which is deleted when
+        the block ends. It gives the file.
 
         The file is in memory up to `IN_MEMORY_BYTES`, and on the local disk above that. It can seek. Its position is at the
         end of the content.
         """
         with tempfile.SpooledTemporaryFile(max_size=IN_MEMORY_BYTES) as content:
-            yield await self.download(file, content, max_bytes), content
+            await self.download(file, content, max_bytes)
+            yield content
 
     async def resource_url(self, dataset_id: str, resource_id: str, filename: str) -> str:
         """The link to the file as it is now, to keep with the imported file: the download link of the resource, at the
@@ -316,17 +320,16 @@ class AdrClient:
         )
         return str(self._http.base_url.join(f"{path}?activity_id={quote(str(activity_id), safe='')}"))
 
-    async def search_datasets(self, dataset_types: list[str], limit: int, show_inaccessible: bool) -> HintResponse:
-        """The datasets of these types, at most `limit`. On success the data is the list of datasets.
+    async def search_datasets(self, dataset_types: list[str], limit: int, show_inaccessible: bool) -> list[Any]:
+        """The datasets of these types, at most `limit`. Raises `ServiceFailedError` if ADR fails.
 
         A dataset that has resources the user cannot use is only in the list if `show_inaccessible` is true.
         """
         params = {"q": f"type:({' OR '.join(dataset_types)})", "rows": str(limit), "include_private": "true"}
         if not show_inaccessible:
             params["hide_inaccessible_resources"] = "true"
-        answer = await self._get("package_search", params)
         # CKAN puts the datasets in `results`, next to the number found
-        return HintResponse.success(answer.data["results"]) if answer.ok else answer
+        return _data(await self._get("package_search", params))["results"]
 
     async def dataset(self, dataset_id: str, release: str | None = None) -> HintResponse:
         """One dataset. With a release, the dataset as it was at that release."""
@@ -334,6 +337,10 @@ class AdrClient:
         if release is not None:
             params["release"] = release
         return await self._get("package_show", params)
+
+    async def release_dataset(self, dataset_id: str, release: str) -> dict[str, Any]:
+        """The dataset as it was at a release. Raises `ServiceFailedError` if ADR fails."""
+        return _data(await self.dataset(dataset_id, release))
 
     async def releases(self, dataset_id: str) -> HintResponse:
         """The releases of a dataset. On success the data is a list."""
@@ -347,10 +354,9 @@ class AdrClient:
         """A release of the dataset as it is now, with this name. On success the data is the release."""
         return await self._post("dataset_version_create", {"dataset_id": dataset_id, "name": name})
 
-    async def resource_hash(self, resource_id: str) -> HintResponse:
-        """The hash that ADR has for a resource. On success the data is the hash, or null if ADR has none."""
-        answer = await self._get("resource_show", {"id": resource_id})
-        return HintResponse.success(answer.data.get("hash")) if answer.ok else answer
+    async def resource_hash(self, resource_id: str) -> str | None:
+        """The hash that ADR has for a resource, or None if ADR has none. Raises `ServiceFailedError` if ADR fails."""
+        return _data(await self._get("resource_show", {"id": resource_id})).get("hash")
 
     async def create_resource(self, dataset_id: str, upload: ResourceUpload) -> HintResponse:
         """Puts the file on ADR as a new resource of the dataset. It is restricted to the organisation "unaids"."""
@@ -417,7 +423,7 @@ class AdrClient:
         except httpx2.RequestError:
             # The log has the message of the library. It has the address and has no headers.
             log.exception("No response from ADR", action=action)
-            return NoResponseFromAdrError().hint_response(self._language)
+            return HintResponse.failure(500, t("noResponse", self._language))
         return adr_answer(r.status_code, r.content, self._language)
 
     def _authorization_header(self) -> dict[str, str]:
@@ -427,6 +433,13 @@ class AdrClient:
             log.warning("No credential to call ADR: there is no single sign-on token, and HINT_ADR_API_KEY is not set")
             raise NoAdrCredentialsError()
         return {"Authorization": self._authorization.get_secret_value()}
+
+
+def _data(answer: HintResponse) -> Any:
+    """The data of a success, for a call whose answer this API reads. A failure is raised as `ServiceFailedError`."""
+    if not answer.ok:
+        raise ServiceFailedError(answer)
+    return answer.data
 
 
 @dataclass(frozen=True)
