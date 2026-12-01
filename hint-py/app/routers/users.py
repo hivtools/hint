@@ -11,9 +11,12 @@ import uuid
 from fastapi import APIRouter, Response
 
 from app.core import schemas
+from app.core.config import SettingsDep
 from app.core.dependencies import LoggedInUser, Users, Versions
 from app.core.errors import GuestsOnlyError
-from app.services.web_sessions import CurrentWebSession, Sessions
+from app.core.session_cookie import CurrentWebSession, Sessions, set_session_cookie
+from app.db.user_repository import GUEST_USER
+from app.utils import clock
 
 router = APIRouter(tags=["users"])
 
@@ -28,13 +31,16 @@ async def new_guest_version(
     response: Response,
     session: CurrentWebSession,
     sessions: Sessions,
+    settings: SettingsDep,
     versions: Versions,
 ) -> schemas.SuccessResponse[schemas.Version]:
     if session is not None and not session.is_guest:
         raise GuestsOnlyError
     if session is None:
         # The first thing that a new guest needs a session for
-        session = await sessions.start_guest(response)
+        now = clock.utc_now()
+        session_id, session = await sessions.start(GUEST_USER, now)
+        set_session_cookie(response, settings, session_id, session, now)
     version_id = str(uuid.uuid4())
     await versions.save_version(version_id, None)
     await sessions.add_guest_version(session, version_id)
