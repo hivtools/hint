@@ -5,7 +5,7 @@ from sqlalchemy import Row, Select, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import schemas
-from app.core.errors import ProjectDoesNotExistError
+from app.core.ownership import OwnedProject
 from app.db.database import DbSession
 from app.db.models import Project, ProjectVersion
 
@@ -28,23 +28,26 @@ _PROJECT_WITH_VERSIONS = (
 
 
 class ProjectRepository:
+    """The projects. A method that reads or changes a project takes an `OwnedProject` (app/core/ownership.py)."""
+
     def __init__(self, session: AsyncSession):
         self.session = session
 
     async def save_new_project(
         self,
-        user_id: str,
+        owner: str,
         project_name: str,
         shared_by: str | None = None,
         note: str | None = None,
         is_uploaded: bool | None = False,
-    ) -> int:
+    ) -> OwnedProject:
+        """A new project of `owner`, who may then use it."""
         result = await self.session.execute(
             insert(Project)
-            .values(user_id=user_id, name=project_name, shared_by=shared_by, note=note, is_uploaded=is_uploaded)
+            .values(user_id=owner, name=project_name, shared_by=shared_by, note=note, is_uploaded=is_uploaded)
             .returning(Project.id)
         )
-        return result.scalar_one()
+        return OwnedProject(id=result.scalar_one())
 
     async def get_projects(self, user_id: str) -> list[schemas.Project]:
         """The user's projects, with their versions that have not been deleted, most recently updated first."""
@@ -59,30 +62,30 @@ class ProjectRepository:
         return [_to_project(project_rows) for project_rows in by_project.values()]
 
     async def get_owner(self, project_id: int) -> str | None:
-        """The user whose project it is. None for a project that does not exist."""
+        """The user whose project it is. None for a project that does not exist. This is what the ownership check
+        (app/core/dependencies.py) asks, so it takes a plain id."""
         return await self.session.scalar(select(Project.user_id).where(Project.id == project_id))
 
-    async def get_project(self, project_id: int) -> schemas.Project:
+    async def get_project(self, project: OwnedProject) -> schemas.Project | None:
+        """The project with all its versions. None if it has no versions."""
         # Includes deleted versions, as the Kotlin app does
         # Oldest version first, which is how the Vue app adds a new version to the current project. Kotlin did not
         # order these, so it returned them in whatever order Postgres found them.
-        query = _PROJECT_WITH_VERSIONS.where(Project.id == project_id).order_by(ProjectVersion.version_number)
+        query = _PROJECT_WITH_VERSIONS.where(Project.id == project.id).order_by(ProjectVersion.version_number)
         rows = await self._rows(query)
-        if not rows:
-            raise ProjectDoesNotExistError
-        return _to_project(rows)
+        return _to_project(rows) if rows else None
 
-    async def delete_project(self, project_id: int) -> None:
+    async def delete_project(self, project: OwnedProject) -> None:
         """Soft delete: marks every version deleted, nothing is removed."""
         await self.session.execute(
-            update(ProjectVersion).where(ProjectVersion.project_id == project_id).values(deleted=True)
+            update(ProjectVersion).where(ProjectVersion.project_id == project.id).values(deleted=True)
         )
 
-    async def rename_project(self, project_id: int, name: str, note: str | None = None) -> None:
-        await self.session.execute(update(Project).where(Project.id == project_id).values(name=name, note=note))
+    async def rename_project(self, project: OwnedProject, name: str, note: str | None = None) -> None:
+        await self.session.execute(update(Project).where(Project.id == project.id).values(name=name, note=note))
 
-    async def update_project_note(self, project_id: int, note: str) -> None:
-        await self.session.execute(update(Project).where(Project.id == project_id).values(note=note))
+    async def update_project_note(self, project: OwnedProject, note: str) -> None:
+        await self.session.execute(update(Project).where(Project.id == project.id).values(note=note))
 
     async def _rows(self, query: Select[*tuple[Any, ...]]) -> Sequence[Row[*tuple[Any, ...]]]:
         result = await self.session.execute(query)

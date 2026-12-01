@@ -3,12 +3,14 @@ from typing import NamedTuple
 
 from sqlalchemy import Integer, String, delete, func, insert, literal, select, update
 from sqlalchemy.dialects import postgresql, sqlite
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import schemas
-from app.core.errors import LoadFailedError, VersionDoesNotExistError
+from app.core.ownership import OwnedProject, OwnedVersion
 from app.core.schemas import FileType
 from app.db.database import DbSession
 from app.db.models import File, Project, ProjectVersion, VersionFile
+from app.utils.ids import new_version_id
 
 
 class VersionOwner(NamedTuple):
@@ -17,23 +19,27 @@ class VersionOwner(NamedTuple):
 
 
 class VersionRepository:
-    def __init__(self, db_session: DbSession):
+    """The versions and their files. A method that reads or changes a version takes an `OwnedVersion`, and one that adds
+    a version to a project takes an `OwnedProject` (app/core/ownership.py)."""
+
+    def __init__(self, db_session: AsyncSession):
         self.db_session = db_session
 
-    async def save_version(self, version_id: str, project_id: int | None, note: str | None = None) -> None:
-        """Creates the version if there is not one with this id yet."""
-        existing = await self.db_session.scalar(select(ProjectVersion.id).where(ProjectVersion.id == version_id))
-        if existing is None:
-            await self.db_session.execute(
-                insert(ProjectVersion).values(
-                    id=version_id,
-                    note=note,
-                    project_id=project_id,
-                    version_number=await self._next_version_number(project_id),
-                )
+    async def save_version(self, project: OwnedProject | None, note: str | None = None) -> OwnedVersion:
+        """A new, empty version of the project, or a guest's version (in no project) if `project` is None."""
+        project_id = project.id if project is not None else None
+        version_id = new_version_id()
+        await self.db_session.execute(
+            insert(ProjectVersion).values(
+                id=version_id,
+                note=note,
+                project_id=project_id,
+                version_number=await self._next_version_number(project_id),
             )
+        )
+        return OwnedVersion(id=version_id, project=project)
 
-    async def get_version(self, version_id: str) -> schemas.Version:
+    async def get_version(self, version: OwnedVersion) -> schemas.Version | None:
         result = await self.db_session.execute(
             select(
                 ProjectVersion.id,
@@ -41,18 +47,19 @@ class VersionRepository:
                 ProjectVersion.updated,
                 ProjectVersion.version_number,
                 ProjectVersion.note,
-            ).where(ProjectVersion.id == version_id)
+            ).where(ProjectVersion.id == version.id)
         )
         row = result.one_or_none()
         if row is None:
-            raise VersionDoesNotExistError
+            return None
         return schemas.Version(
             id=row.id, created=row.created, updated=row.updated, version_number=row.version_number, note=row.note
         )
 
     async def get_owner(self, version_id: str) -> VersionOwner | None:
         """The project the version is in, and the user whose project it is. None for a version that does not exist or is
-        in no project (a guest's version)."""
+        in no project (a guest's version). This is what the ownership check (app/core/dependencies.py) asks, so it takes
+        a plain id."""
         result = await self.db_session.execute(
             select(ProjectVersion.project_id, Project.user_id)
             .join(Project, ProjectVersion.project_id == Project.id)
@@ -61,39 +68,46 @@ class VersionRepository:
         row = result.one_or_none()
         return None if row is None else VersionOwner(project_id=row.project_id, user_id=row.user_id)
 
-    async def get_version_details(self, version_id: str) -> schemas.VersionDetails:
-        files = await self.get_version_files(version_id)
-        state = await self.db_session.scalar(select(ProjectVersion.state).where(ProjectVersion.id == version_id))
+    async def get_version_details(self, version: OwnedVersion) -> schemas.VersionDetails:
+        files = await self._files(version.id)
+        state = await self.db_session.scalar(select(ProjectVersion.state).where(ProjectVersion.id == version.id))
         # A version that has never had its state saved has no state to return, which is an error (as in Kotlin)
         return schemas.VersionDetails(state=state, files=files)  # ty: ignore[invalid-argument-type]
 
-    async def save_version_state(self, version_id: str, state: str) -> None:
-        await self.db_session.execute(update(ProjectVersion).where(ProjectVersion.id == version_id).values(state=state))
+    async def save_version_state(self, version: OwnedVersion, state: str) -> None:
+        await self.db_session.execute(update(ProjectVersion).where(ProjectVersion.id == version.id).values(state=state))
 
-    async def update_version_note(self, version_id: str, note: str) -> None:
-        await self.db_session.execute(update(ProjectVersion).where(ProjectVersion.id == version_id).values(note=note))
+    async def update_version_note(self, version: OwnedVersion, note: str) -> None:
+        await self.db_session.execute(update(ProjectVersion).where(ProjectVersion.id == version.id).values(note=note))
 
-    async def delete_version(self, version_id: str) -> None:
+    async def delete_version(self, version: OwnedVersion) -> None:
         """Soft delete."""
         await self.db_session.execute(
-            update(ProjectVersion).where(ProjectVersion.id == version_id).values(deleted=True)
+            update(ProjectVersion).where(ProjectVersion.id == version.id).values(deleted=True)
         )
 
-    async def copy_version(
-        self, parent_version_id: str, new_version_id: str, project_id: int, note: str | None = None
-    ) -> None:
-        """A new version of the project, with the state and files of the parent version. The parent is not checked
-        here (the endpoints check that it is the user's): it can be in another project (promote copies a version into a
-        new project this way), or not exist, which gives a version with no state and no files."""
+    async def copy_version(self, parent: OwnedVersion, project: OwnedProject, note: str | None = None) -> OwnedVersion:
+        """A new version of the project, with the state and files of the parent version. The project can be the parent's
+        own, or another one (promote copies a version into a new project this way)."""
+        version_id = new_version_id()
         await self._insert_with_parent_state(
-            parent_version_id, new_version_id, project_id, note, await self._next_version_number(project_id)
+            parent.id, version_id, project.id, note, await self._next_version_number(project.id)
         )
-        await self._copy_files(parent_version_id, new_version_id)
+        await self._copy_files(parent.id, version_id)
+        return OwnedVersion(id=version_id, project=project)
 
-    async def clone_version(
-        self, parent_version_id: str, new_version_id: str, new_project_id: int, note: str | None = None
-    ) -> None:
-        """Copies a version into another (user's) project, including its version number and dates."""
+    async def clone_versions(self, source: OwnedProject, target: OwnedProject) -> None:
+        """Copies every version of the source project, deleted ones too, into the target project (another user's),
+        with their version numbers, dates, state and files. The copies have no note and are not deleted."""
+        version_ids = await self.db_session.scalars(
+            select(ProjectVersion.id)
+            .where(ProjectVersion.project_id == source.id)
+            .order_by(ProjectVersion.version_number)
+        )
+        for version_id in list(version_ids):
+            await self._clone_version(version_id, new_version_id(), target.id)
+
+    async def _clone_version(self, parent_version_id: str, clone_id: str, new_project_id: int) -> None:
         await self.db_session.execute(
             insert(ProjectVersion).from_select(
                 [
@@ -107,8 +121,8 @@ class VersionRepository:
                 ],
                 select(
                     literal(new_project_id, Integer),
-                    literal(new_version_id, String),
-                    literal(note, String),
+                    literal(clone_id, String),
+                    literal(None, String),
                     ProjectVersion.version_number,
                     ProjectVersion.state,
                     ProjectVersion.created,
@@ -116,12 +130,17 @@ class VersionRepository:
                 ).where(ProjectVersion.id == parent_version_id),
             )
         )
-        await self._copy_files(parent_version_id, new_version_id)
+        await self._copy_files(parent_version_id, clone_id)
 
     async def get_version_files(
-        self, version_id: str, types: Collection[FileType] | None = None
+        self, version: OwnedVersion, types: Collection[FileType] | None = None
     ) -> dict[FileType, schemas.VersionFile]:
         """Returns the files of the version by file type, only for these file types if `types` is given."""
+        return await self._files(version.id, types)
+
+    async def _files(
+        self, version_id: str, types: Collection[FileType] | None = None
+    ) -> dict[FileType, schemas.VersionFile]:
         query = select(
             VersionFile.hash,
             VersionFile.filename,
@@ -149,7 +168,15 @@ class VersionRepository:
         dialect_insert = postgresql.insert if self.db_session.get_bind().dialect.name == "postgresql" else sqlite.insert
         await self.db_session.execute(dialect_insert(File).values(hash=file_hash).on_conflict_do_nothing())
 
-    async def save_version_file(self, version_id: str, file_type: FileType, file: schemas.VersionFile) -> None:
+    async def hashes_exist(self, hashes: Collection[str]) -> bool:
+        """Whether an upload recorded every one of these hashes."""
+        wanted = set(hashes)
+        if not wanted:
+            return True
+        known = set(await self.db_session.scalars(select(File.hash).where(File.hash.in_(wanted))))
+        return known == wanted
+
+    async def save_version_file(self, version: OwnedVersion, file_type: FileType, file: schemas.VersionFile) -> None:
         """Makes this file the version's file for its file type. It replaces the old file.
 
         This is Kotlin's logic: update the version's row for the file type if there is one, otherwise insert a row. Two
@@ -163,35 +190,32 @@ class VersionRepository:
             "resource_url": file.resource_url,
         }
         has_file = await self.db_session.scalar(
-            select(VersionFile.type).where(VersionFile.version == version_id, VersionFile.type == file_type).limit(1)
+            select(VersionFile.type).where(VersionFile.version == version.id, VersionFile.type == file_type).limit(1)
         )
         if has_file is None:
-            await self.db_session.execute(insert(VersionFile).values(version=version_id, type=file_type, **values))
+            await self.db_session.execute(insert(VersionFile).values(version=version.id, type=file_type, **values))
         else:
             await self.db_session.execute(
                 update(VersionFile)
-                .where(VersionFile.version == version_id, VersionFile.type == file_type)
+                .where(VersionFile.version == version.id, VersionFile.type == file_type)
                 .values(**values)
             )
 
-    async def remove_version_file(self, version_id: str, file_type: FileType) -> None:
+    async def remove_version_file(self, version: OwnedVersion, file_type: FileType) -> None:
         """Removes the file from the version. The file stays on the share, because other versions can use it."""
         await self.db_session.execute(
-            delete(VersionFile).where(VersionFile.version == version_id, VersionFile.type == file_type)
+            delete(VersionFile).where(VersionFile.version == version.id, VersionFile.type == file_type)
         )
 
     async def set_files_for_version(
-        self, version_id: str, files: Mapping[FileType, schemas.VersionFile | None]
+        self, version: OwnedVersion, files: Mapping[FileType, schemas.VersionFile | None]
     ) -> None:
         """Replaces the version's files. Runs in the request's transaction, so it all happens or none of it does.
 
-        A hash that no upload made is an error (`LoadFailedError`). Without this check, the database raises a foreign key
-        error."""
-        hashes = {file.hash for file in files.values() if file is not None}
-        if hashes:
-            known = set(await self.db_session.scalars(select(File.hash).where(File.hash.in_(hashes))))
-            if known != hashes:
-                raise LoadFailedError
+        An upload must have recorded every hash (`hashes_exist`), or the database raises a foreign key error."""
+        await self._set_files(version.id, files)
+
+    async def _set_files(self, version_id: str, files: Mapping[FileType, schemas.VersionFile | None]) -> None:
         await self.db_session.execute(delete(VersionFile).where(VersionFile.version == version_id))
         rows = [
             {
@@ -219,7 +243,7 @@ class VersionRepository:
         )
 
     async def _copy_files(self, parent_version_id: str, new_version_id: str) -> None:
-        await self.set_files_for_version(new_version_id, await self.get_version_files(parent_version_id))
+        await self._set_files(new_version_id, await self._files(parent_version_id))
 
     async def _next_version_number(self, project_id: int | None) -> int:
         if project_id is None:
