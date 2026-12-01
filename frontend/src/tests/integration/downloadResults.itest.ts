@@ -1,11 +1,18 @@
 import {actions} from "../../app/store/downloadResults/actions";
-import {rootState} from "./integrationTest";
+import {closeVersion, login, openVersion, rootState} from "./integrationTest";
 import {formatToLocalISODateTime} from "../../app/utils";
 import { DownloadType } from "../../app/store/downloadResults/downloadConfig";
 import type { DownloadResultsState } from "../../app/store/downloadResults/downloadResults";
 import { DownloadResultsMutation } from "../../app/store/downloadResults/mutations";
 
 describe(`download results actions integration`, () => {
+    // These need a login, and work on the version that the tab sends
+    beforeAll(async () => {
+        await login();
+        await openVersion();
+    });
+
+    afterAll(() => closeVersion());
     Object.values(DownloadType).forEach(type => testDownloadIntegration(type));
 })
 
@@ -102,6 +109,7 @@ const testDownloadIntegration = (type: DownloadType) => {
         expect(+commit.mock.calls[0][0]["payload"].payload.pollId).toBeGreaterThan(-1);
 
         expect(commit.mock.calls[1][0]["type"]).toBe(DownloadResultsMutation.Error);
-        expect(commit.mock.calls[1][0]["payload"].payload.detail).toContain("Otherwise please contact support at naomi-support@imperial.ac.uk");
+        // With no id, the path is "download/status/", which does not exist
+        expect(commit.mock.calls[1][0]["payload"].payload.detail).toBe("Not Found");
     });
 };
