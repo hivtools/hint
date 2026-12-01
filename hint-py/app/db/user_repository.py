@@ -1,4 +1,5 @@
 from sqlalchemy import func, insert, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import InvalidEmailError
 from app.db.database import DbSession
@@ -10,7 +11,7 @@ GUEST_USER = "guest"
 
 
 class UserRepository:
-    def __init__(self, db_session: DbSession):
+    def __init__(self, db_session: AsyncSession):
         self.db_session = db_session
 
     async def find_user_id(self, email: str) -> str | None:

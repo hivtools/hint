@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy import delete, insert, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.database import DbSession
 from app.db.models import WebSession, WebSessionGuestVersion
@@ -24,7 +25,7 @@ class WebSessionRow:
 
 
 class WebSessionRepository:
-    def __init__(self, db_session: DbSession):
+    def __init__(self, db_session: AsyncSession):
         self.db_session = db_session
 
     async def create_session(

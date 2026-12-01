@@ -55,12 +55,12 @@ async def test_extending_a_session_moves_its_expiry(sessions):
 
 async def test_a_guest_session_lists_its_versions_and_deleting_it_deletes_them(sessions, session):
     await sessions.create_session(ID, user_id=None, created_at=NOW, expires_at=NOW + timedelta(hours=24))
-    await VersionRepository(session).save_version("g1", None)
-    await VersionRepository(session).save_version("g2", None)
-    await sessions.add_guest_version(ID, "g1")
-    await sessions.add_guest_version(ID, "g2")
+    g1 = (await VersionRepository(session).save_version(None)).id
+    g2 = (await VersionRepository(session).save_version(None)).id
+    await sessions.add_guest_version(ID, g1)
+    await sessions.add_guest_version(ID, g2)
 
-    assert (await live(sessions)).guest_version_ids == frozenset({"g1", "g2"})
+    assert (await live(sessions)).guest_version_ids == frozenset({g1, g2})
 
     await sessions.delete_session(ID)
     assert await live(sessions) is None
