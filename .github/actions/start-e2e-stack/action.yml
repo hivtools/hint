@@ -25,15 +25,13 @@ runs:
       run: npm run build --prefix=frontend && npm run copy --prefix=frontend
       shell: bash
 
-    # The whole stack, as in development: nginx on :8080 in front of the Python API, with hintr (mock model), postgres
-    # and redis. The app needs all of it: it asks the Python API who the user is (GET /me) before it starts. The ADR
-    # stub, not the real dev ADR, which only accepts some IP addresses.
+    # The whole stack, as in development: the Python API on :8080, with hintr (mock model), postgres and redis. The app
+    # needs all of it: it asks the Python API who the user is (GET /me) before it starts. The e2e tests do not use ADR.
     - name: Start the dev stack
       run: scripts/dev.sh up
       shell: bash
       env:
         OTEL: 0
-        REAL_ADR: 0
 
     # Playwright itself comes from package-lock.json (make-shared-env installs it). Here we install only the browser for
     # that version. The tests run headless, so the headless shell is enough. The browser is not cached: the Playwright

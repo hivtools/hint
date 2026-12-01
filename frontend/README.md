@@ -29,8 +29,8 @@ npm run dev
 ```
 
 Open http://localhost:5173, not port 8080. The dev server sends the page of the app itself (`./index.html`, with the
-code from `./src`). It sends all other requests to the dev stack's proxy, with your cookies: the API, `GET /me`, and
-the login page. If the proxy is not at http://localhost:8080, set `HINT_BACKEND_URL`, for example
+code from `./src`). It sends all other requests to the dev stack's Python API, with your cookies: the API, `GET /me`, and
+the login page. If the API is not at http://localhost:8080, set `HINT_BACKEND_URL`, for example
 `HINT_BACKEND_URL=http://localhost:18080 npm run dev`.
 
 The dev server also adds the [Vue DevTools](https://devtools.vuejs.org/) to the page. Press <kbd>alt + shift + d</kbd>
