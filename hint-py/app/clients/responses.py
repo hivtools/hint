@@ -3,8 +3,8 @@
 Each service answers in its own way. A client has two kinds of call:
 
 - A pass-through: the service's answer is sent on to the browser as it is. The call returns that answer in the format of
-  this API, a `HintResponse` (app/core/responses.py), whether it is a success or a failure. The endpoint returns it, so
-  it is an answer like any other, and the request's database changes are kept.
+  this API, a `HintResponse` (app/core/responses.py), whether it is a success or a failure. It is the way to send the
+  service's own body on unchanged.
 - A call whose answer this API reads. It returns the data, and raises an error if the service failed:
   `ServiceFailedError` with the service's failure, or another error of app/core/errors.py.
 

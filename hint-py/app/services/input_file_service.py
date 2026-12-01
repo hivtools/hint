@@ -7,11 +7,11 @@ about the type: its URL, the extensions that hintr accepts and the size limit of
 (`app/services/adr_imports.py`) call it. An import also calls
 `refuse_wrong_extension` before it downloads the file, so that a file of the wrong type is not downloaded.
 
-The rule that matters most: the version's file changes even when the user sees an error. The Vue app takes the old
-file off the screen as soon as an upload starts, so a refused file takes the old file off the version too, and a new
-file that is not valid stays the version's file while the user sees why. hintr's validation is hintr's answer, success
-or failure, passed on as it is (a pass-through, which is an answer like any other, so the changes are kept). The errors
-of this module that come after a change are raised with `keeping_changes()`, so that the change is committed with them.
+The rule that matters most: the change to the version's files is saved first, and then the file is checked. The Vue app
+takes the old file off the screen as soon as an upload starts, so a refused file takes the old file off the version
+too, and a new file that is not valid stays the version's file while the user sees why. `VersionFiles` saves the change
+at once, so the errors here are ordinary raises. hintr's validation is hintr's answer, success or failure, sent on to
+the browser as it is.
 """
 
 import re
@@ -58,13 +58,13 @@ class InputFileService:
         this before the file is received, written or downloaded.
 
         A refused file is not written, and the version's file of this type is taken off: the Vue app has already taken it
-        off the screen when the upload or import started. The error keeps that change.
+        off the screen when the upload or import started. That change is saved before the error is raised.
         """
         refused = _wrong_extension(INPUT_FILE_TYPES[file_type], filename)
         if refused is None:
             return
         await self._files.remove(file_type)
-        raise refused.keeping_changes()
+        raise refused
 
     async def save(
         self,
@@ -109,8 +109,8 @@ class InputFileService:
         # So the version must have a shape file before the user adds any of the other files
         shape = await self._files.get_file(FileType.SHAPE)
         if shape is None:
-            # In `save`, the version keeps the new file all the same (see the top of this module)
-            raise MissingShapeFileError().keeping_changes()
+            # In `save`, the new file is the version's file already (see the top of this module)
+            raise MissingShapeFileError()
         return await self._hintr.validate_survey_and_programme(file_type, file, shape.path)
 
 
