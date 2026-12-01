@@ -37,13 +37,12 @@ EXPOSE 8080
 
 # ---- The deployed image
 FROM base AS app
-RUN groupadd --system --gid 1000 hint && useradd --system --uid 1000 --gid hint --no-create-home hint
 COPY backend/app ./app
 COPY --from=frontend /frontend/public /static
 COPY docker/entrypoint.sh /usr/local/bin/hint-entrypoint
 # Where the API finds the front end, the uploads and hintr's results. The deployment mounts /uploads and /results, which
 # hintr sees at the same paths. The other settings (database, hintr, Auth0, ...) come from HINT_* variables.
 ENV HINT_STATIC_DIR=/static HINT_UPLOAD_DIR=/uploads HINT_RESULTS_DIR=/results
-USER hint
+# It runs as root, so that it can write the files that are already on the mounted shares (non-root: hivtools/hint#1257)
 EXPOSE 8080
 ENTRYPOINT ["/usr/local/bin/hint-entrypoint"]
