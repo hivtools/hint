@@ -1,8 +1,15 @@
 # Login and sessions
 
 How the Python API knows who is using the app: guests, logged in users, the cookies, the timeouts, and the Auth0 token
-used to call ADR. The code is in `hint-py/app/routers/login.py`, `hint-py/app/services/auth0_login_service.py` (the Auth0 flow),
-`hint-py/app/services/web_sessions.py` and `hint-py/app/clients/auth0_client.py`.
+used to call ADR. A service never sees a request, a response or a cookie, and a router decides no rule:
+
+| File | What it does |
+|---|---|
+| `hint-py/app/services/web_sessions_service.py` | Every rule of a session: how long it lasts, its id and hash, the encrypted token |
+| `hint-py/app/services/auth0_login_service.py` | The steps with Auth0: start, check the state, swap the code, the logout address |
+| `hint-py/app/core/session_cookie.py` | The `hint_session` cookie, which carries the session id, and the session of each request |
+| `hint-py/app/routers/login.py` | The HTTP of logging in and out: the login cookie, the redirects, a new session after a login |
+| `hint-py/app/clients/auth0_client.py` | The Auth0 protocol (authlib) |
 
 ## Who is who
 
@@ -39,21 +46,27 @@ sequenceDiagram
     participant A as Python API
     participant DB as Postgres
     B->>A: GET /projects (Cookie: hint_session=ID)
-    A->>DB: web_session where id_hash = sha256(ID), expires_at > now,<br/>created_at > now - 30 days, access_token_expires_at > now
+    A->>DB: web_session where id_hash = sha256(ID), expires_at > now
     A->>A: the token decrypts?
     alt no row, or it has ended
         A-->>B: answered as the guest user
     else live row
-        opt the expiry was last moved more than 5 minutes ago
-            A->>DB: expires_at = now + 7 days (24 h for a guest)
-            A-->>B: Set-Cookie again, Max-Age 7 days or what is left (logged in only)
+        opt extend: it moves expires_at more than 5 minutes
+            A->>DB: expires_at = min(now + 7 days (24 h for a guest),<br/>created_at + 30 days, access_token_expires_at)
+            A-->>B: Set-Cookie again, Max-Age = expires_at - now (logged in only)
         end
         A-->>B: answered as user_id
     end
 ```
 
-Moving `expires_at` at most every 5 minutes means most requests read and do not write. The row is never extended past 30
-days after the login.
+The session expires at `expires_at`. Python works it out when a session starts and when a request extends it
+(`WebSessionsService.extend` in `app/services/web_sessions_service.py`), and nowhere else. The query only compares it
+with the time, so the database never gives back a session that has expired, and the cookie's `Max-Age` is what is left
+until it.
+
+`extend` writes only when it moves `expires_at` more than 5 minutes, so most requests read and do not write. Once a
+session has reached its 30 days, or its token's expiry, nothing is written: a single sign-on session, whose token
+expires within the 7 days, is never written after the login.
 
 ## Logging in with Auth0
 

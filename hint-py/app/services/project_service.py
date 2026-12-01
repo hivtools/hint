@@ -4,10 +4,9 @@ import structlog
 from fastapi import Depends
 
 from app.core import schemas
-from app.core.dependencies import GUEST_USER
 from app.core.errors import ProjectDoesNotExistError, UserDoesNotExistError
 from app.db.project_repository import ProjectRepository, get_project_repository
-from app.db.user_repository import UserRepository, get_user_repository
+from app.db.user_repository import GUEST_USER, UserRepository, get_user_repository
 from app.db.version_repository import VersionRepository, get_version_repository
 from app.utils.ids import new_version_id
 
