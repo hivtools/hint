@@ -439,6 +439,7 @@ async def test_a_token_is_still_read_after_a_new_key_is_added_before_the_old_one
         r = await sso_user.get(ENDPOINTS["orgs"])
 
     assert r.status_code == 200
+    assert adr.calls[0].headers["Authorization"] == f"Bearer {ADR_TOKEN}"
 
 
 async def test_a_token_that_no_key_decrypts_ends_the_session(adr, settings_overrides):

@@ -377,13 +377,18 @@ async def test_only_the_latest_start_can_finish(browser, auth0):
     assert (await browser.get("/callback/oauth2Client", params={"state": latest, "code": CODE})).status_code == 302
 
 
-async def test_a_state_cannot_be_used_twice(browser, auth0):
+async def test_a_state_cannot_be_used_twice(browser, auth0, engine):
     state = await start_login(browser)
     await browser.get("/callback/oauth2Client", params={"state": state, "code": CODE})
+    calls_to_auth0 = len(auth0.calls)
 
     r = await browser.get("/callback/oauth2Client", params={"state": state, "code": CODE})
 
     assert r.status_code == 400
+    # The second callback is refused before the code is swapped again, and the first login stands
+    assert len(auth0.calls) == calls_to_auth0
+    assert len(await sessions_in_db(engine)) == 1
+    assert await me(browser) == SSO_USER
 
 
 async def test_a_callback_with_no_code_is_refused(browser, auth0):
@@ -405,8 +410,9 @@ async def test_a_callback_with_no_code_is_refused(browser, auth0):
         {"token_body": {"token_type": "Bearer"}},
         {"userinfo_status": 401},
         {"connect_error": True},
+        {"userinfo_connect_error": True},
     ],
-    ids=["token 400", "token 500", "no access_token", "userinfo 401", "no connection"],
+    ids=["token 400", "token 500", "no access_token", "userinfo 401", "no connection", "no connection for userinfo"],
 )
 async def test_when_auth0_fails_nobody_is_logged_in(browser, auth0, engine, fault):
     state = await start_login(browser)
@@ -423,15 +429,21 @@ async def test_when_auth0_fails_nobody_is_logged_in(browser, auth0, engine, faul
         assert (await conn.execute(select(User).where(User.id == SSO_USER))).all() == []
 
 
-@pytest.mark.parametrize("email", [None, "not-an-email"])
-async def test_a_user_without_an_email_is_not_logged_in(browser, auth0, email):
-    auth0.email = email
+@pytest.mark.parametrize(
+    "userinfo",
+    [{"email": None}, {"email": "not-an-email"}, {"userinfo_content": b"<html>not json</html>"}],
+    ids=["no email", "not an email", "not json"],
+)
+async def test_a_user_without_an_email_is_not_logged_in(browser, auth0, engine, userinfo):
+    for name, value in userinfo.items():
+        setattr(auth0, name, value)
 
     r = await browser.get("/callback/oauth2Client", params={"state": await start_login(browser), "code": CODE})
 
     assert r.status_code == 400
     assert r.json()["errors"][0]["detail"] == "Please provide a valid email address."
     assert await me(browser) == "guest"
+    assert await sessions_in_db(engine) == []
 
 
 # ---- Logout
