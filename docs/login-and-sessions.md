@@ -5,11 +5,11 @@ used to call ADR. A service never sees a request, a response or a cookie, and a 
 
 | File | What it does |
 |---|---|
-| `hint-py/app/services/web_sessions_service.py` | Every rule of a session: how long it lasts, its id and hash, the encrypted token |
-| `hint-py/app/services/auth0_login_service.py` | The steps with Auth0: start, check the state, swap the code, the logout address |
-| `hint-py/app/core/session_cookie.py` | The `hint_session` cookie, which carries the session id, and the session of each request |
-| `hint-py/app/routers/login.py` | The HTTP of logging in and out: the login cookie, the redirects, a new session after a login |
-| `hint-py/app/clients/auth0_client.py` | The Auth0 protocol (authlib) |
+| `backend/app/services/web_sessions_service.py` | Every rule of a session: how long it lasts, its id and hash, the encrypted token |
+| `backend/app/services/auth0_login_service.py` | The steps with Auth0: start, check the state, swap the code, the logout address |
+| `backend/app/core/session_cookie.py` | The `hint_session` cookie, which carries the session id, and the session of each request |
+| `backend/app/routers/login.py` | The HTTP of logging in and out: the login cookie, the redirects, a new session after a login |
+| `backend/app/clients/auth0_client.py` | The Auth0 protocol (authlib) |
 
 ## Who is who
 

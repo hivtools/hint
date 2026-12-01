@@ -28,14 +28,13 @@ jobs:
                 ghcr-password: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Test browser e2e
-              run: npm run test:e2e --prefix=src/app/static -- --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+              run: npm run test:e2e --prefix=frontend -- --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
 
             - name: Save the logs of the dev stack
               if: ${{ failure() }}
               run: |
                   mkdir -p dev-logs
-                  cp .dev/*.log dev-logs/ || true
-                  docker compose -p hint --profile proxy logs --no-color > dev-logs/containers.log 2>&1 || true
+                  docker compose -p hint --profile app --profile stubs logs --no-color > dev-logs/containers.log 2>&1 || true
 
             - name: Upload the logs of the dev stack
               uses: actions/upload-artifact@v4
@@ -50,7 +49,7 @@ jobs:
               if: ${{ !cancelled() }}
               with:
                 name: blob-report-${{ matrix.shardIndex }}
-                path: src/app/static/blob-report/
+                path: frontend/blob-report/
                 if-no-files-found: 'ignore'
                 retention-days: 1
 
@@ -59,7 +58,7 @@ jobs:
               if: ${{ !cancelled() }}
               with:
                 name: test-results-${{ matrix.shardIndex }}
-                path: src/app/static/test-results/
+                path: frontend/test-results/
                 if-no-files-found: 'ignore'
                 retention-days: 7
 
@@ -73,7 +72,7 @@ jobs:
             # Only the lock file: it gives the Playwright version of the shards.
             - uses: actions/checkout@v4
               with:
-                sparse-checkout: src/app/static/package-lock.json
+                sparse-checkout: frontend/package-lock.json
                 sparse-checkout-cone-mode: false
 
             - name: Download blob reports
@@ -88,7 +87,7 @@ jobs:
             # it needs only the blob reports and the Node of the runner image.
             - name: Merge into HTML report
               run: |
-                version=$(node -p "require('./src/app/static/package-lock.json').packages['node_modules/@playwright/test'].version")
+                version=$(node -p "require('./frontend/package-lock.json').packages['node_modules/@playwright/test'].version")
                 npx --yes "playwright@$version" merge-reports --reporter html ./all-blob-reports
 
             - name: Upload HTML report
