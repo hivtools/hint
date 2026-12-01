@@ -32,6 +32,9 @@ msgstr ""
 msgid "invalidVersion"
 msgstr ""
 
+msgid "loginRequired"
+msgstr ""
+
 msgid "guestsOnly"
 msgstr ""
 

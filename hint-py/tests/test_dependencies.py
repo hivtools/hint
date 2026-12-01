@@ -5,9 +5,10 @@ import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
-from app.core.dependencies import User, current_adr_access_token, current_user, logged_in_user
+from app.core.dependencies import current_adr_access_token, current_user, logged_in_user
+from app.core.errors import register_error_handlers
+from app.core.ownership import GUEST_USER, User
 from app.core.session_cookie import current_web_session
-from app.db.user_repository import GUEST_USER
 from app.services.web_sessions_service import WebSession
 
 NOW = datetime(2026, 11, 1, 9, 0, tzinfo=UTC)
@@ -28,6 +29,7 @@ def a_session(user_id: str, access_token: str | None = None, guest_versions=froz
 @pytest.fixture
 def app():
     app = FastAPI()
+    register_error_handlers(app)
 
     @app.get("/private")
     def private(user: Annotated[User, Depends(logged_in_user)]):
