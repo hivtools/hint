@@ -13,7 +13,7 @@ from fastapi.responses import Response
 
 from app.clients.adr_client import Adr
 from app.clients.responses import HintResponse
-from app.core.config import Settings, get_settings
+from app.core.config import SettingsDep
 from app.core.dependencies import logged_in_user
 from app.core.schemas import AdrDatasetType, AdrResource, FileType, SuccessResponse, success
 from app.routers.request_parameters import Parameters
@@ -28,7 +28,7 @@ router = APIRouter(prefix="/adr", tags=["adr"])
 
 
 @router.get("/schemas")
-async def file_type_mappings(settings: Annotated[Settings, Depends(get_settings)]) -> SuccessResponse[dict[str, str]]:
+async def file_type_mappings(settings: SettingsDep) -> SuccessResponse[dict[str, str]]:
     """The address of ADR, and the resource type that ADR gives to each kind of file. It needs no login and no call to ADR."""
     inputs = {spec.file_type.value: spec.adr_resource_type for spec in INPUT_FILE_TYPES.values()}
     outputs = {spec.key: spec.adr_resource_type for spec in OUTPUT_FILE_TYPES}
@@ -38,7 +38,7 @@ async def file_type_mappings(settings: Annotated[Settings, Depends(get_settings)
 @router.get("/datasets", dependencies=[Depends(logged_in_user)])
 async def datasets(
     adr: Adr,
-    settings: Annotated[Settings, Depends(get_settings)],
+    settings: SettingsDep,
     dataset_type: Annotated[AdrDatasetType, Query(alias="type")],
     show_inaccessible: Annotated[bool, Query(alias="showInaccessible")] = False,
 ) -> Response:

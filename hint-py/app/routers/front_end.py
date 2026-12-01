@@ -35,7 +35,7 @@ from fastapi import APIRouter, Request, Response
 from fastapi.responses import PlainTextResponse
 from starlette.staticfiles import StaticFiles
 
-from app.core.dependencies import SettingsDep
+from app.core.config import SettingsDep
 
 router = APIRouter(tags=["pages"], include_in_schema=False)
 

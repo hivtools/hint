@@ -24,7 +24,7 @@ from pydantic import SecretStr
 
 from app.clients.github_client import GitHub
 from app.core import schemas
-from app.core.config import Settings, get_settings
+from app.core.config import SettingsDep
 from app.core.errors import (
     GitHubTokenRequiredError,
     InvalidVersionError,
@@ -130,7 +130,6 @@ def logged_in_user(user: Annotated[User, Depends(current_user)]) -> User:
 
 
 LoggedInUser = Annotated[User, Depends(logged_in_user)]
-SettingsDep = Annotated[Settings, Depends(get_settings)]
 Projects = Annotated[ProjectRepository, Depends(get_project_repository)]
 Users = Annotated[UserRepository, Depends(get_user_repository)]
 Versions = Annotated[VersionRepository, Depends(get_version_repository)]
@@ -210,7 +209,7 @@ _bearer = HTTPBearer(
 
 async def github_team_member(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
-    settings: Annotated[Settings, Depends(get_settings)],
+    settings: SettingsDep,
     github: GitHub,
 ) -> GitHubUser:
     """The caller, if their GitHub token is the token of a member of the team in the settings.

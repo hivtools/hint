@@ -17,7 +17,8 @@ from fastapi import APIRouter, Form, Request, Response
 from fastapi.responses import FileResponse, RedirectResponse
 
 from app.core import schemas
-from app.core.dependencies import SettingsDep, Users
+from app.core.config import SettingsDep
+from app.core.dependencies import Users
 from app.core.errors import InvalidEmailError
 from app.pages import LOGIN_PAGE
 from app.services.auth0_login_service import Auth0Login

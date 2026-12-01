@@ -33,7 +33,7 @@ from fastapi import Depends, Header, Request
 from pydantic import SecretStr
 
 from app.clients.responses import TIMEOUT_SECONDS, HintResponse, hint_status, parse_json
-from app.core.config import Settings, get_settings
+from app.core.config import Settings, SettingsDep
 from app.core.dependencies import current_adr_access_token
 from app.core.errors import (
     AdrResourceError,
@@ -473,7 +473,7 @@ def _refused_download(r: httpx2.Response, file: AdrFile) -> HintError | None:
 
 def get_adr_client(
     request: Request,
-    settings: Annotated[Settings, Depends(get_settings)],
+    settings: SettingsDep,
     access_token: Annotated[str | None, Depends(current_adr_access_token)],
     accept_language: Annotated[str | None, Header()] = None,
 ) -> AdrClient:
