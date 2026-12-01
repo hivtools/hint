@@ -31,7 +31,7 @@ class OwnershipService:
         return OwnedProject(id=project_id)
 
     async def find_owned_version(self, version_id: str, user: User) -> OwnedVersion | None:
-        """The version, if it is in one of the user's projects, otherwise None. Deleted versions count, as in Kotlin."""
+        """The version, if it is in one of the user's projects, otherwise None. Deleted versions count."""
         owner = await self.versions.get_owner(version_id)
         if owner is None or owner.user_id != user.id:
             return None

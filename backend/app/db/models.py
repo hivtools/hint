@@ -1,6 +1,6 @@
 """The tables this API reads and writes.
 
-The schema is owned by the Kotlin app's migrations (see src/databaseInterface), so these only describe it, they must
+The schema is owned by the hint-db migrations (hivtools/hint-db), so these only describe it, they must
 never be used to create or change it outside of tests. Foreign keys to `users`, which is not modelled in full, are left
 out, the database still enforces them.
 """

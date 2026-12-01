@@ -14,7 +14,7 @@ that a saved version used in November 2026. A user on a slow connection hits Azu
 more than 240 seconds is cancelled by the ingress. Each upload in flight also takes its size of ephemeral disk (see
 app/middleware/upload_limit.py: about 10 of the largest input files, or 8 output zips, fit at 1 vCPU).
 
-The resource types on ADR are not settings either. Kotlin read them from the `config.properties` that is built into it, no
+The resource types on ADR are not settings either. They were always built into the app, no
 deployment changes them, and they have been the same since August 2020, on the dev ADR and on the real one.
 """
 
@@ -102,7 +102,7 @@ INPUT_FILE_TYPES: dict[FileType, InputFileType] = {
 # An output zip has the model results as well as the inputs, so it is bigger. The largest that a saved version used was
 # 234 MB (38 of them were used), and the largest `.zip` in the uploads share was 481 MB (no version used it). At 500 MB,
 # Azure's limit of 240 seconds is 17 Mbit/s for the whole time, so the limit does not make this worse for anyone. It is a
-# rare action. Its extension is not checked: Kotlin did not, and what decides is whether the content is a zip.
+# rare action. Its extension is not checked: what decides is whether the content is a zip.
 OUTPUT_ZIP = OutputZipType("outputZip", "inputs-unaids-naomi-output-zip", "/rehydrate/zip", 500 * MB)
 
 # The reports that the model makes. They are pushed to ADR, and are not uploaded.

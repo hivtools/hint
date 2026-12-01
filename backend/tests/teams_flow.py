@@ -1,7 +1,7 @@
 """A fake Teams flow, the place error reports are sent to (`issue_report_url`).
 
-It is an HTTP transport, so no call goes over the network. It records each call and answers as the stub of the contract
-tests does (`{"statusCode": 200, "description": "OK"}`), unless a test gives it another answer or makes the connection
+It is an HTTP transport, so no call goes over the network. It records each call and answers as the flow does
+(`{"statusCode": 200, "description": "OK"}`), unless a test gives it another answer or makes the connection
 fail.
 """
 

@@ -68,9 +68,9 @@ class ProjectRepository:
 
     async def get_project(self, project: OwnedProject) -> schemas.Project | None:
         """The project with all its versions. None if it has no versions."""
-        # Includes deleted versions, as the Kotlin app does
-        # Oldest version first, which is how the Vue app adds a new version to the current project. Kotlin did not
-        # order these, so it returned them in whatever order Postgres found them.
+        # Includes deleted versions
+        # Oldest version first, which is how the Vue app adds a new version to the current project. Without the
+        # order, Postgres would return them in whatever order it finds them.
         query = _PROJECT_WITH_VERSIONS.where(Project.id == project.id).order_by(ProjectVersion.version_number)
         rows = await self._rows(query)
         return _to_project(rows) if rows else None

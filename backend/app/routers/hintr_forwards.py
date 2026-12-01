@@ -1,4 +1,4 @@
-"""The calls that hint only passes on to hintr, with no files and no version (Kotlin: the controllers' one line methods).
+"""The calls that hint only passes on to hintr, with no files and no version.
 
 Each one is a row of the table. To pass on another call that needs nothing else, add a row. Anything that has to look
 at the request, or build the call from files, is a function of its own in a router.

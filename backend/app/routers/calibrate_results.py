@@ -1,10 +1,10 @@
-"""The results of a calibration that hint reads itself (Kotlin: CalibrateController, CalibrateDataService).
+"""The results of a calibration that hint reads itself.
 
 The results database is found by app/services/task_results.py. The rows are read from it here, which is much quicker than hintr
 making them. The calls that hintr answers whole are in app/routers/hintr_forwards.py. None of these need a logged in
 user: guests calibrate too.
 
-Kotlin also has `GET /calibrate/result/data/{id}/{indicator}`, which is not ported because the Vue app does not call it.
+There is no `GET /calibrate/result/data/{id}/{indicator}`: the Vue app does not call it.
 """
 
 from fastapi import APIRouter

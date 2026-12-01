@@ -5,7 +5,7 @@ files from it.
 `hash` of a version's file in the database) and asks `UploadStorage` where the file is, or whether it is there.
 
 The stored name of a file is `<MD5 of the content in upper case>.<extension>`. If a user uploads the same file again, the
-file is already there. Projects that the Kotlin app saved find their files with the same names.
+file is already there. Projects saved by older versions of hint find their files with the same names.
 """
 
 import asyncio
@@ -32,7 +32,7 @@ READABLE = 0o644
 def file_extension(filename: str) -> str:
     """Returns the text after the last dot of the file name. If the name has no dot, the extension is the whole name.
 
-    For example, `README` becomes `HASH.README`. Files must keep the names that the Kotlin app gave them.
+    For example, `README` becomes `HASH.README`. Files already on the share must keep their names.
     Only the last part of a path counts. A name with directories (`../../a`) must not make a file outside the folder."""
     name = filename.replace("\\", "/").rsplit("/", 1)[-1]
     return name.rsplit(".", 1)[-1]
@@ -57,8 +57,8 @@ def md5_of_file(path: Path) -> str:
 
 
 def _is_stored(target: Path, size: int) -> bool:
-    # Check the size also. The Kotlin app wrote a file straight to its final name. If a crash stopped the write, the file
-    # has the final name but is too short.
+    # Check the size also. Older versions of hint wrote a file straight to its final name. If a crash stopped the write,
+    # the file has the final name but is too short.
     return target.is_file() and target.stat().st_size == size
 
 

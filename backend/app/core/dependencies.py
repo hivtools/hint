@@ -75,7 +75,7 @@ async def current_version_id(
 
 
 def logged_in_user(user: Annotated[User, Depends(current_user)]) -> User:
-    """For endpoints that guests may not use (Kotlin: SecurePaths)."""
+    """For endpoints that guests may not use."""
     if user.is_guest:
         raise LoginRequiredError
     return user
@@ -88,7 +88,7 @@ async def owned_project(project_id: int, user: LoggedInUser, ownership: Ownershi
     """The project in the path, after checking that it is the user's (projectDoesNotExist if not).
 
     This runs before FastAPI checks the request body, so a project that is not the user's is an error even when the
-    body is wrong too (Kotlin read the body first, see D14 in the porting checklist)."""
+    body is wrong too (see D14 in the porting checklist)."""
     return await ownership.owned_project(project_id, user)
 
 
@@ -103,7 +103,7 @@ async def owned_parent_version(
 ) -> OwnedVersion:
     """The parent of a new version, which is in the request body, checked as `owned_version` checks a version.
 
-    It takes the body, so FastAPI checks the body first, as Kotlin did. The endpoint takes the same `body` too (FastAPI
+    It takes the body, so FastAPI checks the body first. The endpoint takes the same `body` too (FastAPI
     parses the request once and gives it to both)."""
     return await ownership.owned_version(project_id, body.parent, user)
 

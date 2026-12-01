@@ -1,5 +1,4 @@
-"""The version endpoints, through the whole app. These follow the scenarios in contract-tests/tests/test_versions.py
-(which record the behaviour of the Kotlin app)."""
+"""The version endpoints, through the whole app."""
 
 import pytest
 
@@ -110,7 +109,7 @@ async def test_open_version_errors(api, other_api):
 
 
 async def test_open_version_without_saved_state_is_an_unexpected_error(api):
-    # A quirk of the Kotlin app that is kept (contract test test_open_version_without_saved_state_is_a_500)
+    # A known quirk, kept on purpose: a version that has no saved state cannot be opened
     project = await create_project(api)
     v1 = project["versions"][0]["id"]
 
@@ -121,7 +120,7 @@ async def test_open_version_without_saved_state_is_an_unexpected_error(api):
 
 
 async def test_open_soft_deleted_version_still_works(api):
-    # A quirk of the Kotlin app that is kept (contract test test_open_soft_deleted_version_still_works)
+    # A known quirk, kept on purpose: a deleted version can still be opened by its id
     project = await create_project(api)
     v1 = project["versions"][0]["id"]
     await save_state(api, project)
@@ -221,7 +220,7 @@ async def test_promote_version_without_a_name_is_rejected(api):
 
 
 async def test_promote_version_checks_the_version_and_who_owns_it(api, other_api):
-    # Kotlin promoted any version id, so a user could copy another user's version (quirk 30, D15 in the porting checklist)
+    # The version must be the user's, or a user could copy another user's version (D15 in the porting checklist)
     project = await create_project(api)
     other_project = await create_project(api, "other")
     v1 = project["versions"][0]["id"]
@@ -245,7 +244,7 @@ async def test_promote_version_checks_the_version_and_who_owns_it(api, other_api
     ],
 )
 async def test_the_version_is_checked_before_the_body(api, other_api, path, request_kwargs):
-    # Kotlin read the body first, so it answered with the error about the body (D14 in the porting checklist)
+    # Who owns the project is checked before the body, so the answer is about the project (D14 in the porting checklist)
     project = await create_project(api)
     v1 = project["versions"][0]["id"]
 
@@ -255,7 +254,7 @@ async def test_the_version_is_checked_before_the_body(api, other_api, path, requ
 
 
 async def test_new_version_checks_the_body_before_the_parent(api, other_api):
-    # The parent is in the body, so the body is checked first, as in Kotlin
+    # The parent is in the body, so the body is checked first
     project = await create_project(api)
 
     r = await other_api.post(f"/project/{project['id']}/version", json={"note": "no parent"})

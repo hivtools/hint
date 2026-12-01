@@ -1,7 +1,7 @@
 """A stand-in for hintr, for the tests of the client and of the endpoints that use it.
 
 It is a transport that records the calls and answers as the test says, so nothing goes over the network. The answers and
-failures the tests use are the ones recorded from the Kotlin app (contract-tests/tests/test_hintr_faults.py).
+failures the tests use are the ones hintr really gives (bodies and status codes as hintr answers them).
 """
 
 from collections.abc import Callable

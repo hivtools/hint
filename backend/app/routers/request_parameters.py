@@ -1,8 +1,8 @@
 """The parameters of a request that can be in the query string or in a form.
 
 The Vue app sends the parameters of some POST requests in the body, as a form (`qs.stringify` and a string body: axios
-sends it as `application/x-www-form-urlencoded`). Other callers send them in the query string. Spring's `@RequestParam`
-takes both, and the Kotlin app has such endpoints. An endpoint that takes `RequestParameters` takes both too. If a name is
+sends it as `application/x-www-form-urlencoded`). Other callers send them in the query string. An endpoint that
+takes `RequestParameters` takes both. If a name is
 in both, the query string wins. If a name is there more than once, the first value counts.
 """
 

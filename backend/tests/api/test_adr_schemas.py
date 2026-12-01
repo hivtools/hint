@@ -32,7 +32,7 @@ async def test_gives_the_resource_types_and_the_address_of_adr(anonymous_client)
 
 
 async def test_has_no_vmmc_type(anonymous_client):
-    # Kotlin stopped sending it when VMMC files were removed
+    # VMMC files were removed, so ADR has no VMMC type to send
     assert "vmmc" not in (await anonymous_client.get("/adr/schemas")).json()["data"]
 
 
@@ -52,7 +52,7 @@ async def test_the_address_is_the_setting_and_the_resource_types_are_those_of_th
 
 
 async def test_a_trailing_slash_is_not_an_endpoint_of_the_api(anonymous_client):
-    # Kotlin keeps serving it (see the note in the router). FastAPI would answer a redirect to the path without the slash
+    # Only the path without the slash is the endpoint. FastAPI answers a redirect to it
     r = await anonymous_client.get("/adr/schemas/")
     assert r.status_code == 307
     assert r.headers["location"].endswith("/adr/schemas")

@@ -1,8 +1,8 @@
-# Messages shown to users by the API. The ids are the keys the Kotlin app uses.
+# Messages shown to users by the API. The ids are keys that the Vue app knows, not English text.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: hint-py 0.1.0\n"
+"Project-Id-Version: hint 4.0.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-27 16:34+0000\n"
 "Language: en\n"
@@ -154,10 +154,10 @@ msgstr "Auth0 state parameter must be provided"
 msgid "auth0StateMismatch"
 msgstr "Auth0 State parameter mismatch possible threat of cross-site request forgery"
 
-# New in hint-py.
+# New in the Python backend.
 msgid "auth0CodeMissing"
 msgstr "Auth0 did not send a login code. Please try to log in again."
 
-# New in hint-py.
+# New in the Python backend.
 msgid "unknownDownloadType"
 msgstr "Unknown download type."

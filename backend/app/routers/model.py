@@ -1,4 +1,4 @@
-"""Fitting and calibrating the model (Kotlin: ModelRunController and CalibrateController).
+"""Fitting and calibrating the model.
 
 Running and validating a fit are made from the version's uploaded files. The calls that only ask after a task are in
 app/routers/hintr_forwards.py. None of these need a logged in user: guests run models too. The debug zip is the
