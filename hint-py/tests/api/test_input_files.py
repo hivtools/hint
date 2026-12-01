@@ -304,6 +304,22 @@ async def test_a_request_that_says_less_than_it_sends_is_stopped_at_the_limit(
     assert files_in(uploads_dir) == []
 
 
+async def test_a_request_that_says_it_is_over_the_limit_is_refused_before_its_body_is_read(
+    on_a_version, hintr, engine, version_id, uploads_dir, upload_limits
+):
+    """The body here is within the limit, so only the Content-Length can refuse it: a large upload is refused at once,
+    rather than after the limit's worth of it has arrived."""
+    upload_limits(1000)
+    body, content_type = multipart(b"x" * 100)
+    headers = {"content-type": content_type, "content-length": "5000"}
+    response = await on_a_version.post("/baseline/pjnz", content=body, headers=headers)
+    assert response.status_code == 413
+    assert response.json()["errors"][0]["error"] == "FILE_TOO_LARGE"
+    assert files_in(uploads_dir) == []
+    assert await version_files(engine, version_id) == {}
+    assert hintr.calls == []
+
+
 async def test_the_limit_is_said_in_the_language_of_the_request(on_a_version, hintr, upload_limits):
     upload_limits(3 * 1024 * 1024)
     big = upload_of(b"x" * (4 * 1024 * 1024))
