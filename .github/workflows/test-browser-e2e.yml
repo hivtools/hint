@@ -34,7 +34,7 @@ jobs:
               if: ${{ failure() }}
               run: |
                   mkdir -p dev-logs
-                  docker compose -p hint --profile app logs --no-color > dev-logs/containers.log 2>&1 || true
+                  docker compose -p hint --profile app --profile stubs logs --no-color > dev-logs/containers.log 2>&1 || true
 
             - name: Upload the logs of the dev stack
               uses: actions/upload-artifact@v4
