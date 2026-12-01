@@ -37,7 +37,7 @@ async def pieces(*chunks: bytes) -> AsyncIterator[bytes]:
 
 @pytest_asyncio.fixture
 async def caller(github, github_team, hintr) -> AsyncIterator[httpx2.AsyncClient]:
-    """Someone who calls the API with no hint login: the proxy sends no identity for this path. GitHub and the team are
+    """Someone who calls the API with no hint login, as `hintr::download_debug` does. GitHub and the team are
     set up, and hintr has the zip of the task t1."""
     hintr.answer(
         200,
@@ -89,7 +89,7 @@ async def test_without_a_bearer_token_nobody_gets_in(caller, github, hintr, auth
 
 
 async def test_a_hint_login_is_not_enough(github, github_team, hintr):
-    # The proxy does not send an identity for this path, but even with one there is no way in without a token
+    # The endpoint does not look at the hint login: a logged in user without a token does not get in
     async with make_client(USER) as logged_in:
         r = await logged_in.get("/model/debug/t1")
 

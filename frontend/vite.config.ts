@@ -27,7 +27,7 @@ const base = "/public/";
 // The pages of the app (vue-router's routes). The Python API sends index.html for each.
 const appPages = new Set(["/", "/projects", "/accessibility", "/privacy"]);
 
-// The URL of the back end (nginx in front of the Python API) for `npm run dev`.
+// The URL of the back end (the Python API of the dev stack) for `npm run dev`.
 const backendUrl = new URL(process.env.HINT_BACKEND_URL || "http://localhost:8080");
 
 // Requests that the Vite dev server answers itself. It sends all other requests to the back end.

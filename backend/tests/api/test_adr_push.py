@@ -286,7 +286,7 @@ async def test_a_guest_cannot_push(pusher, adr, hintr, path, form):
 
 
 @pytest.mark.parametrize(("path", "form"), [RELEASE, PUSH], ids=["release", "push"])
-async def test_a_push_needs_the_identity_from_the_proxy(anonymous_client, adr, path, form):
+async def test_a_push_needs_a_logged_in_user(anonymous_client, adr, path, form):
     r = await anonymous_client.post(path, data=form)
 
     assert r.status_code == 401
