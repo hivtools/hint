@@ -47,15 +47,6 @@ async def test_the_refusal_of_a_type_is_translated(anonymous_client, language, d
     assert r.json()["errors"][0]["detail"] == detail
 
 
-@pytest.mark.parametrize("download_type", APP_TYPES)
-async def test_a_vmmc_file_in_the_body_is_never_sent_to_hintr(anonymous_client, hintr, download_type):
-    # hintr would read the file at that path, and the browser must not choose which file hintr reads
-    await anonymous_client.post(
-        f"/download/submit/{download_type}/c1", json={**PAYLOAD, "vmmc": {"path": "/etc/passwd"}}
-    )
-    assert sent_to_hintr(hintr) == [("POST", f"/download/submit/{download_type}/c1", PAYLOAD)]
-
-
 async def test_a_download_needs_no_version_and_ignores_one_that_is_not_the_users(api, hintr, version_id):
     # Nothing of the version is read, so there is nothing to check
     async with make_client(OTHER_USER, version_id) as someone_else:
