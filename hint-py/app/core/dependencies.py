@@ -6,9 +6,10 @@ checks that the user may use it. The Auth0 access token of a single sign-on user
 `current_adr_access_token` gives it to the endpoints that call ADR.
 
 The project endpoints name a project or version in their path. `owned_project` and `owned_version` check that it is the
-user's before the endpoint runs, and give the endpoint an `OwnedProject` or `OwnedVersion`. The repositories do not check
-who owns what, so only pass them ids that have been checked. Whether a version is the user's is decided in one place,
-`find_owned_version`, which `current_version_id` and `GET /project/current` use too.
+user's before the endpoint runs, and give the endpoint an `OwnedProject` or `OwnedVersion` (app/core/ownership.py), which
+is what the repositories take. Whether a project or version is the user's is decided in one place each,
+`find_owned_project` and `find_owned_version`, which the project service uses too (for `GET /project/current` and the
+project of an error report).
 
 A few endpoints are for the developers, not for the users of the app. They do not use the hint login at all. The caller
 sends a GitHub token, and `github_team_member` lets them in only if the token's user is in a set GitHub team.
@@ -32,6 +33,7 @@ from app.core.errors import (
     ProjectDoesNotExistError,
     VersionDoesNotExistError,
 )
+from app.core.ownership import OwnedProject, OwnedVersion
 from app.core.session_cookie import CurrentWebSession
 from app.db.project_repository import ProjectRepository, get_project_repository
 from app.db.user_repository import GUEST_USER, UserRepository, get_user_repository
@@ -93,7 +95,7 @@ async def current_version_id(
     user: Annotated[User, Depends(current_user)],
     version_id: Annotated[str | None, Depends(requested_version_id)],
     versions: Annotated[VersionRepository, Depends(get_version_repository)],
-) -> str:
+) -> OwnedVersion:
     """The project version this request works on, after checking that the user may use it.
 
     A logged in user may use a version of one of their projects. A guest has no projects, so they may use the versions
@@ -110,15 +112,15 @@ async def current_version_id(
         raise InvalidVersionError()
     if user.is_guest:
         if version_id in user.guest_version_ids:
-            return version_id
+            # A guest's version is in no project
+            return OwnedVersion(id=version_id, project=None)
         if await versions.get_owner(version_id) is not None:
             raise _login_required()
-        allowed = False
-    else:
-        allowed = await find_owned_version(version_id, user, versions) is not None
-    if not allowed:
         raise InvalidVersionError()
-    return version_id
+    owned = await find_owned_version(version_id, user, versions)
+    if owned is None:
+        raise InvalidVersionError()
+    return owned
 
 
 def logged_in_user(user: Annotated[User, Depends(current_user)]) -> User:
@@ -134,19 +136,11 @@ Users = Annotated[UserRepository, Depends(get_user_repository)]
 Versions = Annotated[VersionRepository, Depends(get_version_repository)]
 
 
-@dataclass(frozen=True)
-class OwnedProject:
-    """A project of the user who made the request."""
-
-    id: int
-
-
-@dataclass(frozen=True)
-class OwnedVersion:
-    """A version of a project of the user who made the request."""
-
-    id: str
-    project_id: int
+async def find_owned_project(project_id: int, user: User, projects: ProjectRepository) -> OwnedProject | None:
+    """The project, if it is the user's, otherwise None. A guest has no projects."""
+    if user.is_guest or await projects.get_owner(project_id) != user.id:
+        return None
+    return OwnedProject(id=project_id)
 
 
 async def find_owned_version(version_id: str, user: User, versions: VersionRepository) -> OwnedVersion | None:
@@ -154,7 +148,7 @@ async def find_owned_version(version_id: str, user: User, versions: VersionRepos
     owner = await versions.get_owner(version_id)
     if owner is None or owner.user_id != user.id:
         return None
-    return OwnedVersion(id=version_id, project_id=owner.project_id)
+    return OwnedVersion(id=version_id, project=OwnedProject(id=owner.project_id))
 
 
 async def owned_project(project_id: int, user: LoggedInUser, projects: Projects) -> OwnedProject:
@@ -163,16 +157,17 @@ async def owned_project(project_id: int, user: LoggedInUser, projects: Projects)
 
     This runs before FastAPI checks the request body, so a project that is not the user's is an error even when the
     body is wrong too (Kotlin read the body first, see D14 in the porting checklist)."""
-    if await projects.get_owner(project_id) != user.id:
+    project = await find_owned_project(project_id, user, projects)
+    if project is None:
         raise ProjectDoesNotExistError
-    return OwnedProject(id=project_id)
+    return project
 
 
 async def owned_version(project_id: int, version_id: str, user: LoggedInUser, versions: Versions) -> OwnedVersion:
     """The version in the path, after checking that it is in the project in the path and that the project is the
     user's. Anything else is versionDoesNotExist. As for `owned_project`, this comes before the body is checked."""
     version = await find_owned_version(version_id, user, versions)
-    if version is None or version.project_id != project_id:
+    if version is None or version.project is None or version.project.id != project_id:
         raise VersionDoesNotExistError
     return version
 

@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.core.dependencies import current_version_id
 from app.core.errors import register_error_handlers
+from app.core.ownership import OwnedVersion
 from app.db.database import create_db_session_factory
 from app.db.version_repository import VersionRepository
 from tests.api.helpers import create_project, make_client
@@ -34,8 +35,8 @@ async def version_app(engine: AsyncEngine) -> AsyncIterator[FastAPI]:
     register_error_handlers(app)
 
     @app.get("/on-a-version")
-    async def on_a_version(version_id: Annotated[str, Depends(current_version_id)]):
-        return {"version_id": version_id}
+    async def on_a_version(version: Annotated[OwnedVersion, Depends(current_version_id)]):
+        return {"version_id": version.id}
 
     yield app
 
@@ -102,8 +103,8 @@ async def test_a_guest_with_a_version_of_a_project_is_asked_to_log_in(api, versi
 async def test_a_logged_in_user_may_not_use_a_version_just_because_a_guest_header_names_it(version_app, engine):
     # A guest's version is in no project, so it is nobody's
     async with create_db_session_factory(engine)() as db_session, db_session.begin():
-        await VersionRepository(db_session).save_version("g1", None)
-    async with client_of(version_app, USER, "g1", guest_versions="g1") as client:
+        g1 = (await VersionRepository(db_session).save_version(None)).id
+    async with client_of(version_app, USER, g1, guest_versions=g1) as client:
         assert (await client.get("/on-a-version")).json() == INVALID_VERSION
 
 

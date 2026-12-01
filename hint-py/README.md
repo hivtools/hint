@@ -13,19 +13,23 @@ in Postgres: see `docs/login-and-sessions.md` and `app/services/web_sessions_ser
 ```
 app/main.py          creates the FastAPI app and includes the routers
 app/core/            what the whole app shares: settings from HINT_* environment variables (config.py), FastAPI
-                     dependencies such as who is making the request (dependencies.py), request and response models
+                     dependencies such as who is making the request and whether a project or version in the request is
+                     theirs (dependencies.py), the proof of that check (ownership.py), request and response models
                      (schemas.py), the envelope of every answer (responses.py), errors in the format the Vue app
                      expects (errors.py), their translations
                      (messages.py, from the gettext .po files in locale/, read with Babel), where the logs go
                      (logging_setup.py, see Logging below) and the spans of outgoing calls (telemetry.py)
 app/db/              engine and session (database.py), SQLAlchemy tables (models.py), and the queries, one repository per
-                     group of tables. The schema is owned by the Kotlin migrations
+                     group of tables. A repository method that reads or changes a user's project or version takes an
+                     `OwnedProject` or `OwnedVersion` (app/core/ownership.py), not an id. The schema is owned by the
+                     Kotlin migrations
 app/utils/           small helpers: the clock (in one place so the tests can move it), the encryption of the Auth0
                      access tokens, new ids, zip reading, byte limits, HTTP streams
 app/pages/           the login page and the 404 page (static files; the app's own page is the front-end build)
 app/clients/         the HTTP services this API calls: hintr, ADR, GitHub and Auth0
 app/storage/         the files on the share: the uploads this API writes, and the results hintr writes
-app/services/        the rules that combine repositories, storage and clients (e.g. taking in an input file)
+app/services/        the rules that combine repositories, storage and clients (e.g. taking in an input file; every step
+                     on projects and versions is in project_service.py)
 app/routers/         one module per group of endpoints
 tests/api/           endpoint tests, through the whole app on an in memory test database
 tests/db/            repository and session tests

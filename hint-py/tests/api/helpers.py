@@ -22,7 +22,7 @@ from app.db.web_session_repository import WebSessionRepository
 from app.main import app
 from app.services.web_sessions_service import WebSessionsService
 from app.utils import clock
-from tests.support import SESSION_ENCRYPTION_KEY
+from tests.support import SESSION_ENCRYPTION_KEY, version_to_test
 
 STATE = json.dumps({"datasets": {}, "model_fit": {"id": "abc"}, "step": 3})
 
@@ -94,7 +94,7 @@ async def add_file(engine: AsyncEngine, version_id: str, file_type: str = "pjnz"
             db_session.add(File(hash="abc123"))
             await db_session.flush()
         await VersionRepository(db_session).set_files_for_version(
-            version_id,
+            version_to_test(version_id),
             {
                 FileType(file_type): schemas.VersionFile(
                     hash="abc123", filename="spectrum.pjnz", from_adr=False, resource_url=None
@@ -113,7 +113,7 @@ async def add_files(engine: AsyncEngine, version_id: str, *file_types: str):
                 hash=f"{file_type}123", filename=f"{file_type}.{file_type}", from_adr=False, resource_url=None
             )
         await db_session.flush()
-        await VersionRepository(db_session).set_files_for_version(version_id, files)
+        await VersionRepository(db_session).set_files_for_version(version_to_test(version_id), files)
 
 
 def hintr_file(file_type: str) -> dict:
@@ -141,7 +141,7 @@ def assert_failure(r: httpx2.Response, status: int, detail: str):
 async def version_files(engine: AsyncEngine, version_id: str) -> dict[str, tuple[str, str, bool, str | None]]:
     """The files of the version in the database, by file type: (hash, filename, from_adr, resource_url)."""
     async with create_db_session_factory(engine)() as db_session:
-        files = await VersionRepository(db_session).get_version_files(version_id)
+        files = await VersionRepository(db_session).get_version_files(version_to_test(version_id))
     return {t.value: (f.hash, f.filename, f.from_adr, f.resource_url) for t, f in files.items()}
 
 
