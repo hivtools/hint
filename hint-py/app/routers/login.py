@@ -25,7 +25,6 @@ from fastapi.responses import FileResponse, RedirectResponse
 from app.clients.auth0_client import Auth0Token
 from app.core import schemas
 from app.core.config import Settings, SettingsDep
-from app.core.dependencies import Users
 from app.core.errors import HintError, InvalidEmailError
 from app.core.session_cookie import (
     CurrentWebSession,
@@ -35,9 +34,9 @@ from app.core.session_cookie import (
     set_cookie,
     set_session_cookie,
 )
-from app.db.user_repository import UserRepository
 from app.pages import LOGIN_PAGE
 from app.services.auth0_login_service import Auth0LoginDep
+from app.services.users_service import Users, UsersService
 from app.services.web_sessions_service import WebSession, WebSessionsService
 from app.utils import clock
 
@@ -148,7 +147,7 @@ async def logout(
 
 async def _log_in_and_go_home(
     sessions: WebSessionsService,
-    users: UserRepository,
+    users: UsersService,
     settings: Settings,
     old: WebSession | None,
     email: str,

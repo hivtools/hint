@@ -8,8 +8,8 @@ from cryptography.fernet import Fernet
 from pydantic import SecretStr
 from sqlalchemy import select
 
+from app.core.ownership import GUEST_USER
 from app.db.models import WebSession as WebSessionModel
-from app.db.user_repository import GUEST_USER
 from app.db.version_repository import VersionRepository
 from app.db.web_session_repository import WebSessionRepository
 from app.services.web_sessions_service import WebSessionsService

@@ -13,8 +13,9 @@ in Postgres: see `docs/login-and-sessions.md` and `app/services/web_sessions_ser
 ```
 app/main.py          creates the FastAPI app and includes the routers
 app/core/            what the whole app shares: settings from HINT_* environment variables (config.py), FastAPI
-                     dependencies such as who is making the request and whether a project or version in the request is
-                     theirs (dependencies.py), the proof of that check (ownership.py), request and response models
+                     dependencies such as who is making the request and the project or version it may use
+                     (dependencies.py), the user and the proof that a project or version is theirs (ownership.py),
+                     request and response models
                      (schemas.py), the envelope of every answer (responses.py), errors in the format the Vue app
                      expects (errors.py), their translations
                      (messages.py, from the gettext .po files in locale/, read with Babel), where the logs go
@@ -29,7 +30,8 @@ app/pages/           the login page and the 404 page (static files; the app's ow
 app/clients/         the HTTP services this API calls: hintr, ADR, GitHub and Auth0
 app/storage/         the files on the share: the uploads this API writes, and the results hintr writes
 app/services/        the rules that combine repositories, storage and clients (e.g. taking in an input file; every step
-                     on projects and versions is in project_service.py)
+                     on projects and versions is in project_service.py, and whether a project or version is the
+                     user's in ownership_service.py)
 app/routers/         one module per group of endpoints
 tests/api/           endpoint tests, through the whole app on an in memory test database
 tests/db/            repository and session tests

@@ -1,9 +1,9 @@
 """Projects and their versions: everything the project endpoints, `POST /guest/version` and the error report do to them.
 
-A project or version named in a request is checked before it gets here (`owned_project`, `owned_version` and
-`current_version_id` in app/core/dependencies.py), and comes in as an `OwnedProject` or `OwnedVersion`. The two that
-come from elsewhere, the version a tab sends to `GET /project/current` and the project in an error report, are checked
-here with the same checks.
+A project or version named in a request is checked before it gets here (by `OwnershipService`, through the
+dependencies in app/core/dependencies.py), and comes in as an `OwnedProject` or `OwnedVersion`. The two that come from
+elsewhere, the version a tab sends to `GET /project/current` and the project in an error report, are checked here with
+the same `OwnershipService`.
 """
 
 from typing import Annotated
@@ -12,21 +12,24 @@ import structlog
 from fastapi import Depends
 
 from app.core import schemas
-from app.core.dependencies import User, find_owned_project, find_owned_version
 from app.core.errors import EmptyBodyError, ProjectDoesNotExistError, UserDoesNotExistError, VersionDoesNotExistError
-from app.core.ownership import OwnedProject, OwnedVersion
+from app.core.ownership import OwnedProject, OwnedVersion, User
 from app.db.project_repository import ProjectRepository, get_project_repository
-from app.db.user_repository import UserRepository, get_user_repository
 from app.db.version_repository import VersionRepository, get_version_repository
+from app.services.ownership_service import OwnershipService, get_ownership_service
+from app.services.users_service import UsersService, get_users_service
 
 log = structlog.get_logger()
 
 
 class ProjectService:
-    def __init__(self, projects: ProjectRepository, versions: VersionRepository, users: UserRepository):
+    def __init__(
+        self, projects: ProjectRepository, versions: VersionRepository, users: UsersService, ownership: OwnershipService
+    ):
         self.projects = projects
         self.versions = versions
         self.users = users
+        self.ownership = ownership
 
     async def get_projects(self, user_id: str) -> list[schemas.Project]:
         return await self.projects.get_projects(user_id)
@@ -34,7 +37,7 @@ class ProjectService:
     async def get_current_project(self, user: User, version_id: str | None) -> schemas.CurrentProject:
         """The project and version that a tab says it is working on. A version the user may not use is not an error: the
         answer has no project, and the Vue app starts from the Projects page."""
-        owned = await find_owned_version(version_id, user, self.versions) if version_id else None
+        owned = await self.ownership.find_owned_version(version_id, user) if version_id else None
         if owned is None:
             return schemas.CurrentProject(project=None, version=None)
         version = await self._version(owned)
@@ -109,9 +112,7 @@ class ProjectService:
         projects."""
         log.info("Copying project to the support user", project=project_id)
         support_user_id = await self._user_id(support_email)
-        project = await find_owned_project(project_id, user, self.projects)
-        if project is None:
-            raise ProjectDoesNotExistError
+        project = await self.ownership.owned_project(project_id, user)
         await self._clone(user.id, project, [support_user_id])
 
     async def _user_id(self, email: str) -> str:
@@ -142,6 +143,7 @@ class ProjectService:
 def get_project_service(
     projects: Annotated[ProjectRepository, Depends(get_project_repository)],
     versions: Annotated[VersionRepository, Depends(get_version_repository)],
-    users: Annotated[UserRepository, Depends(get_user_repository)],
+    users: Annotated[UsersService, Depends(get_users_service)],
+    ownership: Annotated[OwnershipService, Depends(get_ownership_service)],
 ) -> ProjectService:
-    return ProjectService(projects, versions, users)
+    return ProjectService(projects, versions, users, ownership)

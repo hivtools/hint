@@ -35,7 +35,7 @@ from datetime import datetime, timedelta
 import structlog
 from pydantic import SecretStr
 
-from app.db.user_repository import GUEST_USER
+from app.core.ownership import GUEST_USER
 from app.db.web_session_repository import WebSessionRepository, WebSessionRow
 from app.utils.token_encryption import TokenEncryption
 
