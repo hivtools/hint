@@ -1,6 +1,6 @@
 """Translated messages, from the gettext catalogs in app/core/locale (en, fr, pt).
 
-The message ids are keys (the ones the Kotlin app uses), not English text, so there is an English catalog too. The
+The message ids are keys (the ones the Vue app knows), not English text, so there is an English catalog too. The
 catalogs are read from the .po files when first used, there is no compile step.
 
 To add or change a message, edit the .pot template and run

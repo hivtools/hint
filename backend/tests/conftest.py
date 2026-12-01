@@ -24,7 +24,7 @@ from tests.hintr import FakeHintr
 from tests.support import ADR_KEY, ADR_TOKEN, GITHUB_OTHER_TOKEN, GITHUB_TOKEN, OTHER_USER, TEAMS_FLOW_SIG, USER
 
 # Set this to run the tests on a real Postgres instead of in memory SQLite, for example
-# postgresql+asyncpg://hintuser:changeme@localhost:55432/hint. It has to be a database that the Kotlin migrations have
+# postgresql+asyncpg://hintuser:changeme@localhost:55432/hint. It has to be a database that the hint-db migrations have
 # been run on (the tests use its real schema, triggers and defaults), and it is emptied before every test.
 POSTGRES_URL = os.environ.get("HINT_TEST_DB_URL")
 USERS = (USER, OTHER_USER, "guest")

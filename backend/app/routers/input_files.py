@@ -1,5 +1,4 @@
 """Endpoints that upload, validate and remove the input files of a version, and `POST /session/files`.
-(Kotlin: BaselineController, DiseaseController and SessionController.)
 
 Each file type in `INPUT_FILE_TYPES` has the same three calls:
 - upload: saves the file and validates it.
@@ -11,8 +10,8 @@ the HTTP request into a call of it.
 
 These calls do not need a logged-in user. Guests upload files too.
 
-This module has no VMMC file, because nothing uses it now. The Kotlin app serves `/disease/vmmc` until the front end
-stops calling it. `POST /session/files` ignores a VMMC file in an old project.
+This module has no VMMC file, because nothing uses it now. `/disease/vmmc` is not an endpoint (a call to it
+is a 404). `POST /session/files` ignores a VMMC file in an old project.
 """
 
 from typing import Annotated

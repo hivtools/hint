@@ -50,7 +50,7 @@ class ProjectService:
         """A new project, with its first version."""
         project = await self.projects.save_new_project(owner, name, note=note, is_uploaded=is_uploaded)
         version = await self.versions.save_version(project)
-        # As in Kotlin, the project that is returned does not have the note
+        # The project that is returned does not have the note
         return schemas.Project(
             id=project.id, name=name, versions=[await self._version(version)], is_uploaded=is_uploaded
         )

@@ -1,5 +1,4 @@
-"""The project endpoints, through the whole app. These follow the scenarios in contract-tests/tests/test_projects.py
-(which record the behaviour of the Kotlin app)."""
+"""The project endpoints, through the whole app."""
 
 import re
 from datetime import datetime
@@ -20,7 +19,7 @@ async def test_create_project(api):
     body = r.json()
     assert (body["errors"], body["status"]) == ([], "success")
     project = body["data"]
-    # As in Kotlin: the response has no note, calls the flag `uploaded` and has null for it when it was not sent
+    # What the Vue app reads: the response has no note, calls the flag `uploaded` and has null for it when it was not sent
     assert project["name"] == "My project"
     assert project["note"] is None
     assert project["sharedBy"] == ""
@@ -152,7 +151,7 @@ async def test_rename_project(api):
 
 
 async def test_rename_project_without_a_note_clears_the_note(api):
-    # A quirk of the Kotlin app that is kept (contract test test_rename_without_note_clears_the_note)
+    # A known quirk, kept on purpose: a rename without a note clears the note
     project = await create_project(api, "old", "keep me?")
 
     await api.post(f"/project/{project['id']}/rename", json={"name": "renamed"})
@@ -321,7 +320,7 @@ async def test_clone_errors(api, other_api):
     ],
 )
 async def test_the_project_is_checked_before_the_body(api, other_api, path, body):
-    # Kotlin read the body first, so it answered with the error about the body (D14 in the porting checklist)
+    # Who owns the project is checked before the body, so the answer is about the project (D14 in the porting checklist)
     project = await create_project(api)
 
     r = await other_api.post(f"/project/{project['id']}/{path}", json=body)

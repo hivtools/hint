@@ -374,7 +374,7 @@ async def test_an_output_with_no_resource_id_is_a_new_resource(pusher, adr, hint
 
 @pytest.mark.parametrize("how", ["form", "query"])
 async def test_the_parameters_can_be_a_form_or_in_the_query(pusher, adr, how):
-    # The Vue app sends a form. The contract tests and other callers use the query.
+    # The Vue app sends a form. Other callers use the query.
     params = {**REQUIRED, "description": "d"}
 
     r = await pusher.post(

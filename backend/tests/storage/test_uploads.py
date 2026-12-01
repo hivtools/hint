@@ -15,7 +15,7 @@ from app.storage.uploads import UploadStorage, file_extension, md5_of_file
         ("survey.csv", "csv"),
         ("archive.tar.gz", "gz"),
         ("UPPER.CSV", "CSV"),
-        # A name with no dot is its own extension. Files must keep the names that the Kotlin app gave them.
+        # A name with no dot is its own extension. Files already on the share must keep their names.
         ("README", "README"),
         ("trailing.", ""),
         (".PJNZ", "PJNZ"),

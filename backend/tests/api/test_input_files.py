@@ -414,7 +414,7 @@ async def test_the_name_of_the_file_is_the_hash_and_the_text_after_the_last_dot_
 async def test_a_file_that_hintr_does_not_accept_is_still_the_version_s_file(
     on_a_version, hintr, engine, version_id, uploads_dir
 ):
-    """As in the Kotlin app. The Vue app removes the old file from the screen when the user uploads another file, even if
+    """The Vue app removes the old file from the screen when the user uploads another file, even if
     the upload fails. If the server kept the old file, the screen and the server would show different files."""
     await on_a_version.post("/baseline/pjnz", **upload_of(b"good", "good.PJNZ"))
     hintr.answer(400, json=HINTR_FAILURE)
@@ -529,7 +529,7 @@ async def test_without_a_shape_file_an_upload_is_refused_but_kept(
     assert r.status_code == 400
     assert r.json() == failure("You must upload a shape file before uploading survey or programme data.")
     assert hintr.calls == []
-    # As in the Kotlin app: the version keeps the file. The file is there when the user uploads the shape file.
+    # The version keeps the file. The file is there when the user uploads the shape file.
     assert (await version_files(engine, version_id))[file_type][0] == stored_as(file_type)
 
 
@@ -537,7 +537,7 @@ async def test_without_a_shape_file_an_upload_is_refused_but_kept(
 async def test_without_a_pjnz_file_an_upload_is_validated(
     on_a_version, hintr, engine, version_id, uploads_dir, file_type
 ):
-    """Kotlin refused it (`missingPjnzFile`) unless `strict=false`. The API needs only the shape file (D10)."""
+    """The old app refused it (`missingPjnzFile`) unless `strict=false`. The API needs only the shape file (D10)."""
     await add_files(engine, version_id, "shape")
     r = await on_a_version.post(URLS[file_type], **upload_for(file_type))
     assert r.status_code == 200
@@ -545,7 +545,7 @@ async def test_without_a_pjnz_file_an_upload_is_validated(
 
 
 async def test_the_strict_query_parameter_is_ignored(on_a_version, hintr, engine, version_id, uploads_dir):
-    """Kotlin read `strict`, and the Vue app always sent `true`. The API has no such parameter."""
+    """Older callers send `strict`. The API has no such parameter, and ignores it."""
     await add_files(engine, version_id, "shape")
     for strict in ("true", "false", "bogus"):
         r = await on_a_version.post("/disease/anc", **upload_of(filename="data.csv"), params={"strict": strict})
@@ -814,7 +814,7 @@ async def test_the_message_for_a_hash_that_was_never_uploaded_is_in_the_language
 
 
 async def test_any_file_that_has_been_uploaded_may_be_used_whoever_uploaded_it(on_a_version, engine, api):
-    """As in the Kotlin app, which does not record who uploaded each file (see QUIRKS.md). A user can load a project that
+    """Nobody records who uploaded each file. A user can load a project that
     was made from the output of the model of another user. This needs the same rule."""
     other = (await create_project(api))["versions"][0]["id"]
     await add_files(engine, other, "pjnz")

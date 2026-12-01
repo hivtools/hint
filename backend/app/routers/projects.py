@@ -1,4 +1,4 @@
-"""Projects and their versions (Kotlin: ProjectsController).
+"""Projects and their versions.
 
 All of these need a logged in user. An endpoint that names a project or version in its path takes it as `ProjectOfUser`
 or `VersionOfUser`, which check that it is the user's before the endpoint runs. The version a browser tab is working on
@@ -59,7 +59,7 @@ async def upload_state(version: VersionOfUser, request: Request, service: Servic
 async def promote_version(
     version: VersionOfUser, body: schemas.PromoteVersionRequest, user: LoggedInUser, service: Service
 ) -> SuccessResponse[schemas.Project]:
-    # Kotlin did not check the version, so a user could copy anyone's version (quirk 30 in contract-tests/QUIRKS.md, D15)
+    # The version is checked (VersionOfUser), so a user cannot copy anyone else's version (D15 in the porting checklist)
     return success(await service.promote_version(user.id, version, body.name, body.note))
 
 
@@ -84,8 +84,8 @@ async def load_version_details(version: VersionOfUser, service: Service) -> Succ
     return success(await service.get_version_details(version))
 
 
-# Only this URL, with the trailing slash, is the API. /projects without it is a page of the Vue app, which Kotlin
-# serves, so do not add a route for it here (and see the nginx config)
+# Only this URL, with the trailing slash, is the API. /projects without it is a page of the Vue app
+# (app/routers/front_end.py), so do not add a route for it here
 @router.get("/projects/")
 async def get_projects(user: LoggedInUser, service: Service) -> SuccessResponse[list[schemas.Project]]:
     return success(await service.get_projects(user.id))

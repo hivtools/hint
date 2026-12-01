@@ -82,7 +82,7 @@ async def test_a_logged_in_user_may_not_ask_for_a_guest_version(api: httpx2.Asyn
 
 
 async def test_every_guest_version_is_version_1(anonymous_client: httpx2.AsyncClient):
-    # A guest's versions are in no project, so none comes after another (as in Kotlin): two tabs, and another guest
+    # A guest's versions are in no project, so none comes after another: two tabs, and another guest
     first = (await anonymous_client.post("/guest/version")).json()["data"]
     second = (await anonymous_client.post("/guest/version")).json()["data"]
     async with make_client("guest") as other_guest:

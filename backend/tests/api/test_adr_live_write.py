@@ -79,7 +79,7 @@ async def live(
 
 async def test_a_release_with_a_name_that_is_used_replaces_the_old_release(live):
     dataset = os.environ["HINT_ADR_TEST_WRITE_DATASET"]
-    name = f"hint-py test {int(time.time())}"
+    name = f"hint test {int(time.time())}"
     path = f"/adr/datasets/{dataset}/releases"
 
     first = await live.post(path, data={"name": name})
@@ -100,8 +100,8 @@ async def test_an_output_is_a_new_resource_and_an_input_file_replaces_it_only_if
     (results_dir / "t1").mkdir()
     (results_dir / "t1" / "report.html").write_bytes(f"<html>a test report made at {time.time()}</html>".encode())
     hintr.answer(200, json=success({"path": "t1/report.html", "metadata": METADATA}))
-    name = f"hint-py test {int(time.time())}"
-    form = {"resourceFileName": "report.html", "resourceName": name, "description": "A test of hint-py"}
+    name = f"hint test {int(time.time())}"
+    form = {"resourceFileName": "report.html", "resourceName": name, "description": "A test of hint"}
 
     created = await live.post(f"/adr/datasets/{dataset}/resource/{summary}/t1", data=form)
     assert created.status_code == 200, created.text

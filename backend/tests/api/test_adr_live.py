@@ -3,9 +3,9 @@
 A fake ADR cannot show that the real ADR still answers in the way that the client expects. These tests show it.
 
 `make test` does not run them. Run them with `make test-adr`. They are skipped if ADR_TEST_KEY is not set. This is the
-API key of a test user on the dev ADR. The Kotlin ADR tests and the front end ADR tests use the same variable. The dev
+API key of a test user on the dev ADR. The front end ADR tests use the same variable. The dev
 ADR must also accept your IP address: its Front Door only accepts some addresses, because of bots. CI gets in with the
-secret in ADR_WAF_BYPASS_SECRET, which the app sends in the header `X-Naomi-CI` (as Kotlin does).
+secret in ADR_WAF_BYPASS_SECRET, which the app sends in the header `X-Naomi-CI`.
 
 The tests use the dataset `antarctica-country-estimates-2027` in the organisation `naomi-development-team`. It has a
 release called `Version 1.0`, an output zip, and a PJNZ, a shape and a population file. The user of the key can be in

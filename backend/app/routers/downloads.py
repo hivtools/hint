@@ -1,4 +1,4 @@
-"""Downloading the outputs of a model (Kotlin: DownloadController).
+"""Downloading the outputs of a model.
 
 The status of a download is in app/routers/hintr_forwards.py. None of these need a logged in user: guests download too.
 """

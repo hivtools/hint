@@ -14,8 +14,8 @@ ROWS = [
 
 
 def write_results_database(path: Path, rows=ROWS, number_type: str = "DOUBLE") -> Path:
-    """A results database like the one of a calibration. hintr stores the numbers as DOUBLE, and an older fixture of
-    the Kotlin tests has FLOAT (32 bit, so a whole number over 16777216 is exact only if it is even).
+    """A results database like the one of a calibration. hintr stores the numbers as DOUBLE, and an older test fixture
+    has FLOAT (32 bit, so a whole number over 16777216 is exact only if it is even).
 
     It has the columns hintr writes, in its order, which are more than are sent, so that a test fails if a column is
     taken by its position or one that should not be sent is.

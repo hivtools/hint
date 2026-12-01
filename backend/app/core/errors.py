@@ -430,8 +430,8 @@ def register_error_handlers(app: FastAPI) -> None:
     async def invalid_request(request: Request, exc: RequestValidationError) -> Response:
         # Only where and why, not the values, which could be anything the user typed
         reason = "; ".join(f"{'.'.join(str(part) for part in e['loc'])}: {e['msg']}" for e in exc.errors())
-        # A body that is not JSON (a form, for example) is "unsupported media type", as in Kotlin. A file upload is the
-        # exception: it is multipart form data. An upload with no file in it is a bad request, as in Kotlin.
+        # A body that is not JSON (a form, for example) is "unsupported media type". A file upload is the
+        # exception: it is multipart form data. An upload with no file in it is a bad request.
         content_type = request.headers.get("content-type", "")
         unsupported = content_type and "json" not in content_type and "multipart/form-data" not in content_type
         return unexpected_error(request, 415 if unsupported else 400, reason)

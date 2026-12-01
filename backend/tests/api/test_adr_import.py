@@ -269,7 +269,7 @@ async def test_a_link_that_is_not_an_http_address_is_refused_and_nothing_changes
 async def test_a_link_whose_path_is_not_under_the_path_of_adr_is_refused_and_nothing_changes(
     importer, adr, engine, version_id, monkeypatch, link
 ):
-    """The address of ADR can have a path, as the ADR stub of the dev stack has."""
+    """The address of ADR can have a path, for example `https://adr.example/adr/`."""
     monkeypatch.setattr(app.state, "adr_http", adr.http_at("https://adr.example/adr/"))
     await add_files(engine, version_id, "pjnz")
 
