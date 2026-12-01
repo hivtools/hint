@@ -1,4 +1,5 @@
 import pytest
+from cryptography.fernet import Fernet
 from pydantic import ValidationError
 
 from app.core.config import Settings
@@ -82,3 +83,47 @@ def test_no_github_team_is_set_by_default_so_nobody_gets_in(monkeypatch):
     monkeypatch.setenv("HINT_GITHUB_API_URL", "https://github.example")
     assert (Settings().github_auth_org, Settings().github_auth_team_slug) == ("hivtools", "naomi-debug")
     assert Settings().github_api_url == "https://github.example"
+
+
+def test_a_production_api_does_not_start_with_dev_users():
+    """A dev user logs in with no password, so a real deployment must refuse to start with one."""
+    with pytest.raises(ValidationError, match="HINT_DEV_USERS is only for development"):
+        Settings(dev_users="test.user@example.com")
+    with pytest.raises(ValidationError, match="HINT_DEV_USERS is only for development"):
+        Settings(environment="production", dev_users="test.user@example.com")
+
+
+@pytest.mark.parametrize(
+    "setting",
+    [{"auth0_domain": "naomi.eu.auth0.com"}, {"application_url": "https://naomi.example"}],
+    ids=["auth0", "https"],
+)
+def test_dev_users_are_refused_even_in_development_with_auth0_or_an_https_address(setting):
+    """Either one means the API is reachable by real users, so a login with no password must not be there too."""
+    with pytest.raises(ValidationError, match="HINT_DEV_USERS cannot be used with Auth0"):
+        Settings(environment="development", dev_users="test.user@example.com", **setting)
+
+
+def test_a_development_api_on_http_can_have_dev_users():
+    settings = Settings(environment="development", dev_users="a@example.com, b@example.com")
+    assert settings.dev_users == ["a@example.com", "b@example.com"]
+
+
+def test_an_api_with_auth0_does_not_start_without_a_key_to_encrypt_the_tokens(monkeypatch):
+    # tests/conftest.py sets a key for every test
+    monkeypatch.delenv("HINT_SESSION_ENCRYPTION_KEYS")
+    with pytest.raises(ValidationError, match="HINT_SESSION_ENCRYPTION_KEYS must be set with Auth0"):
+        Settings(auth0_domain="naomi.eu.auth0.com", auth0_client_id="a-client")
+    key = Fernet.generate_key().decode()
+    assert Settings(auth0_domain="naomi.eu.auth0.com", auth0_client_id="a-client", session_encryption_keys=key)
+
+
+def test_an_api_without_auth0_starts_without_a_key_to_encrypt_the_tokens(monkeypatch):
+    monkeypatch.delenv("HINT_SESSION_ENCRYPTION_KEYS")
+    assert Settings().session_encryption_keys == []
+
+
+def test_an_api_does_not_start_with_a_key_that_is_not_a_fernet_key():
+    """It fails at the start, not at the first login."""
+    with pytest.raises(ValidationError, match="Fernet key"):
+        Settings(session_encryption_keys=f"{Fernet.generate_key().decode()},not-a-key")
