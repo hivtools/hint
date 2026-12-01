@@ -28,7 +28,7 @@ def storage(tmp_path) -> UploadStorage:
 
 async def test_a_stored_file_is_recorded_and_hintr_is_told_where_it_is(session, version_id, storage, tmp_path):
     name = await storage.save(io.BytesIO(b"abc"), "a.PJNZ")
-    files = VersionFiles(version_id, VersionRepository(session), storage)
+    files = VersionFiles(version_id, session, storage)
 
     hintr_file = await files.record(FileType.PJNZ, VersionFile(hash=name, filename="a.PJNZ", from_adr=False))
 
@@ -37,7 +37,7 @@ async def test_a_stored_file_is_recorded_and_hintr_is_told_where_it_is(session, 
 
 
 async def test_a_file_that_is_not_stored_is_not_recorded(session, version_id, storage):
-    files = VersionFiles(version_id, VersionRepository(session), storage)
+    files = VersionFiles(version_id, session, storage)
 
     with pytest.raises(MissingUploadFileError):
         await files.record(FileType.PJNZ, VersionFile(hash="ABC.PJNZ", filename="a.PJNZ", from_adr=False))
