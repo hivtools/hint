@@ -222,12 +222,15 @@ async def test_the_code_is_swapped_for_a_token_with_the_client_secret_and_the_co
     assert userinfo_call.headers["Authorization"] == f"Bearer {TOKEN}"
 
 
-async def test_the_access_token_is_kept_to_call_adr_but_never_sent_to_the_browser(browser, auth0):
+async def test_the_access_token_is_kept_to_call_adr_but_never_sent_to_the_browser(browser, auth0, adr):
     r = await browser.get("/callback/oauth2Client", params={"state": await start_login(browser), "code": CODE})
 
     assert TOKEN not in r.text
     assert TOKEN not in str(r.headers)
-    assert (await browser.get("/items/whoami")).json()["has_access_token"] is True
+    assert TOKEN not in (await browser.get("/me")).text
+    assert (await browser.get("/adr/orgs?permission=read")).status_code == 200
+    [call] = adr.calls
+    assert call.headers["Authorization"] == f"Bearer {TOKEN}"
 
 
 async def test_the_access_token_is_encrypted_in_the_database(browser, auth0, engine):
