@@ -27,14 +27,12 @@ async def submit_download(
     body: Annotated[dict[str, Any] | None, Body()] = None,
 ) -> Response:
     """Queues a download of the outputs of a calibration. The body is what the browser sends (the state, notes and
-    iso3), and it goes to hintr as it is, less any `vmmc`. The download is made from the calibration that hintr has, so it
+    iso3), and it goes to hintr as it is. The download is made from the calibration that hintr has, so it
     does not use the version: no X-Version-Id header is needed."""
     # Only the types that the Vue app makes, so hintr is not asked for one that nothing uses
     if download_type not in DOWNLOAD_TYPES:
         raise UnknownDownloadTypeError()
-    # VMMC files are not used any more, and hintr would read the file at the path in it: the browser must not choose that
-    payload = {key: value for key, value in (body or {}).items() if key != "vmmc"}
-    return (await hintr.submit_download(download_type, task_id, payload)).response()
+    return (await hintr.submit_download(download_type, task_id, body or {})).response()
 
 
 @router.get("/download/result/{task_id}")
