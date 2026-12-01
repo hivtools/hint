@@ -1,5 +1,5 @@
-"""The endpoints that add the files of the version to a call to hintr: the review inputs charts, the model options, the
-fit and the downloads (app/routers/review_inputs.py, model.py and downloads.py).
+"""The endpoints that add the files of the version to a call to hintr: the review inputs charts, the model options and
+the fit (app/routers/review_inputs.py and model.py, through app/services/version_hintr_service.py).
 
 What the client does with hintr's answer is tested in tests/clients/test_hintr_client.py.
 """
@@ -38,7 +38,6 @@ ENDPOINTS = {
     "model options": ("GET", "/model/options", None),
     "validate options": ("POST", "/model/validate/options", OPTIONS),
     "run": ("POST", "/model/run", OPTIONS),
-    "download with the vmmc file": ("POST", "/download/submit/spectrum/t1", {"iso3": "MWI"}),
 }
 
 
@@ -400,92 +399,3 @@ async def test_a_calibration_needs_no_version(anonymous_client, hintr):
 async def test_the_id_of_the_fit_cannot_change_the_path_of_the_call(anonymous_client, hintr):
     await anonymous_client.post("/calibrate/submit/a%3Fb%23c%20d", json=OPTIONS)
     assert hintr.calls[0].url.raw_path == b"/calibrate/submit/a%3Fb%23c%20d"
-
-
-# ---- Downloads
-
-PAYLOAD = {"iso3": "MWI", "state": {"step": 3}, "notes": {"project_notes": {"note": "x"}}}
-
-
-async def test_a_download_of_a_type_with_no_extra_file_is_sent_as_it_is(on_a_version, hintr, engine, version_id):
-    await add_files(engine, version_id, "pjnz", "vmmc")
-    for download_type in ("summary", "comparison", "coarse-output", "coarse_output", "agyw", "bogus"):
-        await on_a_version.post(f"/download/submit/{download_type}/c1", json=PAYLOAD)
-    assert sent_to_hintr(hintr) == [
-        ("POST", f"/download/submit/{t}/c1", PAYLOAD)
-        for t in ("summary", "comparison", "coarse-output", "coarse_output", "agyw", "bogus")
-    ]
-
-
-@pytest.mark.parametrize("download_type", ["spectrum", "datapack"])
-async def test_a_spectrum_or_datapack_download_has_the_vmmc_file_when_there_is_one(
-    on_a_version, hintr, engine, version_id, download_type
-):
-    await add_files(engine, version_id, "pjnz", "vmmc")
-    await on_a_version.post(f"/download/submit/{download_type}/c1", json=PAYLOAD)
-    assert sent_to_hintr(hintr) == [
-        ("POST", f"/download/submit/{download_type}/c1", {**PAYLOAD, "vmmc": hintr_file("vmmc")})
-    ]
-
-
-@pytest.mark.parametrize("download_type", ["spectrum", "datapack"])
-async def test_a_spectrum_or_datapack_download_has_no_vmmc_when_there_is_none(
-    on_a_version, hintr, engine, version_id, download_type
-):
-    await add_files(engine, version_id, "pjnz")
-    await on_a_version.post(f"/download/submit/{download_type}/c1", json=PAYLOAD)
-    assert sent_to_hintr(hintr) == [("POST", f"/download/submit/{download_type}/c1", PAYLOAD)]
-
-
-async def test_the_vmmc_file_in_the_body_is_replaced_by_the_one_of_the_version(on_a_version, hintr, engine, version_id):
-    # The browser cannot choose which file hintr reads
-    await add_files(engine, version_id, "vmmc")
-    await on_a_version.post("/download/submit/spectrum/c1", json={**PAYLOAD, "vmmc": {"path": "/etc/passwd"}})
-    assert sent_to_hintr(hintr)[0][2]["vmmc"] == hintr_file("vmmc")
-
-
-async def test_the_vmmc_file_in_the_body_is_dropped_if_the_version_has_none(on_a_version, hintr):
-    await on_a_version.post("/download/submit/spectrum/c1", json={**PAYLOAD, "vmmc": {"path": "/etc/passwd"}})
-    assert sent_to_hintr(hintr) == [("POST", "/download/submit/spectrum/c1", PAYLOAD)]
-
-
-@pytest.mark.parametrize("body", [None, {}])
-async def test_a_download_with_no_payload_is_sent_with_no_body(on_a_version, hintr, body):
-    await on_a_version.post("/download/submit/summary/c1", json=body)
-    assert sent_to_hintr(hintr) == [("POST", "/download/submit/summary/c1", None)]
-
-
-@pytest.mark.parametrize("download_type", ["spectrum", "datapack"])
-async def test_a_download_that_adds_the_vmmc_file_needs_a_version(api, hintr, download_type):
-    r = await api.post(f"/download/submit/{download_type}/c1", json=PAYLOAD)
-    assert r.status_code == 403
-    assert r.json()["errors"][0]["error"] == "INVALID_VERSION"
-    assert hintr.calls == []
-
-
-@pytest.mark.parametrize("download_type", ["summary", "comparison", "coarse-output"])
-async def test_a_download_that_adds_no_file_needs_no_version(api, hintr, download_type):
-    # It is made from the calibration alone and does not read the version, so there is nothing to check
-    r = await api.post(f"/download/submit/{download_type}/c1", json=PAYLOAD)
-    assert r.status_code == 200
-    assert sent_to_hintr(hintr) == [("POST", f"/download/submit/{download_type}/c1", PAYLOAD)]
-
-
-async def test_a_download_with_a_payload_that_is_not_an_object_is_an_unexpected_error(on_a_version, hintr):
-    r = await on_a_version.post("/download/submit/summary/c1", json=[1, 2])
-    assert r.status_code == 400
-    assert hintr.calls == []
-
-
-async def test_the_ids_of_a_download_cannot_change_the_path_of_the_call(on_a_version, hintr):
-    await on_a_version.post("/download/submit/a%3Fb/c%23d", json=PAYLOAD)
-    assert hintr.calls[0].url.raw_path == b"/download/submit/a%3Fb/c%23d"
-
-
-async def test_the_api_docs_show_the_path_parameters(anonymous_client):
-    docs = (await anonymous_client.get("/openapi.json")).json()["paths"]
-    parameters = docs["/download/submit/{download_type}/{task_id}"]["post"]["parameters"]
-    assert [(p["name"], p["in"]) for p in parameters if p["in"] == "path"] == [
-        ("download_type", "path"),
-        ("task_id", "path"),
-    ]

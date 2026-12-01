@@ -343,6 +343,13 @@ class UnknownReviewInputFileTypeError(HintError):
         super().__init__("unknownReviewInputFileType", 400)
 
 
+class UnknownDownloadTypeError(HintError):
+    """A download of a type that the Vue app does not make."""
+
+    def __init__(self):
+        super().__init__("unknownDownloadType", 400)
+
+
 def hint_error_response(exc: HintError, accept_language: str | None) -> Response:
     """Returns the response for an error. Use it when an endpoint must answer with the error and not raise it.
 

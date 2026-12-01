@@ -8,8 +8,8 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Body
 from fastapi.responses import FileResponse, Response
 
+from app.services.download_service import Downloads
 from app.services.task_results import Results
-from app.services.version_hintr_service import VersionHintr
 
 router = APIRouter(tags=["hintr"])
 
@@ -18,13 +18,13 @@ router = APIRouter(tags=["hintr"])
 async def submit_download(
     download_type: str,
     task_id: str,
-    hintr: VersionHintr,
+    downloads: Downloads,
     body: Annotated[dict[str, Any] | None, Body()] = None,
 ) -> Response:
-    """The body is what the browser sends (the state, notes and iso3), to which hint adds the VMMC file for some types.
-
-    Only those types look at the version, so only they need the X-Version-Id header."""
-    return (await hintr.submit_download(download_type, task_id, body)).response()
+    """Queues a download of the outputs of a calibration. The body is what the browser sends (the state, notes and
+    iso3). Only the types that the Vue app makes are accepted (see `app/services/download_service.py`). It does not use
+    the version, so it needs no X-Version-Id header."""
+    return (await downloads.submit(download_type, task_id, body)).response()
 
 
 @router.get("/download/result/{task_id}")

@@ -25,7 +25,8 @@ app/pages/           the login page and the 404 page (static files; the app's ow
 app/clients/         the HTTP services this API calls: hintr, ADR, GitHub and Auth0
 app/storage/         the files on the share: the uploads this API writes, and the results hintr writes
 app/services/        the rules that combine repositories, storage and clients (e.g. taking in an input file, or which
-                     files of the version each call to hintr needs, in version_hintr_service.py)
+                     files of the version each call to hintr needs, in version_hintr_service.py, or which types of
+                     download hintr is asked for, in download_service.py)
 app/routers/         one module per group of endpoints
 tests/api/           endpoint tests, through the whole app on an in memory test database
 tests/db/            repository and session tests

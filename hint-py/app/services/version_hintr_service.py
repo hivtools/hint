@@ -4,16 +4,15 @@ hintr reads the input files from the uploads share, so each of these calls tells
 use. This module is the one place that says which files each call needs, so a caller asks for the call and does not
 know about file types. How each body is written is in `app/clients/hintr_client.py`.
 
-The version is checked only when its files are first looked up (see `FilesWhenRead`). So a request that turns out not
-to need them, such as a download that adds no file, needs no version. A request that does read them is refused, as
+The version is checked only when its files are first looked up (see `FilesWhenRead`). So a request that is refused
+for another reason first, such as an unknown type of chart, needs no version. A request that does read them is refused, as
 before, if the user may not use the version, and then hintr is not called.
 
 The calls to hintr that need no files of the version (the status of a task, a calibration of a fit that hintr has
-already) use `HintrClient` directly.
+already, a download of its outputs) are elsewhere.
 """
 
-from collections.abc import Mapping
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import Depends, Header
 
@@ -49,9 +48,6 @@ INPUT_COMPARISON_FILES = (FileType.SHAPE, FileType.PJNZ, FileType.ANC, FileType.
 
 # The types that the metadata of the review inputs can be asked for
 REVIEW_TYPES = frozenset({FileType.ANC, FileType.PROGRAMME, FileType.SURVEY, FileType.SHAPE})
-
-# The downloads that hint adds the version's VMMC file to. The others are made from the calibration alone.
-DOWNLOADS_WITH_VMMC = frozenset({"spectrum", "datapack"})
 
 
 class VersionHintrService:
@@ -127,21 +123,6 @@ class VersionHintrService:
     async def validate_baseline(self) -> HintResponse:
         """Validates the baseline files against each other."""
         return await self._hintr.validate_baseline_combined(await self._files.get_files(*BASELINE_TYPES))
-
-    # ---- Downloads
-
-    async def submit_download(self, download_type: str, task_id: str, body: Mapping[str, Any] | None) -> HintResponse:
-        """Queues a download of the outputs of a calibration. The body is what the browser sends (the state, notes and
-        iso3). For some types hint adds the version's VMMC file. Only these types look at the version."""
-        payload = dict(body or {})
-        if download_type in DOWNLOADS_WITH_VMMC:
-            # Only ever the version's own file: one in the browser's body is dropped if the version has none
-            vmmc = await self._files.get_file(FileType.VMMC)
-            if vmmc is None:
-                payload.pop("vmmc", None)
-            else:
-                payload["vmmc"] = vmmc
-        return await self._hintr.submit_download(download_type, task_id, payload)
 
 
 def get_version_hintr_service(
