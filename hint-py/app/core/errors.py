@@ -8,13 +8,11 @@ return a failure. The handlers at the end of this module turn the error into the
 The one thing that is returned whether it is a success or a failure is an answer of hintr or ADR that goes to the
 browser as it is (a pass-through, see app/clients/responses.py).
 
-A raised error rolls back the database changes of the request (see `get_db_session` in app/db/database.py). An error
-that the user must see while the changes are kept says so with `keeping_changes()`. A refused input file is one: the
-version's old file of that type is taken off all the same (see app/services/input_file_service.py).
+A raised error rolls back the database changes of the request that are not saved yet (see `get_db_session` in
+app/db/database.py). A change to a version's files is saved at once, so it stays (see app/services/version_files.py).
 """
 
 import secrets
-from typing import Self
 
 import structlog
 from fastapi import FastAPI, Request
@@ -50,15 +48,6 @@ class HintError(Exception):
         self.arguments = arguments or {}
         # Headers to add to the response, such as WWW-Authenticate for a 401
         self.headers = headers or {}
-        # Whether the database changes of the request are kept (committed) when this error is the answer. Most errors
-        # roll them back.
-        self.keeps_changes = False
-
-    def keeping_changes(self) -> Self:
-        """This error, marked to keep the database changes that the request made before it. Use it where the changes
-        are wanted even though the user sees an error. Without it, they are rolled back."""
-        self.keeps_changes = True
-        return self
 
     def response(self, accept_language: str | None) -> Response:
         """The failure that the user sees, in the language of the request. The error handler sends it. Code that must
