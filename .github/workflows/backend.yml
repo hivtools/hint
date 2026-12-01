@@ -1,24 +1,24 @@
-name: hint-py
+name: backend
 
 on:
   push:
     branches: [main]
     paths:
-      - "hint-py/**"
+      - "backend/**"
       - ".pre-commit-config.yaml"
-      - ".github/workflows/hint-py.yml"
+      - ".github/workflows/backend.yml"
       - ".github/actions/setup-python-env/**"
   pull_request:
     paths:
-      - "hint-py/**"
+      - "backend/**"
       - ".pre-commit-config.yaml"
-      - ".github/workflows/hint-py.yml"
+      - ".github/workflows/backend.yml"
       - ".github/actions/setup-python-env/**"
 
 defaults:
   run:
     shell: bash
-    working-directory: hint-py
+    working-directory: backend
 
 jobs:
   # Lint, format and type check. None of this depends on the OS, so it only runs once.
@@ -55,8 +55,8 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         uses: codecov/codecov-action@v5
         with:
-          files: hint-py/coverage.xml
-          flags: hint-py
+          files: backend/coverage.xml
+          flags: backend
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 

@@ -1,7 +1,7 @@
 # HINT front end
 
 A Vue 3 app with Vuex, built with [Vite](https://vite.dev). The source and the tests are in `./src`.
-The build writes to `./public`. The Python API (`hint-py`) sends `./public/index.html` for the pages of the app, and
+The build writes to `./public`. The Python API (`backend/`) sends `./public/index.html` for the pages of the app, and
 serves the folder at `/public/`.
 
 ## Editor
@@ -21,7 +21,7 @@ npm install
 
 ## Dev server with hot reload
 
-Start the dev stack (`./scripts/dev.sh up` from the root, see the [main README](../../../README.md)), then start the
+Start the dev stack (`./scripts/dev.sh up` from the root, see the [main README](../README.md)), then start the
 Vite dev server:
 
 ```sh

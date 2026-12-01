@@ -1,6 +1,6 @@
-# Only covers hint-py/. The rest of the repo (Kotlin, frontend) is not checked by these hooks.
-# Install with `make install` from hint-py/.
-files: ^hint-py/
+# Only covers backend/. The front end has its own lint (npm run lint:check in frontend/).
+# Install with `make install` from backend/.
+files: ^backend/
 default_install_hook_types: [pre-commit, pre-push]
 
 repos:
@@ -23,13 +23,13 @@ repos:
     hooks:
       - id: ty
         name: ty
-        entry: uv run --directory hint-py ty check
+        entry: uv run --directory backend ty check
         language: system
         types: [python]
         pass_filenames: false
       - id: pytest
         name: pytest
-        entry: uv run --directory hint-py pytest
+        entry: uv run --directory backend pytest
         language: system
         types: [python]
         pass_filenames: false

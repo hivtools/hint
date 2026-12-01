@@ -42,7 +42,7 @@ jobs:
 
             # As the e2e tests run them (npm run test:e2e), with the list reporter to see each test
             - name: Update snapshots
-              run: npm run test:e2e --prefix=src/app/static -- --update-snapshots --reporter=list
+              run: npm run test:e2e --prefix=frontend -- --update-snapshots --reporter=list
 
             - uses: stefanzweifel/git-auto-commit-action@v4
               with:
