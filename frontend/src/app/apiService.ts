@@ -41,11 +41,16 @@ export class APIService<S extends string, E extends string> implements API<S, E>
         }
     }
 
-    // appUrl will be set as a jest global during testing
+    // appUrl is set as a global in the integration tests, which call the app at its full address
     private readonly _baseUrl = typeof appUrl !== "undefined" ? appUrl : "";
 
+    // The paths of the actions are relative ("project/...") or absolute ("/project/..."). With a base address, there is
+    // exactly one "/" between it and the path: the API does not take "//project" as "/project".
     private _buildFullUrl = (url: string) => {
-        return this._baseUrl + url
+        if (!this._baseUrl) {
+            return url;
+        }
+        return this._baseUrl.replace(/\/+$/, "") + "/" + url.replace(/^\/+/, "");
     };
 
     private _ignoreErrors = false;

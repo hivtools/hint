@@ -1,9 +1,16 @@
 import {actions, getCalibrateStatus} from "../../app/store/modelCalibrate/actions";
-import {rootState} from "./integrationTest";
+import {closeVersion, login, openVersion, rootState} from "./integrationTest";
 import {Language} from "../../app/store/translations/locales";
 import {isDynamicFormMeta} from "@reside-ic/vue-next-dynamic-form";
 
 describe("model calibrate actions integration", () => {
+    // These need a login, and work on the version that the tab sends
+    beforeAll(async () => {
+        await login();
+        await openVersion();
+    });
+
+    afterAll(() => closeVersion());
 
     it("can get model calibrate options", async () => {
         const commit = vi.fn();

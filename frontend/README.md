@@ -83,8 +83,12 @@ packages (`skipLibCheck`).
 - `npm run test:unit` watches the files and runs the tests again when you change a file. To run the tests one time,
   use `npm run test:unit -- --run`. Add `--coverage` to get the coverage (CI does this).
 
-- The integration tests need the dev stack at http://localhost:8080 (`./scripts/dev.sh up` from the root). They were
-  written against the old back end and some of them fail against the Python API, so CI does not run them for now.
+- The integration tests need the dev stack at http://localhost:8080 (set `HINT_APP_URL` to use another address).
+  CI starts it with stand-ins for ADR and the error-report flow (`STUBS=1 ./scripts/dev.sh up` from the root), and the
+  error-report test needs them. They log in with the dev login.
+- The ADR integration tests call the real dev ADR through the dev stack, so start it with `ADR_TEST_KEY` set (and
+  `ADR_WAF_BYPASS_SECRET` on a machine whose IP address the dev ADR does not accept), without `STUBS=1`. Some of them
+  need a key with rights in the `naomi-development-team` organisation.
 - The browser tests need the dev stack at http://localhost:8080 (set `baseURL` to use another address). The first time,
   install the browsers with `npx playwright install`.
 - Some useful Playwright options: `npm run test:e2e -- smoke.spec.ts` runs one file, and `-- --debug` opens the
