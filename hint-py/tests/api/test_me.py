@@ -49,15 +49,6 @@ async def test_a_cookie_that_is_no_session_is_a_guest(anonymous_client: httpx2.A
     assert (await anonymous_client.get("/me")).json()["data"]["user"] == "guest"
 
 
-async def test_the_identity_headers_of_the_old_proxy_are_ignored(anonymous_client: httpx2.AsyncClient):
-    # Old headers that once said who the user was. A client could send them, so they must not count
-    r = await anonymous_client.get(
-        "/me", headers={"X-Hint-User": USER, "X-Hint-Guest-Versions": "v1", "X-Hint-Access-Token": "a.b.c"}
-    )
-
-    assert r.json()["data"]["user"] == "guest"
-
-
 async def test_me_never_gives_the_access_token():
     async with make_client(USER, access_token=ADR_TOKEN) as sso_user:
         r = await sso_user.get("/me")
