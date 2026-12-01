@@ -61,7 +61,7 @@ jobs:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   # The ADR endpoints against the real dev ADR (tests/api/test_adr_live.py). These do not write to ADR. The dev ADR only
-  # accepts some IP addresses, so the app sends ADR_WAF_BYPASS_SECRET in a header to get the runner in, as Kotlin does.
+  # accepts some IP addresses, so the app sends ADR_WAF_BYPASS_SECRET in a header to get the runner in.
   test-adr:
     runs-on: ubuntu-latest
     steps:

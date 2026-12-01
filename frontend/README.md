@@ -53,12 +53,10 @@ The build writes:
   old file after a deploy. The `.map` files are the source maps.
 - `./public/index.html`: the page of the app, with the `<script>` and `<link>` tags for the current build. It has
   nothing in it for one user: the app asks `GET /me` who the user is before it starts (`src/app/me.ts`).
-- `./public/vite-assets.ftl`: the same tags, for the old Kotlin app's `index.ftl`, which nothing routes to any more. It
-  goes when the Kotlin app goes.
 - `./public/css/app.css`: a copy of the CSS with a fixed name, for the login and 404 pages of the Python API.
 
-`npm run copy` copies the images (and the old Kotlin templates) to `./public`. Gradle and `scripts/dev.sh` run
-it after the build.
+`npm run copy` copies the images and the favicon to `./public`. `scripts/dev.sh` and `docker/Dockerfile` run it after
+the build.
 
 The type check is `vue-tsc --build`. It checks the projects in `tsconfig.json`, as in a new
 [create-vue](https://github.com/vuejs/create-vue) app:
@@ -86,7 +84,7 @@ packages (`skipLibCheck`).
   use `npm run test:unit -- --run`. Add `--coverage` to get the coverage (CI does this).
 
 - The integration tests need the dev stack at http://localhost:8080 (`./scripts/dev.sh up` from the root). They were
-  written against the old Kotlin app and some of them fail against the Python API, so CI does not run them for now.
+  written against the old back end and some of them fail against the Python API, so CI does not run them for now.
 - The browser tests need the dev stack at http://localhost:8080 (set `baseURL` to use another address). The first time,
   install the browsers with `npx playwright install`.
 - Some useful Playwright options: `npm run test:e2e -- smoke.spec.ts` runs one file, and `-- --debug` opens the

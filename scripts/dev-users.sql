@@ -1,15 +1,14 @@
 -- The users of the development stack (the `db-users` service in docker-compose.yml). A user that exists already is
 -- left as it is, so this can run on every `up`.
 --
--- The rows are what the Kotlin user CLI (`userCLI add-user`) wrote, so Kotlin's password login still works with them:
--- the password of test.user@example.com and naomi-support@imperial.ac.uk is "password" (bcrypt). The guest user's
--- password is a random one, as the CLI makes for a user with no password: nobody logs in as the guest.
+-- The password and serializedprofile columns are from the old password login, which is gone, and are not used. They
+-- are filled in as the old login filled them in, so that the rows look like the users of a real database.
 --
 -- The Python API needs only `id` and `username`. It adds any other user on their first login.
 --
 -- - test.user@example.com: the user to log in as
 -- - naomi-support@imperial.ac.uk: an error report copies the project to this user, who must exist
--- - guest: Kotlin's user for anyone who has not logged in
+-- - guest: the user for anyone who has not logged in
 
 INSERT INTO users (id, username, password, serializedprofile)
 VALUES
