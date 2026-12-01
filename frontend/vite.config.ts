@@ -13,8 +13,7 @@ import https from "node:https";
 // The Python API sends ./public/index.html for the pages of the app (/, /projects, /accessibility, /privacy), and
 // serves ./public at /public/. The page has nothing in it for one user: the app asks GET /me.
 // The Python API makes the login and 404 pages (backend/app/pages). They use ./public/css/app.css, which the build
-// writes with a fixed name. The build also still writes ./public/vite-assets.ftl, for the old Kotlin app's index.ftl
-// (`npm run copy` copies its templates to ./public), until the Kotlin app is deleted.
+// writes with a fixed name. `npm run copy` copies the images and the favicon to ./public.
 
 // The browsers that we support. Vue CLI used this list by default, so it is the same as before.
 // Vite does not read browserslist. browserslist-to-esbuild changes the list to targets such as "chrome151",
@@ -45,28 +44,21 @@ const packages = (...names: string[]) => {
 const sourceText = (source: string | Uint8Array) =>
     typeof source === "string" ? source : Buffer.from(source).toString("utf-8");
 
-// Build only. Writes public/vite-assets.ftl and public/css/app.css from the index.html that Vite makes.
-// Vite puts the tags for the entry script, the preloaded chunks and the CSS into index.html. index.html stays in the
-// build, for the Python API.
-const freemarkerAssets = (): Plugin => ({
-    name: "hint:freemarker-assets",
+// Build only. Writes public/css/app.css, for the login and 404 pages, from the CSS that index.html links to.
+// Vite puts the tags for the entry script, the preloaded chunks and the CSS into index.html.
+const loginPageCss = (): Plugin => ({
+    name: "hint:login-page-css",
     apply: "build",
     enforce: "post",
     generateBundle(_options, bundle) {
         const html = bundle["index.html"];
         if (!html || html.type !== "asset") {
-            this.error("The build did not make index.html, so it cannot write vite-assets.ftl");
+            this.error("The build did not make index.html, so it cannot write css/app.css");
         }
         const tags = sourceText(html.source).match(/<script\b[^>]*><\/script>|<link\b[^>]*>/g) || [];
         if (!tags.some(tag => tag.includes(`src="${base}assets/`))) {
             this.error("index.html has no script tag for the built entry");
         }
-        this.emitFile({
-            type: "asset",
-            fileName: "vite-assets.ftl",
-            source: ["<!-- Written by the Vite build (vite.config.ts). Do not edit. -->", ...tags].join("\n") + "\n"
-        });
-
         const cssFiles = tags
             .filter(tag => tag.includes('rel="stylesheet"'))
             .map(tag => /href="([^"]+)"/.exec(tag)![1].slice(base.length));
@@ -152,7 +144,7 @@ export default defineConfig(({command}) => ({
         vue(),
         // Adds the Vue DevTools to the dev server. It does nothing in the build.
         vueDevTools(),
-        freemarkerAssets(),
+        loginPageCss(),
         devPages()
     ],
     resolve: {
