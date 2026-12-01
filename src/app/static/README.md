@@ -85,8 +85,8 @@ packages (`skipLibCheck`).
 - `npm run test:unit` watches the files and runs the tests again when you change a file. To run the tests one time,
   use `npm run test:unit -- --run`. Add `--coverage` to get the coverage (CI does this).
 
-- The integration tests need the app and its dependencies. Start them with
-  `./scripts/run-dev-dependencies-for-integration-tests.sh` from this folder.
+- The integration tests need the dev stack at http://localhost:8080 (`./scripts/dev.sh up` from the root). They were
+  written against the old Kotlin app and some of them fail against the Python API, so CI does not run them for now.
 - The browser tests need the dev stack at http://localhost:8080 (set `baseURL` to use another address). The first time,
   install the browsers with `npx playwright install`.
 - Some useful Playwright options: `npm run test:e2e -- smoke.spec.ts` runs one file, and `-- --debug` opens the
