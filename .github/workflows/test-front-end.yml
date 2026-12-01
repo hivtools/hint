@@ -32,6 +32,5 @@ jobs:
             - name: CodeCov
               run: |
                 codecov -p . -f src/app/static/coverage/unit/*.json
-                codecov -p . -f src/app/static/coverage/integration/*.json
               env:
                 CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
