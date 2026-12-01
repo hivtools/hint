@@ -81,6 +81,14 @@ class InvalidVersionError(HintError):
         super().__init__("invalidVersion", 403, "INVALID_VERSION")
 
 
+class LoginRequiredError(HintError):
+    """The request needs a login: from a guest, or from a user whose login has ended. The Vue app sends the user to the
+    login page on a 401."""
+
+    def __init__(self):
+        super().__init__("loginRequired", 401)
+
+
 class LoadFailedError(HintError):
     """One of the files to set for the version was never uploaded."""
 

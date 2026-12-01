@@ -12,11 +12,12 @@ from fastapi import APIRouter, Depends, Response
 
 from app.core import schemas
 from app.core.config import SettingsDep
-from app.core.dependencies import LoggedInUser, Users
+from app.core.dependencies import LoggedInUser
 from app.core.errors import GuestsOnlyError
+from app.core.ownership import GUEST_USER
 from app.core.session_cookie import CurrentWebSession, Sessions, set_session_cookie
-from app.db.user_repository import GUEST_USER
 from app.services.project_service import ProjectService, get_project_service
+from app.services.users_service import Users
 from app.utils import clock
 
 router = APIRouter(tags=["users"])
