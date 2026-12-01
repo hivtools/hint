@@ -29,7 +29,7 @@
 #     --reset-db.
 #   * PORT_OFFSET=10000 scripts/dev.sh up starts a second, independent stack (ports and folders shifted by the offset).
 #   * up pulls the latest images (hintr included). NO_PULL=1 skips that.
-#   * HINTR_VERSION=<tag> runs that hintr image (e.g. a branch) instead of the one in src/config/hintr_version.
+#   * HINTR_VERSION=<tag> runs that hintr image (e.g. a branch) instead of the one in scripts/hintr_version.
 set -eEuo pipefail
 # say where it stopped: several steps hide their output
 trap 'echo "dev.sh: failed (exit $?) at line $LINENO: $BASH_COMMAND" >&2' ERR
@@ -62,7 +62,7 @@ STUB_PORT=${STUB_PORT:-$((8883 + PORT_OFFSET))}               # stub ADR (/adr/,
 IDP_PORT=${IDP_PORT:-$((8884 + PORT_OFFSET))}                 # stub OAuth2 identity provider (TLS)
 # WriteToDiskEmailManager writes to /tmp/hint_emails, which on Windows is on the drive the app runs from
 if [ "$WINDOWS" = 1 ]; then EMAILS_DIR=${APP_DIR:0:2}/tmp/hint_emails; else EMAILS_DIR=/tmp/hint_emails; fi
-HINTR_VERSION=${HINTR_VERSION:-$(<"$ROOT/src/config/hintr_version")}
+HINTR_VERSION=${HINTR_VERSION:-$(<"$ROOT/scripts/hintr_version")}
 export HINTR_VERSION
 
 # The Python API sends its logs and traces to a local OpenTelemetry dashboard (the `otel` service in docker-compose.yml),
