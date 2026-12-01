@@ -111,7 +111,7 @@ class Settings(BaseSettings):
     # message, for machines), or "auto": "console" in a terminal and "json" if not (a container, a pipe, a file).
     log_format: LogFormat = "auto"
 
-    # Shown in the message for unexpected errors (application_title and support_email in the Kotlin config.properties)
+    # Shown in the message for unexpected errors
     application_title: str = "Naomi"
     # Also the user that gets a copy of the project of an error report (POST /error-report)
     support_email: str = "naomi-support@imperial.ac.uk"

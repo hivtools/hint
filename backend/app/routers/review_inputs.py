@@ -1,4 +1,4 @@
-"""The charts and metadata of the review inputs page (Kotlin: ChartDataController and MetadataController).
+"""The charts and metadata of the review inputs page.
 
 hint says which files of the version each one is made from, and hintr reads them from the uploads folder. None of these
 need a logged in user: guests review inputs too.

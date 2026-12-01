@@ -1,4 +1,4 @@
-# hint-py
+# hint backend
 
 Python (FastAPI) backend for hint. It logs users in (Auth0, or the dev login in development) and keeps their sessions
 in Postgres: see `docs/login-and-sessions.md` and `app/services/web_sessions_service.py`.
@@ -23,7 +23,7 @@ app/core/            what the whole app shares: settings from HINT_* environment
 app/db/              engine and session (database.py), SQLAlchemy tables (models.py), and the queries, one repository per
                      group of tables. A repository method that reads or changes a user's project or version takes an
                      `OwnedProject` or `OwnedVersion` (app/core/ownership.py), not an id. The schema is owned by the
-                     Kotlin migrations
+                     hint-db migrations (hivtools/hint-db)
 app/utils/           small helpers: the clock (in one place so the tests can move it), the encryption of the Auth0
                      access tokens, new ids, zip reading, byte limits, HTTP streams
 app/pages/           the login page and the 404 page (static files; the app's own page is the front-end build)
@@ -135,7 +135,7 @@ What `make run-otel` does is to start the API with `opentelemetry-instrument` an
 |----------------------------------------------------|---------------------------|--------------------------------------------|
 | `OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED` | `true`                    | Without it the logs are not sent           |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`                      | `http://localhost:4317`   | Where to send (gRPC)                       |
-| `OTEL_SERVICE_NAME`                                | `hint-py`                 | The name that the dashboard shows          |
+| `OTEL_SERVICE_NAME`                                | `hint`                    | The name that the dashboard shows          |
 
 The code needs nothing for this: OpenTelemetry's handler is on the root logger of `logging`, and all logs pass there.
 
@@ -147,7 +147,7 @@ to do is in the deployment, which is not in this repository ([hint-deploy-azure]
 1. **Start the API with the launcher.** Put `opentelemetry-instrument` in front of the command:
    `uv run --frozen --no-dev opentelemetry-instrument fastapi run app/main.py --port 8000`. (Do not put it in the
    `Dockerfile` for everyone: without a collector it logs errors, as it tries to send to `localhost:4317`.)
-2. **Set the variables**: `OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED=true`, `OTEL_SERVICE_NAME=hint-py`,
+2. **Set the variables**: `OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED=true`, `OTEL_SERVICE_NAME=hint`,
    `OTEL_RESOURCE_ATTRIBUTES=deployment.environment=production`, and `OTEL_EXPORTER_OTLP_ENDPOINT` (point 3).
    Keep `HINT_LOG_FORMAT` at `auto` (JSON in a container) so that the container logs are structured as well.
 3. **Give it somewhere to send to.** The architecture notes say the monitoring is Log Analytics and Application
@@ -200,7 +200,7 @@ in ways that the real ADR rarely does. A few more tests call the real dev ADR (`
 that the real ADR still answers in the way that the fake ADR does. Run them with:
 
 ```
-export ADR_TEST_KEY=...       # the API key of a test user on the dev ADR (the Kotlin ADR tests use the same variable)
+export ADR_TEST_KEY=...       # the API key of a test user on the dev ADR (the front end ADR tests use the same variable)
 make test-adr
 ```
 
@@ -225,8 +225,7 @@ In a real deployment, every user logs in with single sign-on. Their session keep
 and the API calls ADR as that user. When Auth0's token expires, a call to ADR answers 401 and the Vue app sends the user to
 the login page. In development, users log in with the dev login and have no token. Set `HINT_ADR_API_KEY` (or
 `ADR_TEST_KEY`, which the ADR tests use) in your shell before `scripts/dev.sh up`, and every user calls ADR as the user of
-that key. (`scripts/dev.sh up` uses the real
-ADR unless you set `REAL_ADR=0`.) The API does not start with `HINT_ADR_API_KEY` in production, because every user would
+that key. (`scripts/dev.sh up` always uses the real dev ADR.) The API does not start with `HINT_ADR_API_KEY` in production, because every user would
 then be the same user on ADR.
 
 **Imports.** The browser sends the link of the file, which ADR gave it. The API sends the user's credential only to
@@ -236,7 +235,7 @@ then be the same user on ADR.
   The browser sends the link, so it could lead to any site. A list of the hosts of ADR is not kept either: the links of
   the dev ADR start with `https://dev-adr.unaids.org/`, not with its address, and a list would need to be kept up to
   date. A link is refused (400) if it is not an http or https address, or if its path is not under the path of
-  `HINT_ADR_URL` (the ADR stub of the dev stack has a path).
+  `HINT_ADR_URL` (which can have a path).
 - ADR answers with a redirect to its storage, which is on another address. The API follows it, and does not send the
   credential there. The storage does not need it: the redirect has a short-lived token for the file in its query.
 - The extension is checked before the download, and the size limit of the type of file (`INPUT_FILE_TYPES` in
@@ -290,9 +289,8 @@ give the Vue app the state and the notes of a project from an output zip, so tha
 that a developer can run the model again on their own machine. The R function `hintr::download_debug` calls it. It does
 not use the hint login. The caller sends a GitHub token (`Authorization: Bearer <token>`), and the API asks GitHub who
 the token's user is and whether that user is an active member of one GitHub team (`github_team_member` in
-`app/core/dependencies.py`). A classic token needs the `read:org` scope to show the team. The proxy sends no hint identity
-and no cookie on this path (see `proxy/snippets/python-github.conf`), so a hint session cannot take the place of the
-token.
+`app/core/dependencies.py`). A classic token needs the `read:org` scope to show the team. The endpoint reads only the token,
+never the hint session, so a hint session cannot take the place of the token.
 
 | Setting                      | Default                  | What it is                                                         |
 |------------------------------|--------------------------|--------------------------------------------------------------------|
@@ -301,7 +299,7 @@ token.
 | `HINT_GITHUB_API_URL`        | `https://api.github.com` | The address of the GitHub API. Only tests change it.               |
 
 If the organisation or the team is not set, nobody gets in (403), and GitHub is not called. A real deployment must set
-both: the Kotlin app had `hivtools` and `naomi-debug` in its config.
+both, normally to `hivtools` and `naomi-debug`.
 
 | The caller sends                                | The answer                    |
 |-------------------------------------------------|-------------------------------|
@@ -329,7 +327,7 @@ with a `send` method there and return it from `get_issue_reporter`. See D20 in `
 | `HINT_ISSUE_REPORT_URL` | (none)                          | The address of the Teams flow. A secret: the key of the flow is in its `sig` parameter. Without it, a report is an unexpected error (500). |
 | `HINT_SUPPORT_EMAIL`    | `naomi-support@imperial.ac.uk`  | The user that gets a copy of the project. Also shown in the message for unexpected errors. |
 
-In the dev stack, `scripts/dev.sh` sets `HINT_ISSUE_REPORT_URL` to the stub of the flow.
+The dev stack passes `HINT_ISSUE_REPORT_URL` from your shell. Without it, a report is a 500 there.
 
 ### Login and sessions
 
@@ -338,7 +336,7 @@ tables `web_session` and `web_session_guest_version` from hint-db). The browser 
 id (`app/core/session_cookie.py`), and the table only its SHA-256. Every endpoint gets the user from `Depends(current_user)` (`app/core/dependencies.py`).
 A visitor with no session is the guest user. A login lasts 7 days after its last use (30 days at most), a guest's
 session 24 hours. The Auth0 access token is encrypted in the table. `docs/login-and-sessions.md` has diagrams of the
-flows, the cookies and the timeouts; D22 in `docs/porting-checklist.md` has the differences from Kotlin.
+flows, the cookies and the timeouts; D22 in `docs/porting-checklist.md` records how they differ from the old app.
 
 Deployed, users log in with Auth0. In development there is no Auth0: the login page has a button for each user in
 `HINT_DEV_USERS` (`POST /dev-login`), and the dev stack sets two.
@@ -356,7 +354,7 @@ Deployed, users log in with Auth0. In development there is no Auth0: the login p
 
 ### The page of the app
 
-The Vue app is built in `src/app/static` (`npm run build && npm run copy`) to `src/app/static/public`. This API serves
+The Vue app is built in `frontend/` (`npm run build && npm run copy`) to `frontend/public`. This API serves
 that folder: `index.html` for each page of the app (`/`, `/projects`, `/accessibility`, `/privacy`, see
 `app/routers/front_end.py`), and the files at `/public/`. The page is the same for everybody. The app asks `GET /me` (the
 user, and `HINT_APPLICATION_TITLE`) before it starts.
@@ -373,11 +371,11 @@ the downloads (`application/octet-stream`) and not files that are compressed alr
 
 | Setting                  | Default                     | What it is                                                         |
 |--------------------------|-----------------------------|--------------------------------------------------------------------|
-| `HINT_STATIC_DIR`        | `../src/app/static/public`  | The built front end. The default is right for `make run`.          |
+| `HINT_STATIC_DIR`        | `../frontend/public`        | The built front end. The default is right for `make run`.          |
 | `HINT_APPLICATION_TITLE` | `Naomi`                     | The title of the app, from `GET /me`.                              |
 
 The dev stack mounts the build output in the container, so a new build is served at once. For hot reload, run
-`npm run dev` in `src/app/static` against the dev stack (`HINT_BACKEND_URL`, default `http://localhost:8080`).
+`npm run dev` in `frontend/` against the dev stack (`HINT_BACKEND_URL`, default `http://localhost:8080`).
 
 ### Tests on Postgres
 
@@ -390,12 +388,11 @@ HINT_TEST_DB_URL=postgresql+asyncpg://hintuser:changeme@localhost:5432/hint uv r
 ```
 
 The database is emptied before every test. The tests refuse to run if it has projects in it, unless
-`HINT_TEST_DB_RESET=1` is set. The contract tests in `contract-tests/` cover every endpoint end to end on Postgres
-as well.
+`HINT_TEST_DB_RESET=1` is set.
 
 ## CI
 
-`.github/workflows/hint-py.yml` runs on changes under `hint-py/`:
+`.github/workflows/backend.yml` runs on changes under `backend/`:
 
 - `make check` on Ubuntu
 - the tests on Ubuntu, macOS and Windows, with coverage uploaded to Codecov from Ubuntu

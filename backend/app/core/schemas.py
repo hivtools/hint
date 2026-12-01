@@ -59,7 +59,7 @@ class Project(CamelModel):
     versions: list[Version]
     shared_by: str | None = ""
     note: str | None = None
-    # Called `uploaded` in the JSON (Jackson's name for Kotlin's isUploaded), which the Vue app reads
+    # Called `uploaded` in the JSON, which is the name the Vue app reads
     is_uploaded: bool | None = Field(default=False, alias="uploaded")
 
 
@@ -76,7 +76,7 @@ class AdrDatasetType(StrEnum):
 
 
 class AdrResource(CamelModel):
-    """A file on ADR that the user imports (Kotlin: AdrResource). The Vue app sends the link of the file, and the ids of
+    """A file on ADR that the user imports. The Vue app sends the link of the file, and the ids of
     its dataset and its resource. The ids can be empty, null or left out, which are all the same: no id."""
 
     url: str
@@ -143,7 +143,7 @@ class RenameProjectRequest(CamelModel):
 
 
 class HintrFile(BaseModel):
-    """A file as hintr is told about it (Kotlin: VersionFileWithPath). The names are the ones hintr reads, so a dump of
+    """A file as hintr is told about it. The names are the ones hintr reads, so a dump of
     this model is what goes to hintr."""
 
     path: str
@@ -154,7 +154,7 @@ class HintrFile(BaseModel):
 
 
 class FilterQuery(BaseModel):
-    """Which rows of the results of a calibration to send (Kotlin: FilterQuery). A field that is null, or missing, does
+    """Which rows of the results of a calibration to send. A field that is null, or missing, does
     not filter. A field that is an empty list matches nothing."""
 
     indicator: list[str] | None = None

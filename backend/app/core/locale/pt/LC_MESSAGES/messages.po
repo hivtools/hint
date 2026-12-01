@@ -1,8 +1,8 @@
-# Messages shown to users by the API. The ids are the keys the Kotlin app uses.
+# Messages shown to users by the API. The ids are keys that the Vue app knows, not English text.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: hint-py 0.1.0\n"
+"Project-Id-Version: hint 4.0.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-27 16:34+0000\n"
 "Language: pt\n"
@@ -75,33 +75,33 @@ msgstr ""
 msgid "adrResourceError"
 msgstr "Não é possível carregar o recurso, verifique o recurso no ADR {resource}."
 
-# New in hint-py: needs review by a translator.
+# New in the Python backend: needs review by a translator.
 #. Placeholders: {resource} (the link that the user gave).
 #, fuzzy
 msgid "notOnAdr"
 msgstr "Este link não leva ao ADR, por isso o arquivo não pode ser importado: {resource}"
 
-# New in hint-py: needs review by a translator.
+# New in the Python backend: needs review by a translator.
 #, fuzzy
 msgid "invalidResourceType"
 msgstr "Tipo de recurso inválido (resourceType)."
 
-# New in hint-py: needs review by a translator.
+# New in the Python backend: needs review by a translator.
 #, fuzzy
 msgid "descriptionRequired"
 msgstr "Uma descrição (description) deve ser fornecida para um tipo de recurso de saída (resourceType)."
 
-# New in hint-py: needs review by a translator.
+# New in the Python backend: needs review by a translator.
 #, fuzzy
 msgid "resourceIdRequired"
 msgstr "Um identificador de recurso (resourceId) deve ser fornecido para um tipo de recurso de entrada (resourceType)."
 
-# New in hint-py: needs review by a translator.
+# New in the Python backend: needs review by a translator.
 #, fuzzy
 msgid "fileDoesNotExist"
 msgstr "O arquivo não existe."
 
-# New in hint-py: needs review by a translator.
+# New in the Python backend: needs review by a translator.
 #, fuzzy
 msgid "adrHashUnavailable"
 msgstr "Não foi possível obter o hash do arquivo a partir do ADR."
@@ -158,36 +158,36 @@ msgstr "A solicitação ao ADR expirou."
 msgid "adrBadGateway"
 msgstr "Falha ao obter resposta do ADR. Tente novamente mais tarde."
 
-# New in hint-py: needs a check by a translator.
+# New in the Python backend: needs a check by a translator.
 msgid "githubTokenRequired"
 msgstr "É necessário um token do GitHub. Envie-o no cabeçalho Authorization no formato \"Bearer <token>\"."
 
-# New in hint-py: needs a check by a translator.
+# New in the Python backend: needs a check by a translator.
 msgid "githubTokenInvalid"
 msgstr "O GitHub não aceitou o token. Verifique se está correto e se não expirou."
 
-# New in hint-py: needs a check by a translator.
+# New in the Python backend: needs a check by a translator.
 msgid "notInGitHubTeam"
 msgstr ""
 "Não pode descarregar isto. O seu utilizador do GitHub tem de ser membro da equipa autorizada a descarregar ficheiros "
 "de depuração, e o token tem de poder ler a equipa (um token clássico precisa do âmbito read:org)."
 
-# New in hint-py: needs a check by a translator.
+# New in the Python backend: needs a check by a translator.
 msgid "githubFailed"
 msgstr "Não foi possível verificar o token do GitHub, porque o GitHub não respondeu como esperado. Tente novamente mais tarde."
 
-# New in hint-py: needs a check by a translator.
+# New in the Python backend: needs a check by a translator.
 msgid "auth0StateMissing"
 msgstr "O parâmetro state do Auth0 deve ser fornecido"
 
-# New in hint-py: needs a check by a translator.
+# New in the Python backend: needs a check by a translator.
 msgid "auth0StateMismatch"
 msgstr "O parâmetro state do Auth0 não corresponde: possível ataque de falsificação de solicitação entre sites"
 
-# New in hint-py: needs a check by a translator.
+# New in the Python backend: needs a check by a translator.
 msgid "auth0CodeMissing"
 msgstr "O Auth0 não enviou um código de login. Tente fazer login novamente."
 
-# New in hint-py: needs a check by a translator.
+# New in the Python backend: needs a check by a translator.
 msgid "unknownDownloadType"
 msgstr "Tipo de download desconhecido."

@@ -62,7 +62,7 @@ def create_auth0_oauth_client(
     return AsyncOAuth2Client(
         client_id=settings.auth0_client_id,
         client_secret=settings.auth0_client_secret.get_secret_value(),
-        # The secret goes in the body of the token request, as Kotlin (pac4j) sent it
+        # The secret goes in the body of the token request (client_secret_post), not in a Basic header
         token_endpoint_auth_method="client_secret_post",  # noqa: S106 (the name of a method, not a secret)
         scope=settings.auth0_scope,
         redirect_uri=f"{settings.application_url}{CALLBACK_PATH}",

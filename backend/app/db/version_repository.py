@@ -71,7 +71,7 @@ class VersionRepository:
     async def get_version_details(self, version: OwnedVersion) -> schemas.VersionDetails:
         files = await self._files(version.id)
         state = await self.db_session.scalar(select(ProjectVersion.state).where(ProjectVersion.id == version.id))
-        # A version that has never had its state saved has no state to return, which is an error (as in Kotlin)
+        # A version that has never had its state saved has no state to return, which is an error
         return schemas.VersionDetails(state=state, files=files)  # ty: ignore[invalid-argument-type]
 
     async def save_version_state(self, version: OwnedVersion, state: str) -> None:
@@ -179,10 +179,10 @@ class VersionRepository:
     async def save_version_file(self, version: OwnedVersion, file_type: FileType, file: schemas.VersionFile) -> None:
         """Makes this file the version's file for its file type. It replaces the old file.
 
-        This is Kotlin's logic: update the version's row for the file type if there is one, otherwise insert a row. Two
-        requests that upload a file type that the version has no file for yet, at the same time, can both insert.
-        Kotlin has the same problem. The fix is a unique constraint on `(version, type)` and one `insert ... on conflict
-        do update`, but Kotlin shares this database, so it waits until Kotlin is gone (porting checklist, "Deferred")."""
+        It updates the version's row for the file type if there is one, otherwise it inserts a row. Two requests that
+        upload a file type that the version has no file for yet, at the same time, can both insert. The fix is a unique
+        constraint on `(version, type)` in the hint-db migrations and one `insert ... on conflict do update` here
+        (porting checklist, "Deferred")."""
         values = {
             "hash": file.hash,
             "filename": file.filename,
@@ -248,7 +248,7 @@ class VersionRepository:
     async def _next_version_number(self, project_id: int | None) -> int:
         if project_id is None:
             # A guest's version is in no project, so it is the first. Counting all the versions with no project would
-            # number one guest's version after every other guest's (Kotlin's `PROJECT_ID.eq(null)` matched no row)
+            # number one guest's version after every other guest's
             return 1
         highest = await self.db_session.scalar(
             select(func.max(ProjectVersion.version_number)).where(ProjectVersion.project_id == project_id)

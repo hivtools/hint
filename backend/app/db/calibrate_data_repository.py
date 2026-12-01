@@ -1,4 +1,4 @@
-"""Reading the results database of a calibration (Kotlin: CalibrateDataRepository).
+"""Reading the results database of a calibration.
 
 hintr writes the results of a calibration to a DuckDB file, in a table called `data`. It never changes after that, so it
 is opened read only, and for one query.
@@ -14,8 +14,8 @@ from app.core.schemas import FilterQuery
 def _float32(column: str) -> str:
     """The SQL for a number column, as the shortest decimal for the nearest 32 bit float: 0.08465529 for 0.08465529537444219.
 
-    hintr stores the numbers as 64 bit floats (DOUBLE). Kotlin read them as 32 bit ones, so the Vue app has always been
-    sent the short form. It is about 15% fewer bytes for the same rows, so it is kept.
+    hintr stores the numbers as 64 bit floats (DOUBLE). The Vue app has always been sent the short form of
+    the 32 bit ones. It is about 15% fewer bytes for the same rows, so it is kept.
 
     Each cast has a job:
 

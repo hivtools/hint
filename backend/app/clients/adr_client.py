@@ -75,7 +75,7 @@ RESTRICTED_TO_UNAIDS = '{"allowed_organizations":"unaids","allowed_users":"","le
 UPLOAD_ANSWER_SECONDS = 220
 UPLOAD_TIMEOUT = httpx2.Timeout(TIMEOUT_SECONDS, read=UPLOAD_ANSWER_SECONDS)
 
-# The header that gets CI past the firewall of the dev ADR (`adr_waf_bypass_secret`). Kotlin sends the same one.
+# The header that gets CI past the firewall of the dev ADR (`adr_waf_bypass_secret`).
 WAF_BYPASS_HEADER = "X-Naomi-CI"
 
 
@@ -89,7 +89,7 @@ def create_adr_http_client(
 
     It keeps no cookies. Each call has its user's credential in its `Authorization` header, and needs nothing else. A
     cookie that ADR, its gateway or its storage set on the answer to one user's call would otherwise go with the calls of
-    every other user. Kotlin keeps no cookies either.
+    every other user.
     """
     hooks = []
     if settings.adr_waf_bypass_secret and settings.adr_waf_bypass_secret.get_secret_value():
