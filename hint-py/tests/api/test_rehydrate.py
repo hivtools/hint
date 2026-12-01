@@ -184,6 +184,9 @@ async def test_a_guest_may_load_a_zip(hintr, adr, uploads_dir):
         r = await rehydrate(guest, output_zip())
 
     assert r.status_code == 200
+    assert r.json()["data"] == {"notes": NOTES, "state": state_of()}
+    assert len(hintr.calls) == 2
+    assert adr.calls == []
 
 
 # ---- A zip that cannot be used

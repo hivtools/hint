@@ -27,7 +27,11 @@ class FakeAuth0:
     token_status: int = 200
     token_body: dict | None = None
     userinfo_status: int = 200
+    # A body for `GET /userinfo` in place of the JSON one, as bytes
+    userinfo_content: bytes | None = None
+    # Every call fails to connect, or only `GET /userinfo` (after the token was given)
     connect_error: bool = False
+    userinfo_connect_error: bool = False
     calls: list[httpx2.Request] = field(default_factory=list)
 
     def __post_init__(self):
@@ -52,8 +56,12 @@ class FakeAuth0:
             body = self.token_body if self.token_body is not None else {"access_token": TOKEN, "token_type": "Bearer"}
             return httpx2.Response(self.token_status, json=body)
         if request.method == "GET" and request.url.path == "/userinfo":
+            if self.userinfo_connect_error:
+                raise httpx2.ConnectError("refused", request=request)
             if request.headers.get("Authorization") != f"Bearer {TOKEN}":
                 return httpx2.Response(401, json={"error": "invalid_token"})
+            if self.userinfo_content is not None:
+                return httpx2.Response(self.userinfo_status, content=self.userinfo_content)
             body = {"sub": "auth0|1"} if self.email is None else {"sub": "auth0|1", "email": self.email}
             return httpx2.Response(self.userinfo_status, json=body)
         return httpx2.Response(404)
