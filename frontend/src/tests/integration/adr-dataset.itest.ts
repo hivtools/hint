@@ -1,6 +1,6 @@
 import {actions as baselineActions} from "../../app/store/baseline/actions";
 import {actions as surveyAndProgramActions} from "../../app/store/surveyAndProgram/actions";
-import {login, rootState, saveADRKey} from "./integrationTest";
+import {login, openVersion, rootState} from "./integrationTest";
 import {BaselineMutation} from "../../app/store/baseline/mutations";
 import {actions as adrActions} from "../../app/store/adr/actions";
 import {actions as adrUploadActions} from "../../app/store/adrUpload/actions";
@@ -9,6 +9,24 @@ import {getFormData} from "./helpers";
 import {ADRMutation} from "../../app/store/adr/mutations";
 import type {UploadFile} from "../../app/types";
 import {AdrDatasetType} from "../../app/store/adr/adr";
+import axios from "axios";
+import {integrationAppUrl} from "../integrationAppUrl";
+
+// The input files are imported from this public dataset on the dev ADR, which has one of each. The API only downloads
+// links that lead to ADR, so the files cannot come from anywhere else.
+const IMPORT_DATASET = "antarctica-country-estimates-2024-1";
+const importDataset = {id: "", resources: {} as Record<string, {id: string, url: string}>};
+const resourceTypes = {
+    pjnz: "inputs-unaids-spectrum-file",
+    shape: "inputs-unaids-geographic",
+    population: "inputs-unaids-population",
+    survey: "inputs-unaids-survey",
+    programme: "inputs-unaids-art",
+    anc: "inputs-unaids-anc"
+};
+type InputType = keyof typeof resourceTypes;
+const importLink = (type: InputType) => importDataset.resources[type].url;
+const importedFilename = (type: InputType) => importLink(type).split("/").pop();
 
 // this suite tests all endpoints that talk to the ADR
 // we put them in a suite of their own so that we can run
@@ -24,13 +42,10 @@ describe("ADR dataset-related actions", () => {
     };
 
     beforeAll(async () => {
+        // The dev stack calls ADR with its HINT_ADR_API_KEY (the dev login has no Auth0 token): CI sets it to the
+        // ADR_TEST_KEY secret, an API token of the test user on the dev ADR
         await login();
-        const adrKey = process.env.ADR_TEST_KEY;
-        if (!adrKey) {
-            throw new Error("ADR_TEST_KEY environment variable must be set to run ADR integration tests. " +
-                "Generate an API token for the test user on the dev ADR.");
-        }
-        await saveADRKey(adrKey);
+        await openVersion();
 
         const commit = vi.fn();
         const dispatch = vi.fn();
@@ -39,8 +54,15 @@ describe("ADR dataset-related actions", () => {
         await baselineActions.uploadShape({commit, dispatch, rootState} as any, formData);
 
         const state = {country: "Malawi"} as any;
-        const pjnzFormData = getFormData("Malawi2019.PJNZ");
+        const pjnzFormData = getFormData("Malawi2024.PJNZ");
         await baselineActions.uploadPJNZ({commit, state, dispatch, rootState} as any, pjnzFormData);
+
+        const dataset = (await axios.get(`${integrationAppUrl}/adr/datasets/${IMPORT_DATASET}`)).data.data;
+        importDataset.id = dataset.id;
+        for (const [type, resourceType] of Object.entries(resourceTypes)) {
+            const resource = dataset.resources.find((r: any) => r.resource_type === resourceType);
+            importDataset.resources[type] = {id: resource.id, url: resource.url};
+        }
     });
 
     it("can fetch ADR datasets", async () => {
@@ -187,12 +209,12 @@ describe("ADR dataset-related actions", () => {
         const state = await getSelectedDatasetState()
 
         await baselineActions.importPJNZ({commit, state, dispatch, rootState} as any,
-            "https://raw.githubusercontent.com/hivtools/hint/main/frontend/testdata/Malawi2024.PJNZ");
+            importLink("pjnz"));
 
         // calls 1-3 are reviewInput ClearDataset/ClearInputComparison commits
         expect(commit.mock.calls[4][0]["type"]).toBe(BaselineMutation.PJNZUpdated);
         expect(commit.mock.calls[4][0]["payload"]["filename"])
-            .toBe("Malawi2024.PJNZ");
+            .toBe(importedFilename("pjnz"));
     }, 10000);
 
     it("can import shape file", async () => {
@@ -202,12 +224,12 @@ describe("ADR dataset-related actions", () => {
         const state = await getSelectedDatasetState()
 
         await baselineActions.importShape({commit, dispatch, state, rootState} as any,
-            "https://raw.githubusercontent.com/hivtools/hint/main/frontend/testdata/malawi.geojson");
+            importLink("shape"));
 
         // calls 1-3 are reviewInput ClearDataset/ClearInputComparison commits
         expect(commit.mock.calls[4][0]["type"]).toBe(BaselineMutation.ShapeUpdated);
         expect(commit.mock.calls[4][0]["payload"]["filename"])
-            .toBe("malawi.geojson");
+            .toBe(importedFilename("shape"));
 
     }, 10000);
 
@@ -218,11 +240,11 @@ describe("ADR dataset-related actions", () => {
         const state = await getSelectedDatasetState()
 
         await baselineActions.importPopulation({commit, dispatch, state, rootState} as any,
-            "https://raw.githubusercontent.com/hivtools/hint/main/frontend/testdata/population.csv");
+            importLink("population"));
 
         expect(commit.mock.calls[1][0]["type"]).toBe(BaselineMutation.PopulationUpdated);
         expect(commit.mock.calls[1][0]["payload"]["filename"])
-            .toBe("population.csv");
+            .toBe(importedFilename("population"));
     }, 10000);
 
     it("can import survey", async () => {
@@ -233,11 +255,11 @@ describe("ADR dataset-related actions", () => {
         const state = await getSelectedDatasetState()
 
         await surveyAndProgramActions.importSurvey({commit, dispatch, state, rootState} as any,
-            "https://raw.githubusercontent.com/hivtools/hint/main/frontend/testdata/survey.csv");
+            importLink("survey"));
 
         expect(dispatch.mock.calls[0][0]).toBe("setSurveyResponse");
         expect(dispatch.mock.calls[0][1]["filename"])
-            .toBe("survey.csv")
+            .toBe(importedFilename("survey"))
         expect(commit.mock.calls[2][0]["type"]).toBe(SurveyAndProgramMutation.WarningsFetched);
     }, 10000);
 
@@ -248,7 +270,7 @@ describe("ADR dataset-related actions", () => {
         const state = await getSelectedDatasetState()
 
         await surveyAndProgramActions.importProgram({commit, dispatch, state, rootState} as any,
-            "https://raw.githubusercontent.com/hivtools/hint/main/frontend/testdata/programme.csv");
+            importLink("programme"));
 
         expect(commit.mock.calls[2][0]).toStrictEqual({
             type: "reviewInput/ClearDataset",
@@ -256,7 +278,7 @@ describe("ADR dataset-related actions", () => {
         });
         expect(dispatch.mock.calls[0][0]).toBe("setProgramResponse");
         expect(dispatch.mock.calls[0][1]["filename"])
-            .toBe("programme.csv")
+            .toBe(importedFilename("programme"))
         expect(commit.mock.calls[3][0]).toStrictEqual({
             type: "reviewInput/ClearInputComparison"
         });
@@ -271,7 +293,7 @@ describe("ADR dataset-related actions", () => {
         const state = await getSelectedDatasetState()
 
         await surveyAndProgramActions.importANC({commit, dispatch, state, rootState} as any,
-            "https://raw.githubusercontent.com/hivtools/hint/main/frontend/testdata/anc.csv");
+            importLink("anc"));
 
         expect(commit.mock.calls[2][0]).toStrictEqual({
             type: "reviewInput/ClearDataset",
@@ -279,7 +301,7 @@ describe("ADR dataset-related actions", () => {
         });
         expect(dispatch.mock.calls[0][0]).toBe("setAncResponse");
         expect(dispatch.mock.calls[0][1]["filename"])
-            .toBe("anc.csv");
+            .toBe(importedFilename("anc"));
         expect(commit.mock.calls[3][0]).toStrictEqual({
             type: "reviewInput/ClearInputComparison"
         });
@@ -365,15 +387,5 @@ describe("ADR dataset-related actions", () => {
 
 });
 
-const getSelectedDatasetState = async () => {
-    const commitDataset = vi.fn();
-    await adrActions.getDatasets({commit: commitDataset, rootState} as any, AdrDatasetType.Input);
-    const datasets = commitDataset.mock.calls[2][0]["payload"];
-    return {
-        selectedDataset:
-            {
-                id: datasets.id,
-                resources: datasets.resources
-            }
-    }
-}
+// The dataset the files are imported from, as the baseline state has it once the user has selected it
+const getSelectedDatasetState = async () => ({selectedDataset: importDataset});

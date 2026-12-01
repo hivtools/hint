@@ -1,5 +1,5 @@
 import {actions} from "../../app/store/modelOptions/actions";
-import {login, rootState} from "./integrationTest";
+import {closeVersion, login, openVersion, rootState} from "./integrationTest";
 import {actions as baselineActions} from "../../app/store/baseline/actions";
 import {actions as surveyActions} from "../../app/store/surveyAndProgram/actions";
 import {ModelOptionsMutation} from "../../app/store/modelOptions/mutations";
@@ -8,18 +8,21 @@ import {getFormData} from "./helpers";
 import {isDynamicFormMeta} from "@reside-ic/vue-next-dynamic-form";
 
 describe("model options actions integration", () => {
+    afterAll(() => closeVersion());
 
     beforeAll(async () => {
         await login();
+        // The files go to the version that the tab sends
+        await openVersion();
 
         const commit = vi.fn();
         const dispatch = vi.fn();
 
-        let formData = getFormData("testdata/malawi.geojson") ;
+        let formData = getFormData("malawi.geojson") ;
 
         await baselineActions.uploadShape({commit, dispatch, rootState} as any, formData);
 
-        formData = getFormData("testdata/survey.csv") ;
+        formData = getFormData("survey.csv") ;
 
         await surveyActions.uploadSurvey({commit, dispatch, rootState} as any, formData);
     });

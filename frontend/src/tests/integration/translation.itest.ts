@@ -1,13 +1,17 @@
 import {actions} from "../../app/store/baseline/actions";
-import {login} from "./integrationTest";
+import {closeVersion, login, openVersion} from "./integrationTest";
 import {getFormData} from "./helpers";
 import {BaselineMutation} from "../../app/store/baseline/mutations";
 
 describe("hintr translations", () => {
 
+    // A tab sends its files to the version it has open
     beforeAll(async () => {
         await login();
+        await openVersion();
     });
+
+    afterAll(() => closeVersion());
 
     it("can get error message back in french", async () => {
         const commit = vi.fn();

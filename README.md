@@ -50,8 +50,10 @@ settings in `docker-compose.yml` (option B there) and comment out `HINT_DEV_USER
 
 - Backend: `make test` in `backend/` (see [backend/README.md](backend/README.md), also for the tests on Postgres and
   the tests against the real dev ADR, which need `ADR_TEST_KEY`)
-- Front end: `npm run test:unit` in `frontend/`, and the browser tests (Playwright) against the dev stack:
-  `npm run test:e2e` (see [frontend/README.md](frontend/README.md))
+- Front end: `npm run test:unit` in `frontend/`, and against the dev stack the integration tests
+  (`npm run test:integration`, and `npm run test:adr-integration` for the real dev ADR) and the browser tests
+  (Playwright, `npm run test:e2e`). CI starts the stack for the integration and browser tests with stand-ins for ADR and
+  the error-report flow: `STUBS=1 ./scripts/dev.sh up` (see [frontend/README.md](frontend/README.md))
 
 ### Versioning
 HINT Versions are recorded [here](NEWS.md). The latest version should match the value of currentHintVersion in
