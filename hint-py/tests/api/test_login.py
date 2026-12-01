@@ -12,9 +12,9 @@ from pydantic import SecretStr
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from app.core.session_cookie import COOKIE_NAME
 from app.db.models import User, WebSession
 from app.main import app
-from app.services.web_sessions import COOKIE_NAME
 from app.utils import clock
 from app.utils.clock import as_utc
 from app.utils.token_encryption import TokenEncryption

@@ -1,6 +1,6 @@
 """Who is making the request, and which projects and versions they may use.
 
-The user comes from the session cookie (app/services/web_sessions.py): a logged in user, or the guest user for anyone
+The user comes from the session cookie (app/core/session_cookie.py): a logged in user, or the guest user for anyone
 else. The project version a request works on is a separate matter: the browser tab sends it, and `current_version_id`
 checks that the user may use it. The Auth0 access token of a single sign-on user is kept in their session, and
 `current_adr_access_token` gives it to the endpoints that call ADR.
@@ -32,14 +32,12 @@ from app.core.errors import (
     ProjectDoesNotExistError,
     VersionDoesNotExistError,
 )
+from app.core.session_cookie import CurrentWebSession
 from app.db.project_repository import ProjectRepository, get_project_repository
-from app.db.user_repository import UserRepository, get_user_repository
+from app.db.user_repository import GUEST_USER, UserRepository, get_user_repository
 from app.db.version_repository import VersionRepository, get_version_repository
-from app.services.web_sessions import CurrentWebSession
 
 log = structlog.get_logger()
-
-GUEST_USER = "guest"
 
 
 @dataclass(frozen=True)
@@ -60,17 +58,18 @@ def _login_required() -> HTTPException:
 
 
 def current_user(session: CurrentWebSession) -> User:
-    user_id = session.user_id if session else None
-    if user_id is None:
-        # Nobody has logged in. A guest who was given versions has a session that lists them
-        return User(id=GUEST_USER, guest_version_ids=session.guest_version_ids if session else frozenset())
-    return User(id=user_id)
+    if session is None:
+        return User(id=GUEST_USER)
+    if session.is_guest:
+        # A guest who was given versions has a session that lists them
+        return User(id=GUEST_USER, guest_version_ids=session.guest_version_ids)
+    return User(id=session.user_id)
 
 
 def current_adr_access_token(session: CurrentWebSession) -> str | None:
     """The user's Auth0 access token, kept in the session of a single sign-on user so that ADR can be called as them. It
     is None for everyone else (a guest, a dev login). The session ends when the token expires
-    (app/services/web_sessions.py), so a token here still works.
+    (app/services/web_sessions_service.py), so a token here still works.
 
     The token is a credential. Use it only to call ADR, never put it in a response, a log line or an error message.
     """

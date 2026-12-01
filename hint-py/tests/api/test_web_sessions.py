@@ -1,4 +1,4 @@
-"""How long a session lasts, and what is kept of it (app/services/web_sessions.py)."""
+"""How long a session lasts, and what is kept of it (app/core/session_cookie.py and app/services/web_sessions_service.py)."""
 
 import hashlib
 from collections.abc import AsyncIterator
@@ -10,9 +10,9 @@ import pytest_asyncio
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from app.core.session_cookie import COOKIE_NAME
 from app.db.models import WebSession
 from app.main import app
-from app.services.web_sessions import COOKIE_NAME
 from app.utils import clock as app_clock
 from tests.support import USER
 
@@ -124,12 +124,20 @@ async def test_the_expiry_is_moved_at_most_every_5_minutes(browser, clock, engin
 async def test_a_cookie_sent_again_lasts_no_longer_than_the_30_days(browser, clock):
     await browser.post("/dev-login", data={"user": USER})
 
-    for _ in range(26):
+    for _ in range(22):
         clock.move(days=1)
-        r = await browser.get("/me")
+        await browser.get("/me")
+    clock.move(days=1, hours=12)
+    r = await browser.get("/me")
 
-    # 4 days are left of the 30, fewer than the 7 days that a use adds
-    assert f"Max-Age={4 * 24 * 3600}" in r.headers["set-cookie"]
+    # 6 and a half days are left of the 30, fewer than the 7 days that a use adds
+    assert f"Max-Age={int(6.5 * 24 * 3600)}" in r.headers["set-cookie"]
+
+    # The session can last no longer, so nothing is written or sent again
+    clock.move(days=1)
+    r = await browser.get("/me")
+    assert "set-cookie" not in r.headers
+    assert r.json()["data"]["user"] == USER
 
 
 async def test_a_guest_cookie_is_not_sent_again(browser, clock):
