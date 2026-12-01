@@ -18,7 +18,8 @@ from fastapi.responses import Response
 
 from app.clients.issue_reporter import IssueReporting
 from app.core.config import SettingsDep
-from app.core.dependencies import User, current_user
+from app.core.dependencies import current_user
+from app.core.ownership import User
 from app.core.schemas import ErrorReport
 from app.services.project_service import ProjectService, get_project_service
 
