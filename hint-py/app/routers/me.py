@@ -11,7 +11,8 @@ from fastapi import APIRouter, Depends, Response
 
 from app.core import schemas
 from app.core.config import SettingsDep
-from app.core.dependencies import User, current_user
+from app.core.dependencies import current_user
+from app.core.ownership import User
 
 router = APIRouter(tags=["me"])
 

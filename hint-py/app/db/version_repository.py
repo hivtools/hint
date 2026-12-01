@@ -58,7 +58,7 @@ class VersionRepository:
 
     async def get_owner(self, version_id: str) -> VersionOwner | None:
         """The project the version is in, and the user whose project it is. None for a version that does not exist or is
-        in no project (a guest's version). This is what the ownership check (app/core/dependencies.py) asks, so it takes
+        in no project (a guest's version). This is what the ownership check (app/services/ownership_service.py) asks, so it takes
         a plain id."""
         result = await self.db_session.execute(
             select(ProjectVersion.project_id, Project.user_id)

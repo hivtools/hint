@@ -1,15 +1,10 @@
-"""Who is making the request, and which projects and versions they may use.
+"""Who is making the request, and which projects and versions they may use, for the endpoints to depend on.
 
-The user comes from the session cookie (app/core/session_cookie.py): a logged in user, or the guest user for anyone
-else. The project version a request works on is a separate matter: the browser tab sends it, and `current_version_id`
-checks that the user may use it. The Auth0 access token of a single sign-on user is kept in their session, and
-`current_adr_access_token` gives it to the endpoints that call ADR.
-
-The project endpoints name a project or version in their path. `owned_project` and `owned_version` check that it is the
-user's before the endpoint runs, and give the endpoint an `OwnedProject` or `OwnedVersion` (app/core/ownership.py), which
-is what the repositories take. Whether a project or version is the user's is decided in one place each,
-`find_owned_project` and `find_owned_version`, which the project service uses too (for `GET /project/current` and the
-project of an error report).
+This is only the FastAPI wiring. The user comes from the session cookie (app/core/session_cookie.py): a logged in user,
+or the guest user for anyone else. Whether a project or version is the user's is decided in `OwnershipService`
+(app/services/ownership_service.py), and the dependencies here give the endpoint what it decided: an `OwnedProject` or
+`OwnedVersion` (app/core/ownership.py), which is what the repositories take. The Auth0 access token of a single sign-on
+user is kept in their session, and `current_adr_access_token` gives it to the endpoints that call ADR.
 
 A few endpoints are for the developers, not for the users of the app. They do not use the hint login at all. The caller
 sends a GitHub token, and `github_team_member` lets them in only if the token's user is in a set GitHub team.
@@ -19,44 +14,19 @@ from dataclasses import dataclass
 from typing import Annotated
 
 import structlog
-from fastapi import Depends, Header, HTTPException
+from fastapi import Depends, Header
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import SecretStr
 
 from app.clients.github_client import GitHub
 from app.core import schemas
 from app.core.config import SettingsDep
-from app.core.errors import (
-    GitHubTokenRequiredError,
-    InvalidVersionError,
-    NotInGitHubTeamError,
-    ProjectDoesNotExistError,
-    VersionDoesNotExistError,
-)
-from app.core.ownership import OwnedProject, OwnedVersion
+from app.core.errors import GitHubTokenRequiredError, LoginRequiredError, NotInGitHubTeamError
+from app.core.ownership import GUEST_USER, OwnedProject, OwnedVersion, User
 from app.core.session_cookie import CurrentWebSession
-from app.db.project_repository import ProjectRepository, get_project_repository
-from app.db.user_repository import GUEST_USER, UserRepository, get_user_repository
-from app.db.version_repository import VersionRepository, get_version_repository
+from app.services.ownership_service import OwnershipService, get_ownership_service
 
 log = structlog.get_logger()
-
-
-@dataclass(frozen=True)
-class User:
-    id: str
-    # For a guest: the versions that the server has given to them. A guest has no projects, so this is the only record
-    # of which versions are theirs. It is empty for everyone else.
-    guest_version_ids: frozenset[str] = frozenset()
-
-    @property
-    def is_guest(self) -> bool:
-        return self.id == GUEST_USER
-
-
-def _login_required() -> HTTPException:
-    """401: the Vue app sends the user to the login page (Kotlin: SecurePaths)."""
-    return HTTPException(status_code=401, detail="Login required")
 
 
 def current_user(session: CurrentWebSession) -> User:
@@ -85,101 +55,57 @@ def requested_version_id(x_version_id: Annotated[str | None, Header()] = None) -
     or be a version that does not exist or belongs to someone else.
 
     Only use this where such a version is not an error. `GET /project/current` does: it checks the version with
-    `find_owned_version` and answers with no project if it is not usable. An endpoint that works on a version should use `current_version_id`,
+    `OwnershipService.find_owned_version` and answers with no project if it is not usable. An endpoint that works on a version should use `current_version_id`,
     which checks that the user may use it.
     """
     return x_version_id or None
 
 
+Ownership = Annotated[OwnershipService, Depends(get_ownership_service)]
+
+
 async def current_version_id(
     user: Annotated[User, Depends(current_user)],
     version_id: Annotated[str | None, Depends(requested_version_id)],
-    versions: Annotated[VersionRepository, Depends(get_version_repository)],
+    ownership: Ownership,
 ) -> OwnedVersion:
-    """The project version this request works on, after checking that the user may use it.
-
-    A logged in user may use a version of one of their projects. A guest has no projects, so they may use the versions
-    the server gave to them (`POST /guest/version`). Anything else, including no header at all, is a 403 with the error
-    code INVALID_VERSION, and the Vue app then clears the tab's state and starts again from the Projects page. This is
-    checked on every request: a version id is hard to guess, but that is not what keeps users out of each other's files.
-
-    One exception: a guest with a version of a project is a user whose session has ended (they logged out in another
-    tab, or their login expired). That is a 401, as for any endpoint that needs a login: the Vue app sends them to the
-    login page and the tab keeps its state, so after the login it goes on with the same project (target design R6). If
-    they log in as someone else, the version is not theirs and they get the 403 then.
-    """
-    if not version_id:
-        raise InvalidVersionError()
-    if user.is_guest:
-        if version_id in user.guest_version_ids:
-            # A guest's version is in no project
-            return OwnedVersion(id=version_id, project=None)
-        if await versions.get_owner(version_id) is not None:
-            raise _login_required()
-        raise InvalidVersionError()
-    owned = await find_owned_version(version_id, user, versions)
-    if owned is None:
-        raise InvalidVersionError()
-    return owned
+    """The project version this request works on, after checking on every request that the user may use it (see
+    `OwnershipService.current_version`): 403 INVALID_VERSION if not, or 401 for a guest whose login has ended."""
+    return await ownership.current_version(user, version_id)
 
 
 def logged_in_user(user: Annotated[User, Depends(current_user)]) -> User:
     """For endpoints that guests may not use (Kotlin: SecurePaths)."""
     if user.is_guest:
-        raise _login_required()
+        raise LoginRequiredError
     return user
 
 
 LoggedInUser = Annotated[User, Depends(logged_in_user)]
-Projects = Annotated[ProjectRepository, Depends(get_project_repository)]
-Users = Annotated[UserRepository, Depends(get_user_repository)]
-Versions = Annotated[VersionRepository, Depends(get_version_repository)]
 
 
-async def find_owned_project(project_id: int, user: User, projects: ProjectRepository) -> OwnedProject | None:
-    """The project, if it is the user's, otherwise None. A guest has no projects."""
-    if user.is_guest or await projects.get_owner(project_id) != user.id:
-        return None
-    return OwnedProject(id=project_id)
-
-
-async def find_owned_version(version_id: str, user: User, versions: VersionRepository) -> OwnedVersion | None:
-    """The version, if it is in one of the user's projects, otherwise None. Deleted versions count, as in Kotlin."""
-    owner = await versions.get_owner(version_id)
-    if owner is None or owner.user_id != user.id:
-        return None
-    return OwnedVersion(id=version_id, project=OwnedProject(id=owner.project_id))
-
-
-async def owned_project(project_id: int, user: LoggedInUser, projects: Projects) -> OwnedProject:
-    """The project in the path, after checking that it is the user's. Anything else is projectDoesNotExist, so a user
-    cannot tell someone else's project from one that does not exist.
+async def owned_project(project_id: int, user: LoggedInUser, ownership: Ownership) -> OwnedProject:
+    """The project in the path, after checking that it is the user's (projectDoesNotExist if not).
 
     This runs before FastAPI checks the request body, so a project that is not the user's is an error even when the
     body is wrong too (Kotlin read the body first, see D14 in the porting checklist)."""
-    project = await find_owned_project(project_id, user, projects)
-    if project is None:
-        raise ProjectDoesNotExistError
-    return project
+    return await ownership.owned_project(project_id, user)
 
 
-async def owned_version(project_id: int, version_id: str, user: LoggedInUser, versions: Versions) -> OwnedVersion:
+async def owned_version(project_id: int, version_id: str, user: LoggedInUser, ownership: Ownership) -> OwnedVersion:
     """The version in the path, after checking that it is in the project in the path and that the project is the
-    user's. Anything else is versionDoesNotExist. As for `owned_project`, this comes before the body is checked."""
-    version = await find_owned_version(version_id, user, versions)
-    if version is None or version.project is None or version.project.id != project_id:
-        raise VersionDoesNotExistError
-    return version
+    user's (versionDoesNotExist if not). As for `owned_project`, this comes before the body is checked."""
+    return await ownership.owned_version(project_id, version_id, user)
 
 
 async def owned_parent_version(
-    project_id: int, body: schemas.NewVersionRequest, user: LoggedInUser, versions: Versions
+    project_id: int, body: schemas.NewVersionRequest, user: LoggedInUser, ownership: Ownership
 ) -> OwnedVersion:
     """The parent of a new version, which is in the request body, checked as `owned_version` checks a version.
 
     It takes the body, so FastAPI checks the body first, as Kotlin did. The endpoint takes the same `body` too (FastAPI
     parses the request once and gives it to both)."""
-    return await owned_version(project_id, body.parent, user, versions)
+    return await ownership.owned_version(project_id, body.parent, user)
 
 
 ProjectOfUser = Annotated[OwnedProject, Depends(owned_project)]

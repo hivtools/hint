@@ -37,6 +37,9 @@ msgstr "La version n'existe pas."
 msgid "invalidVersion"
 msgstr "Cet utilisateur ne peut pas utiliser cette version."
 
+msgid "loginRequired"
+msgstr "Connexion requise"
+
 msgid "guestsOnly"
 msgstr "Seuls les invités peuvent créer une version d'invité."
 
