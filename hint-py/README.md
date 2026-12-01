@@ -1,7 +1,7 @@
 # hint-py
 
 Python (FastAPI) backend for hint. It logs users in (Auth0, or the dev login in development) and keeps their sessions
-in Postgres: see `docs/login-and-sessions.md` and `app/services/web_sessions.py`.
+in Postgres: see `docs/login-and-sessions.md` and `app/services/web_sessions_service.py`.
 
 ### Prerequisites
 
@@ -326,9 +326,9 @@ In the dev stack, `scripts/dev.sh` sets `HINT_ISSUE_REPORT_URL` to the stub of t
 
 ### Login and sessions
 
-The API logs users in (`app/routers/login.py`) and keeps the sessions in Postgres (`app/services/web_sessions.py`, the
+The API logs users in (`app/routers/login.py`) and keeps the sessions in Postgres (`app/services/web_sessions_service.py`, the
 tables `web_session` and `web_session_guest_version` from hint-db). The browser has a `hint_session` cookie with a random
-id, and the table only its SHA-256. Every endpoint gets the user from `Depends(current_user)` (`app/core/dependencies.py`).
+id (`app/core/session_cookie.py`), and the table only its SHA-256. Every endpoint gets the user from `Depends(current_user)` (`app/core/dependencies.py`).
 A visitor with no session is the guest user. A login lasts 7 days after its last use (30 days at most), a guest's
 session 24 hours. The Auth0 access token is encrypted in the table. `docs/login-and-sessions.md` has diagrams of the
 flows, the cookies and the timeouts; D22 in `docs/porting-checklist.md` has the differences from Kotlin.
