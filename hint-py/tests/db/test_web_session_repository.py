@@ -8,6 +8,7 @@ import pytest
 
 from app.db.version_repository import VersionRepository
 from app.db.web_session_repository import WebSessionRepository
+from tests.support import USER
 
 NOW = datetime(2026, 11, 1, 9, 0, tzinfo=UTC)
 ID = b"a session"
@@ -23,12 +24,12 @@ async def live(sessions: WebSessionRepository, now: datetime = NOW):
 
 
 async def test_a_live_session_is_found(sessions):
-    await sessions.create_session(ID, user_id="u@example.com", created_at=NOW, expires_at=NOW + timedelta(days=7))
+    await sessions.create_session(ID, user_id=USER, created_at=NOW, expires_at=NOW + timedelta(days=7))
 
     row = await live(sessions)
 
     assert row is not None
-    assert row.user_id == "u@example.com"
+    assert row.user_id == USER
     assert row.expires_at == NOW + timedelta(days=7)
     assert row.guest_version_ids == frozenset()
 
