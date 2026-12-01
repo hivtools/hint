@@ -12,7 +12,10 @@
 # Notes
 #   * The logs and traces of the Python API, and hintr's traces, go to a local OpenTelemetry dashboard,
 #     http://127.0.0.1:18888. OTEL=0 scripts/dev.sh up: no dashboard.
-#   * The API calls the real dev ADR with the key in HINT_ADR_API_KEY, or else ADR_TEST_KEY, from your shell.
+#   * The API calls the real dev ADR with the key in HINT_ADR_API_KEY, or else ADR_TEST_KEY, from your shell (and the
+#     firewall header ADR_WAF_BYPASS_SECRET, if set).
+#   * STUBS=1 scripts/dev.sh up: stand-ins for ADR (with no datasets) and for the error-report flow instead
+#     (scripts/stubs.py), as the browser and integration tests use in CI.
 #   * Error reports go to HINT_ISSUE_REPORT_URL from your shell. Without it, sending a report is an unexpected error.
 #   * PORT_OFFSET=10000 scripts/dev.sh up starts a second, independent stack (ports and folders shifted by the offset).
 #   * up pulls the latest images (hintr included). NO_PULL=1 skips that.
@@ -49,10 +52,17 @@ if [ "${OTEL:-1}" = 1 ]; then export OTEL=1; else unset OTEL; fi
 export OTEL_UI_PORT=${OTEL_UI_PORT:-$((18888 + PORT_OFFSET))}
 export OTEL_PORT=${OTEL_PORT:-$((4317 + PORT_OFFSET))}
 export OTEL_HTTP_PORT=${OTEL_HTTP_PORT:-$((4318 + PORT_OFFSET))}
+# STUBS=1: the API calls stand-ins (scripts/stubs.py) for ADR, instead of the real dev ADR, and for the error-report flow
+if [ "${STUBS:-0}" = 1 ]; then
+  export HINT_ADR_URL=http://stubs:8080/adr/
+  export HINT_ADR_API_KEY=stub-key
+  export HINT_ISSUE_REPORT_URL=http://stubs:8080/flow
+fi
 compose() {
   # hintr sends its traces to the dashboard when there is one
   local profile=() exporter=none
   if [ "${OTEL:-}" = 1 ]; then profile=(--profile otel); exporter=otlp; fi
+  if [ "${STUBS:-0}" = 1 ]; then profile+=(--profile stubs); fi
   HINTR_TRACES_EXPORTER=$exporter docker compose -p "$PROJECT" -f "$ROOT/docker-compose.yml" ${profile[@]+"${profile[@]}"} "$@"
 }
 
@@ -101,7 +111,7 @@ do_down() {
   # `down` removes the database and redis, so the uploads and results of this stack are orphans: delete them. This is
   # done from inside the hintr container because hintr writes the results as root.
   compose exec -T hintr sh -c "rm -rf /results/* /uploads/*" >/dev/null 2>&1 || true
-  compose --profile app --profile otel down --remove-orphans -v
+  compose --profile app --profile otel --profile stubs down --remove-orphans -v
   rm -rf "$STATE" 2>/dev/null || echo "could not delete everything in $STATE (files written by hintr as root?)" >&2
 }
 
