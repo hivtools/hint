@@ -6,6 +6,7 @@ These tests are true for every call to ADR, whichever endpoint makes it.
 import io
 import json
 import logging
+import tempfile
 import threading
 from pathlib import Path
 from typing import Any
@@ -23,9 +24,15 @@ from app.clients.adr_client import (
     adr_authorization,
     create_adr_http_client,
 )
-from app.clients.responses import HintResponse
 from app.core.config import Settings
-from app.core.errors import NoAdrCredentialsError, NotOnAdrError
+from app.core.errors import (
+    FileTooLargeError,
+    NoAdrCredentialsError,
+    NoResponseFromAdrError,
+    NotOnAdrError,
+    ServiceFailedError,
+)
+from app.core.responses import HintResponse
 from app.utils import http_streams
 from tests.adr import FakeAdr, ckan_error, ckan_ok, file_response
 from tests.support import ADR_KEY, ADR_TOKEN, ADR_WAF_SECRET
@@ -137,12 +144,12 @@ async def test_the_releases_of_a_dataset_are_asked_for_by_its_id(client, adr):
 
 
 async def test_a_search_asks_for_the_types_the_limit_and_private_datasets(client, adr):
-    answer = await client.search_datasets(["country-estimates-27", "country-estimates-26"], 5, show_inaccessible=True)
+    found = await client.search_datasets(["country-estimates-27", "country-estimates-26"], 5, show_inaccessible=True)
 
     assert adr.queries("package_search") == [
         {"q": "type:(country-estimates-27 OR country-estimates-26)", "rows": "5", "include_private": "true"}
     ]
-    assert [dataset["id"] for dataset in answer.data] == [
+    assert [dataset["id"] for dataset in found] == [
         "d-input-1",
         "d-input-empty",
         "d-output-1",
@@ -157,12 +164,13 @@ async def test_a_search_hides_the_inaccessible_datasets_unless_asked_not_to(clie
     assert adr.queries("package_search")[0]["hide_inaccessible_resources"] == "true"
 
 
-async def test_a_search_that_fails_is_the_failure(client, adr):
+async def test_a_search_that_fails_raises_the_failure(client, adr):
     adr.fail("package_search", ckan_error(500, "boom"))
 
-    assert await client.search_datasets(["country-estimates-27"], 5, show_inaccessible=False) == failure(
-        500, "boom", "ADR_ERROR"
-    )
+    with pytest.raises(ServiceFailedError) as raised:
+        await client.search_datasets(["country-estimates-27"], 5, show_inaccessible=False)
+
+    assert raised.value.answer == failure(500, "boom", "ADR_ERROR")
 
 
 async def test_without_a_credential_nothing_is_sent_and_the_reason_is_logged(adr, caplog):
@@ -430,11 +438,14 @@ def test_the_settings_do_not_show_the_bypass_secret():
     assert ADR_WAF_SECRET not in repr(Settings(adr_waf_bypass_secret=ADR_WAF_SECRET))
 
 
-async def test_a_download_is_a_success_with_no_data(client, adr):
+async def test_a_download_writes_the_file(client, adr):
     link = "https://adr.example/a.csv"
     adr.answer(link, file_response(b"abc"))
+    target = io.BytesIO()
 
-    assert await client.download(client.file_at(link), io.BytesIO(), 10) == HintResponse.success(None)
+    await client.download(client.file_at(link), target, 10)
+
+    assert target.getvalue() == b"abc"
 
 
 async def test_a_download_stops_as_soon_as_it_passes_the_limit(client, adr):
@@ -449,9 +460,10 @@ async def test_a_download_stops_as_soon_as_it_passes_the_limit(client, adr):
     adr.answer(link, httpx2.Response(200, content=pieces()))
     target = io.BytesIO()
 
-    answer = await client.download(client.file_at(link), target, 10)
+    with pytest.raises(FileTooLargeError) as raised:
+        await client.download(client.file_at(link), target, 10)
 
-    assert answer == failure(413, "The file is too large. Files can be up to 0 MB.", "FILE_TOO_LARGE")
+    assert raised.value.arguments == {"max_size": "0 MB"}
     assert sent == [b"12345", b"67890", b"x"]
     assert target.getvalue() == b"1234567890"
 
@@ -460,8 +472,7 @@ async def test_a_spooled_download_gives_the_content_in_a_file_that_is_deleted_af
     link = "https://adr.example/a.csv"
     adr.answer(link, file_response(b"abcdef"))
 
-    async with client.spooled_download(client.file_at(link), 10) as (answer, content):
-        assert answer == HintResponse.success(None)
+    async with client.spooled_download(client.file_at(link), 10) as content:
         content.seek(0)
         assert content.read() == b"abcdef"
 
@@ -473,29 +484,41 @@ async def test_a_spooled_download_that_is_larger_than_memory_is_on_the_disk(clie
     link = "https://adr.example/a.csv"
     adr.answer(link, file_response(b"abcdefgh", chunked=True))
 
-    async with client.spooled_download(client.file_at(link), 10) as (answer, content):
-        assert answer.ok
+    async with client.spooled_download(client.file_at(link), 10) as content:
         assert content._rolled
         content.seek(0)
         assert content.read() == b"abcdefgh"
 
 
-async def test_a_spooled_download_that_fails_gives_the_failure(client, adr):
+async def test_a_spooled_download_that_fails_raises_and_deletes_the_file(client, adr, monkeypatch):
     link = "https://adr.example/a.csv"
     adr.answer(link, file_response(b"abcdef"))
+    spooled = []
+    real = tempfile.SpooledTemporaryFile
 
-    async with client.spooled_download(client.file_at(link), 5) as (answer, content):
-        assert answer == failure(413, "The file is too large. Files can be up to 0 MB.", "FILE_TOO_LARGE")
+    def recorded(*args, **kwargs):
+        spooled.append(real(*args, **kwargs))
+        return spooled[-1]
 
-    assert content.closed
+    monkeypatch.setattr("app.clients.adr_client.tempfile.SpooledTemporaryFile", recorded)
+
+    with pytest.raises(FileTooLargeError):
+        async with client.spooled_download(client.file_at(link), 5):
+            pytest.fail("A download that fails gives no file")
+
+    assert spooled[0].closed
 
 
-async def test_a_download_that_gets_no_answer_is_the_failure_of_any_call_that_gets_none(client, adr):
+async def test_a_download_that_gets_no_answer_raises_the_failure_that_any_call_that_gets_none_answers(client, adr):
     link = "https://adr.example/a.csv"
     adr.fail_to_download(link, httpx2.ConnectError("connection refused"))
     adr.fail_to_connect("package_show", httpx2.ConnectError("connection refused"))
 
-    assert await client.download(client.file_at(link), io.BytesIO(), 10) == await client.dataset("d")
+    with pytest.raises(NoResponseFromAdrError) as raised:
+        await client.download(client.file_at(link), io.BytesIO(), 10)
+
+    assert (raised.value.status_code, raised.value.key) == (500, "noResponse")
+    assert await client.dataset("d") == failure(500, "No response returned. The request may have timed out.")
 
 
 async def test_a_download_needs_a_credential(adr):
@@ -587,14 +610,33 @@ async def test_the_hash_of_a_resource_is_the_hash_that_adr_has(client, adr):
     adr.resources["res-1"] = {"id": "res-1", "hash": "ABC"}
     adr.resources["res-2"] = {"id": "res-2"}
 
-    assert await client.resource_hash("res-1") == HintResponse.success("ABC")
+    assert await client.resource_hash("res-1") == "ABC"
     # ADR has no hash for it
-    assert await client.resource_hash("res-2") == HintResponse.success(None)
+    assert await client.resource_hash("res-2") is None
     assert adr.queries("resource_show") == [{"id": "res-1"}, {"id": "res-2"}]
 
 
-async def test_a_resource_that_adr_cannot_show_is_the_failure(client, adr):
-    assert await client.resource_hash("none") == failure(500, "Not found", "ADR_ERROR")
+async def test_a_resource_that_adr_cannot_show_raises_the_failure(client, adr):
+    with pytest.raises(ServiceFailedError) as raised:
+        await client.resource_hash("none")
+
+    assert raised.value.answer == failure(500, "Not found", "ADR_ERROR")
+
+
+async def test_the_dataset_of_a_release_is_its_data(client, adr):
+    dataset = await client.release_dataset("d-output-1", "rel-1")
+
+    assert dataset["id"] == "d-output-1"
+    assert adr.queries("package_show") == [{"id": "d-output-1", "release": "rel-1"}]
+
+
+async def test_a_dataset_of_a_release_that_adr_cannot_show_raises_the_failure(client, adr):
+    adr.fail("package_show", ckan_error(500, "boom"))
+
+    with pytest.raises(ServiceFailedError) as raised:
+        await client.release_dataset("d-output-1", "rel-1")
+
+    assert raised.value.answer == failure(500, "boom", "ADR_ERROR")
 
 
 @pytest.fixture

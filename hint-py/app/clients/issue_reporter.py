@@ -13,9 +13,10 @@ from fastapi import Depends, Header, Request
 from pydantic import SecretStr
 from pydantic_core import to_jsonable_python
 
-from app.clients.responses import TIMEOUT_SECONDS, HintResponse
+from app.clients.responses import TIMEOUT_SECONDS, answer_from_service
 from app.core.config import SettingsDep
 from app.core.messages import negotiate_language, t
+from app.core.responses import HintResponse
 from app.core.schemas import ErrorReport
 
 log = structlog.get_logger()
@@ -35,8 +36,8 @@ class IssueReporter(Protocol):
 
 class TeamsFlowReporter:
     """Posts the report, as JSON, to the Teams flow. The flow's answer is made into an answer of this API in the same
-    way as hintr's (see `HintResponse.from_service`): the success has the flow's JSON as its data, which the Vue app
-    does not read.
+    way as hintr's (see `answer_from_service` in app/clients/responses.py): the success has the flow's JSON as its data,
+    which the Vue app does not read.
     """
 
     def __init__(self, http: httpx2.AsyncClient, url: SecretStr, language: str):
@@ -59,7 +60,7 @@ class TeamsFlowReporter:
         if r.is_success and not r.content:
             # A flow with no Response action answers 202 with no body
             return HintResponse.success(None, r.status_code)
-        return HintResponse.from_service(r, self._language)
+        return answer_from_service(r, self._language)
 
 
 def get_issue_reporter(

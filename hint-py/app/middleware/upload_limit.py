@@ -28,7 +28,7 @@ from collections.abc import Callable, Sequence
 from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.core.errors import FileTooLargeError, hint_error_response
+from app.core.errors import FileTooLargeError
 from app.services.file_types import UploadFileType
 
 
@@ -60,7 +60,7 @@ class UploadSizeLimitMiddleware:
 
 async def _refuse(scope: Scope, receive: Receive, send: Send, limit: int) -> None:
     accept_language = Headers(scope=scope).get("accept-language")
-    await hint_error_response(FileTooLargeError(limit), accept_language)(scope, receive, send)
+    await FileTooLargeError(limit).response(accept_language)(scope, receive, send)
 
 
 class _CountedRequest:

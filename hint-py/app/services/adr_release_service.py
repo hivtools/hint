@@ -12,13 +12,15 @@ from typing import Annotated
 from fastapi import Depends
 
 from app.clients.adr_client import Adr, AdrClient
-from app.clients.responses import HintResponse
+from app.core.errors import ReleaseDatasetUnavailableError, ServiceFailedError
+from app.core.responses import HintResponse
 from app.core.schemas import AdrDatasetType
 from app.services.adr_datasets import has_output_zip
 
 
 class AdrReleaseService:
-    """The releases of a dataset on ADR, as the user. Each method answers with ADR's answer, or with its failure."""
+    """The releases of a dataset on ADR, as the user. Each method answers with ADR's answer, or with its failure, to pass
+    on to the browser as it is (a pass-through, see app/clients/responses.py)."""
 
     def __init__(self, adr: AdrClient):
         self._adr = adr
@@ -26,17 +28,26 @@ class AdrReleaseService:
     async def list(self, dataset_id: str, release_type: str | None) -> HintResponse:
         """The releases of a dataset. With the type `output`, only the releases that have an output zip.
 
-        For `output`, if ADR cannot give the releases, there are none: the answer is an empty list, not an error.
+        For `output`, if ADR cannot give the releases, there are none: the answer is an empty list, not an error. If ADR
+        cannot give the dataset of one of the releases, it is an unexpected error (500,
+        `ReleaseDatasetUnavailableError`).
         """
-        if release_type != AdrDatasetType.OUTPUT:
-            return await self._adr.releases(dataset_id)
         answer = await self._adr.releases(dataset_id)
-        releases = answer.data if isinstance(answer.data, list) else []
+        if release_type != AdrDatasetType.OUTPUT:
+            return answer
+        releases = answer.data if answer.ok and isinstance(answer.data, list) else []
         kept = []
         for release in releases:
             # The list of releases does not have their files. Each release has its own copy of the dataset, so ask for it.
-            release_answer = await self._adr.dataset(dataset_id, release=str(release["id"]))
-            if has_output_zip(release_answer.data):
+            release_id = str(release["id"])
+            try:
+                dataset = await self._adr.release_dataset(dataset_id, release_id)
+            except ServiceFailedError as failed:
+                # Leaving the release out could hide one that has an output zip, and the user cannot act on the
+                # failure, so it is an unexpected error. The log has the status that ADR answered with.
+                msg = f"ADR answered {failed.answer.status_code} for the dataset of release {release_id}"
+                raise ReleaseDatasetUnavailableError(msg) from failed
+            if has_output_zip(dataset):
                 kept.append(release)
         return HintResponse.success(kept)
 

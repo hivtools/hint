@@ -19,9 +19,15 @@ def create_db_session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSe
 
 
 async def get_db_session(request: Request) -> AsyncIterator[AsyncSession]:
-    """One db session, and one transaction, per request: committed when the endpoint returns, rolled back if it raises."""
-    async with request.app.state.db_session_factory() as db_session, db_session.begin():
+    """One db session, and one transaction, per request: committed when the endpoint returns, rolled back if it raises.
+
+    Code that must save a change whatever happens later commits the session itself (a change to a version's files, see
+    app/services/version_files.py). The session then starts a new transaction for what comes after, so the commit here
+    is a plain `commit()` and not the end of a `begin()` block. If the endpoint raises, closing the session rolls back
+    what was not committed."""
+    async with request.app.state.db_session_factory() as db_session:
         yield db_session
+        await db_session.commit()
 
 
 # scope="function" makes the commit happen as soon as the endpoint returns, before the response is sent. By default
