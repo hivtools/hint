@@ -63,7 +63,7 @@ class ProjectRepository:
 
     async def get_owner(self, project_id: int) -> str | None:
         """The user whose project it is. None for a project that does not exist. This is what the ownership check
-        (app/core/dependencies.py) asks, so it takes a plain id."""
+        (app/services/ownership_service.py) asks, so it takes a plain id."""
         return await self.session.scalar(select(Project.user_id).where(Project.id == project_id))
 
     async def get_project(self, project: OwnedProject) -> schemas.Project | None:
