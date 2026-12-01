@@ -87,7 +87,7 @@ class VersionFile(Base):
 
 class WebSession(Base):
     """A login, or a guest's visit. The cookie holds a random id, and this table only the SHA-256 of it. See
-    app/services/web_sessions.py."""
+    app/services/web_sessions_service.py."""
 
     __tablename__ = "web_session"
 
@@ -98,6 +98,7 @@ class WebSession(Base):
     access_token: Mapped[str | None]
     access_token_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # When the session expires (app/services/web_sessions_service.py)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 

@@ -29,3 +29,9 @@ async def test_the_guest_user_is_found_by_name(users):
 async def test_an_email_has_to_have_an_at_sign(users):
     with pytest.raises(InvalidEmailError):
         await users.find_user_id("not-an-email")
+
+
+@pytest.mark.parametrize("email", ["not-an-email", "guest"])
+async def test_only_an_email_can_log_in(users, email):
+    with pytest.raises(InvalidEmailError):
+        await users.find_or_add_user(email)

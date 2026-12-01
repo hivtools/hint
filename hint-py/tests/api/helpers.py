@@ -1,11 +1,9 @@
 """What the API tests share: clients, and helpers that set things up through the API or the database."""
 
-import hashlib
 import json
-import secrets
 from collections.abc import AsyncGenerator, Collection
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime, timedelta
+from datetime import datetime
 
 import httpx2
 from fastapi import FastAPI
@@ -14,15 +12,16 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core import schemas
-from app.core.dependencies import GUEST_USER
 from app.core.schemas import FileType
+from app.core.session_cookie import COOKIE_NAME
 from app.db.database import create_db_session_factory
 from app.db.models import File, ProjectVersion
+from app.db.user_repository import GUEST_USER
 from app.db.version_repository import VersionRepository
 from app.db.web_session_repository import WebSessionRepository
 from app.main import app
-from app.services.web_sessions import COOKIE_NAME
-from app.utils.token_encryption import TokenEncryption
+from app.services.web_sessions_service import WebSessionsService
+from app.utils import clock
 from tests.support import SESSION_ENCRYPTION_KEY
 
 STATE = json.dumps({"datasets": {}, "model_fit": {"id": "abc"}, "step": 3})
@@ -35,25 +34,15 @@ async def create_web_session(
     access_token: str | None = None,
     access_token_expires_at: datetime | None = None,
 ) -> str:
-    """A live session in the database for `user` (or a guest who was given `guest_versions`), as a login or
-    POST /guest/version makes. It gives the id for the cookie."""
-    session_id = secrets.token_urlsafe(32)
-    id_hash = hashlib.sha256(session_id.encode()).digest()
-    now = datetime.now(UTC)
+    """A live session in the database for `user` (or a guest who was given `guest_versions`), started as a login or
+    POST /guest/version starts one. It gives the id for the cookie."""
     async with db_session_factory() as db_session, db_session.begin():
-        repository = WebSessionRepository(db_session)
-        await repository.create_session(
-            id_hash,
-            user_id=None if user == GUEST_USER else user,
-            access_token=TokenEncryption([SecretStr(SESSION_ENCRYPTION_KEY)]).encrypt(access_token)
-            if access_token
-            else None,
-            access_token_expires_at=access_token_expires_at,
-            created_at=now,
-            expires_at=now + timedelta(days=1),
+        sessions = WebSessionsService(WebSessionRepository(db_session), [SecretStr(SESSION_ENCRYPTION_KEY)])
+        session_id, session = await sessions.start(
+            user, clock.utc_now(), access_token=access_token, access_token_expires_at=access_token_expires_at
         )
         for version_id in guest_versions:
-            await repository.add_guest_version(id_hash, version_id)
+            await sessions.add_guest_version(session, version_id)
     return session_id
 
 
