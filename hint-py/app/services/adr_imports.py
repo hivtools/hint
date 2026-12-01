@@ -8,13 +8,12 @@ validation by hintr (see `InputFileService`). This module only adds what is diff
 - The size limit of the file type applies to the download. The download stops when it passes the limit.
 - The version records that the file came from ADR, with its link at the newest activity of its dataset.
 
-If the link is not on ADR, or there is no credential for ADR, the error is raised. If the download fails, the failure is
-the answer. Either way nothing changes. If the extension is refused, the version's file of that type is taken off, as for
-an upload.
+If the link is not on ADR, there is no credential for ADR, or the download fails, the error is raised and nothing
+changes. If the extension is refused, the version's file of that type is taken off, as for an upload.
 """
 
 from app.clients.adr_client import AdrClient
-from app.clients.responses import HintResponse
+from app.core.responses import HintResponse
 from app.core.schemas import AdrResource, FileType
 from app.services.file_types import INPUT_FILE_TYPES
 from app.services.input_file_service import InputFileService
@@ -28,12 +27,8 @@ async def import_input_file(
 ) -> HintResponse:
     """Makes the file on ADR the version's file of this type, in place of the old one, and asks hintr to validate it."""
     file = adr.file_at(resource.url)
-    refused = await input_files.refuse_wrong_extension(file_type, file.filename)
-    if refused is not None:
-        return refused
-    async with adr.spooled_download(file, INPUT_FILE_TYPES[file_type].max_upload_bytes) as (downloaded, content):
-        if not downloaded.ok:
-            return downloaded
+    await input_files.refuse_wrong_extension(file_type, file.filename)
+    async with adr.spooled_download(file, INPUT_FILE_TYPES[file_type].max_upload_bytes) as content:
         # The storage hashes the file from the position it is given
         content.seek(0)
         resource_url = await adr.resource_url(resource.dataset_id, resource.resource_id, file.filename)
