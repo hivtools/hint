@@ -6,16 +6,17 @@
   remembers which versions it gave out, and only those are the guest's (see `current_version_id`).
 """
 
-import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Depends, Response
 
 from app.core import schemas
 from app.core.config import SettingsDep
-from app.core.dependencies import LoggedInUser, Users, Versions
+from app.core.dependencies import LoggedInUser, Users
 from app.core.errors import GuestsOnlyError
 from app.core.session_cookie import CurrentWebSession, Sessions, set_session_cookie
 from app.db.user_repository import GUEST_USER
+from app.services.project_service import ProjectService, get_project_service
 from app.utils import clock
 
 router = APIRouter(tags=["users"])
@@ -32,7 +33,7 @@ async def new_guest_version(
     session: CurrentWebSession,
     sessions: Sessions,
     settings: SettingsDep,
-    versions: Versions,
+    service: Annotated[ProjectService, Depends(get_project_service)],
 ) -> schemas.SuccessResponse[schemas.Version]:
     if session is not None and not session.is_guest:
         raise GuestsOnlyError
@@ -41,7 +42,6 @@ async def new_guest_version(
         now = clock.utc_now()
         session_id, session = await sessions.start(GUEST_USER, now)
         set_session_cookie(response, settings, session_id, session, now)
-    version_id = str(uuid.uuid4())
-    await versions.save_version(version_id, None)
-    await sessions.add_guest_version(session, version_id)
-    return schemas.success(await versions.get_version(version_id))
+    version = await service.new_guest_version()
+    await sessions.add_guest_version(session, version.id)
+    return schemas.success(version)

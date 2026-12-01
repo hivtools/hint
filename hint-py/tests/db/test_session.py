@@ -3,13 +3,14 @@ from typing import Annotated
 import httpx2
 import pytest
 from fastapi import Depends, FastAPI, HTTPException
-from sqlalchemy import event, text
+from sqlalchemy import event, select, text
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import StaticPool
 
 from app.core.errors import InvalidEmailError, register_error_handlers
 from app.core.responses import HintResponse
 from app.core.schemas import FileType, VersionFile
+from app.db import models
 from app.db.database import DbSession, create_db_session_factory, get_db_session
 from app.db.models import Base
 from app.db.project_repository import ProjectRepository, get_project_repository
@@ -39,7 +40,7 @@ async def app_and_events():
 
     @app.post("/projects")
     async def create(repo: Annotated[ProjectRepository, Depends(get_project_repository)]):
-        return {"id": await repo.save_new_project("u", "p")}
+        return {"id": (await repo.save_new_project("u", "p")).id}
 
     @app.post("/fails")
     async def fails(repo: Annotated[ProjectRepository, Depends(get_project_repository)]):
@@ -84,15 +85,14 @@ def test_db_session_uses_get_db_session():
 
 # ------------------------------------------------------------------------------------ what an error rolls back
 # These run on the database of the other tests: in memory SQLite, or Postgres if HINT_TEST_DB_URL is set.
-VERSION_ID = "v1"
 STORED_NAME = "ABC123.pjnz"
 
 
 @pytest.fixture
 async def app_with_errors(engine, tmp_path):
     async with create_db_session_factory(engine)() as db_session, db_session.begin():
-        project_id = await ProjectRepository(db_session).save_new_project(USER, "p")
-        await VersionRepository(db_session).save_version(VERSION_ID, project_id)
+        project = await ProjectRepository(db_session).save_new_project(USER, "p")
+        version = await VersionRepository(db_session).save_version(project)
     (tmp_path / STORED_NAME).write_bytes(b"pjnz")
 
     app = FastAPI()
@@ -100,7 +100,7 @@ async def app_with_errors(engine, tmp_path):
     register_error_handlers(app)
 
     def files(db_session: DbSession) -> VersionFiles:
-        return VersionFiles(VERSION_ID, db_session, UploadStorage(str(tmp_path)))
+        return VersionFiles(version, db_session, UploadStorage(str(tmp_path)))
 
     @app.post("/refused")
     async def refused(projects: Annotated[ProjectRepository, Depends(get_project_repository)]):
@@ -153,9 +153,9 @@ async def project_names(engine) -> list[str]:
 
 
 async def pjnz_of_the_version(engine) -> str | None:
+    """The PJNZ file of the only version there is."""
     async with create_db_session_factory(engine)() as db_session:
-        files = await VersionRepository(db_session).get_version_files(VERSION_ID)
-    return files[FileType.PJNZ].hash if FileType.PJNZ in files else None
+        return await db_session.scalar(select(models.VersionFile.hash).where(models.VersionFile.type == FileType.PJNZ))
 
 
 async def test_a_raised_error_rolls_back_the_changes(app_with_errors, engine):
