@@ -86,7 +86,7 @@ services:
 
   python:
     profiles: [proxy]
-    build: ./hint-py
+    build: ./backend
     # Not published to the host: the only way in is through the proxy, as for a deployment
     expose:
       - "8000"
@@ -141,10 +141,10 @@ services:
       # results folder, so this is mounted at the same place as in hintr
       HINT_RESULTS_DIR: /${RESULTS_NAME:-results}
       # The built front end, which this container serves: the page of the app, and the files at /public/. It is the
-      # build output in src/app/static, so a new `npm run build && npm run copy` is served at once.
+      # build output in frontend, so a new `npm run build && npm run copy` is served at once.
       HINT_STATIC_DIR: /static
       # What the logs look like: "console" is one line for each message, "json" one object for each (for machines).
-      # (Run by hand in a terminal, the API picks one itself: see HINT_LOG_FORMAT in hint-py/README.md.)
+      # (Run by hand in a terminal, the API picks one itself: see HINT_LOG_FORMAT in backend/README.md.)
       HINT_LOG_FORMAT: ${HINT_LOG_FORMAT:-console}
       # OTEL=1 starts the API with opentelemetry-instrument, which sends its logs and traces to the `otel` service below
       OTEL_LAUNCHER: ${OTEL:+opentelemetry-instrument}
@@ -154,12 +154,12 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
-      - ./hint-py:/app
+      - ./backend:/app
       # This container writes the uploaded files here
       - ./src/app/${UPLOADS_NAME:-uploads}:/${UPLOADS_NAME:-uploads}
       # Only read, never written
       - ./src/app/${RESULTS_NAME:-results}:/${RESULTS_NAME:-results}:ro
-      - ./src/app/static/public:/static:ro
+      - ./frontend/public:/static:ro
     # sh, so that OTEL_LAUNCHER (empty unless OTEL=1) can go in front of fastapi
     command: ["sh", "-c", "exec uv run --frozen --no-dev $${OTEL_LAUNCHER} fastapi dev app/main.py --host 0.0.0.0 --port 8000"]
     healthcheck:
@@ -169,7 +169,7 @@ services:
 
   # Somewhere to see the logs and traces of the Python API and the traces of hintr (OpenTelemetry), with nothing to set up. Not started unless
   # asked for. scripts/dev.sh asks for it (and for the API to send to it) unless you run it with OTEL=0. By hand:
-  # `OTEL=1 docker compose --profile proxy --profile otel up -d`, or `make otel-up` in hint-py (to use with
+  # `OTEL=1 docker compose --profile proxy --profile otel up -d`, or `make otel-up` in backend (to use with
   # `make run-otel`). Then browse to http://localhost:18888. It keeps what it gets in memory only, and has no login, so
   # it only listens on this machine.
   otel:

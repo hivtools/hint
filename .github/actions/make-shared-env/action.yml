@@ -49,7 +49,7 @@ runs:
       uses: actions/cache@v4
       id: npm-cache
       with:
-        path: src/app/static/node_modules
+        path: frontend/node_modules
         key: node-24-${{ hashFiles('**/package-lock.json') }}
         restore-keys: |
           node-24-
@@ -60,5 +60,5 @@ runs:
 
     - name: Install npm deps
       if: steps.npm-cache.outputs.cache-hit != 'true' && inputs.install-packages == 'true'
-      run: npm ci --silent --prefix=src/app/static
+      run: npm ci --silent --prefix=frontend
       shell: bash

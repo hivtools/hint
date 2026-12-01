@@ -25,7 +25,7 @@ run: ## Run the API locally with auto reload
 	@uv run fastapi dev app/main.py
 
 # Sends the logs and traces to the dashboard that `make otel-up` starts
-run-otel: export OTEL_SERVICE_NAME = hint-py
+run-otel: export OTEL_SERVICE_NAME = hint
 run-otel: export OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED = true
 run-otel: export OTEL_EXPORTER_OTLP_ENDPOINT = http://localhost:4317
 .PHONY: run-otel
