@@ -1,8 +1,10 @@
-"""What the tests share: constants, and a helper that makes a zip."""
+"""What the tests share: constants, a helper that makes a zip, and one that vouches for a version."""
 
 import io
 import zipfile
 from collections.abc import Mapping
+
+from app.core.ownership import OwnedVersion
 
 USER = "test.user@example.com"
 OTHER_USER = "naomi-support@imperial.ac.uk"
@@ -32,3 +34,9 @@ def make_zip(entries: Mapping[str, str | bytes], method: int = zipfile.ZIP_DEFLA
         for name, content in entries.items():
             archive.writestr(name, content)
     return out.getvalue()
+
+
+def version_to_test(version_id: str) -> OwnedVersion:
+    """A version that a test made and may use, to give to the repository directly. The app only gets one from an
+    ownership check. The queries of a version's files only use its id, so the project is left out."""
+    return OwnedVersion(id=version_id, project=None)

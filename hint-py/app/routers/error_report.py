@@ -41,5 +41,5 @@ async def error_report(
         log.error("The error report was not sent", project=report.project_id, status=answer.status_code)
         return answer.response()
     if report.project_id is not None and report.email != settings.support_email:
-        await service.copy_to_support_user(user.id, report.project_id, settings.support_email)
+        await service.copy_to_support_user(user, report.project_id, settings.support_email)
     return answer.response()
