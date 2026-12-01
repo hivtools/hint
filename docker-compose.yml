@@ -112,6 +112,9 @@ services:
       # the real ADR. A key that ADR does not know gets what anyone can see (the public datasets). Without any key, ADR
       # is not called: "Could not find your ADR credentials".
       HINT_ADR_API_KEY: ${HINT_ADR_API_KEY:-${ADR_TEST_KEY:-}}
+      # The header that gets CI past the firewall of the dev ADR (the ADR_WAF_BYPASS_SECRET secret of the repository).
+      # Not needed on a machine whose IP address the dev ADR accepts.
+      HINT_ADR_WAF_BYPASS_SECRET: ${ADR_WAF_BYPASS_SECRET:-}
       #
       # (B) Auth0 (single sign-on, as deployed). Uncomment and fill in, with the values of the dev tenant's application.
       # That application must allow http://localhost:8080/callback/oauth2Client as a callback URL and
@@ -161,6 +164,21 @@ services:
       hintr:
         condition: service_started
 
+  # Stand-ins for ADR (no datasets) and for the flow that error reports go to (scripts/stubs.py), for the browser and
+  # integration tests in CI, which cannot reach the dev ADR. Only started with --profile stubs: `STUBS=1 scripts/dev.sh
+  # up` starts it, and points the API at it.
+  stubs:
+    profiles: [stubs]
+    image: python:3.14-slim
+    command: ["python", "/stubs.py", "8080"]
+    configs:
+      - source: stubs
+        target: /stubs.py
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8080), 2)"]
+      interval: 1s
+      retries: 30
+
   # Somewhere to see the logs and traces of the Python API and the traces of hintr (OpenTelemetry), with nothing to set
   # up. Not started unless asked for. scripts/dev.sh asks for it (and for the API to send to it) unless you run it with
   # OTEL=0. By hand: `OTEL=1 docker compose --profile app --profile otel up -d`, or `make otel-up` in backend (to use
@@ -187,3 +205,5 @@ services:
 configs:
   dev-users:
     file: ./scripts/dev-users.sql
+  stubs:
+    file: ./scripts/stubs.py
