@@ -16,7 +16,7 @@ from app.db.models import File
 from app.db.version_repository import VersionRepository
 from tests.api.helpers import add_files, hintr_file, make_client
 from tests.hintr import HINTR_FAILURE, SUCCESS, failure
-from tests.support import OTHER_USER
+from tests.support import OTHER_USER, version_to_test
 
 OPTIONS = {"options": {"area_level": "4"}, "version": {"hintr": "1", "naomi": "2"}, "iso3": "MWI"}
 ALL_MODEL_FILES = ["anc", "pjnz", "population", "programme", "shape", "survey"]
@@ -185,7 +185,7 @@ async def test_a_file_from_adr_says_so_and_where_from(on_a_version, hintr, engin
         db_session.add(File(hash="h1"))
         await db_session.flush()
         await VersionRepository(db_session).set_files_for_version(
-            version_id,
+            version_to_test(version_id),
             {
                 FileType.POPULATION: schemas.VersionFile(
                     hash="h1", filename="pop.csv", from_adr=True, resource_url="http://adr/x"

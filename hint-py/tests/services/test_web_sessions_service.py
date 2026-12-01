@@ -169,9 +169,9 @@ async def test_the_max_age_is_the_time_left_until_the_session_expires(sessions):
 
 async def test_a_login_ends_the_session_the_client_had_before(sessions, session):
     old_id, old = await sessions.start(GUEST_USER, START)
-    await VersionRepository(session).save_version("g1", None)
-    await sessions.add_guest_version(old, "g1")
-    assert (await sessions.find(old_id, START)).guest_version_ids == frozenset({"g1"})
+    g1 = (await VersionRepository(session).save_version(None)).id
+    await sessions.add_guest_version(old, g1)
+    assert (await sessions.find(old_id, START)).guest_version_ids == frozenset({g1})
 
     new_id, new = await sessions.log_in(old, USER, at(minutes=1))
 
