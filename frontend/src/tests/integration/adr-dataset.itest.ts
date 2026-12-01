@@ -187,7 +187,7 @@ describe("ADR dataset-related actions", () => {
         const state = await getSelectedDatasetState()
 
         await baselineActions.importPJNZ({commit, state, dispatch, rootState} as any,
-            "https://raw.githubusercontent.com/hivtools/hint/main/src/app/testdata/Malawi2024.PJNZ");
+            "https://raw.githubusercontent.com/hivtools/hint/main/frontend/testdata/Malawi2024.PJNZ");
 
         // calls 1-3 are reviewInput ClearDataset/ClearInputComparison commits
         expect(commit.mock.calls[4][0]["type"]).toBe(BaselineMutation.PJNZUpdated);
@@ -202,7 +202,7 @@ describe("ADR dataset-related actions", () => {
         const state = await getSelectedDatasetState()
 
         await baselineActions.importShape({commit, dispatch, state, rootState} as any,
-            "https://raw.githubusercontent.com/hivtools/hint/main/src/app/testdata/malawi.geojson");
+            "https://raw.githubusercontent.com/hivtools/hint/main/frontend/testdata/malawi.geojson");
 
         // calls 1-3 are reviewInput ClearDataset/ClearInputComparison commits
         expect(commit.mock.calls[4][0]["type"]).toBe(BaselineMutation.ShapeUpdated);
@@ -218,7 +218,7 @@ describe("ADR dataset-related actions", () => {
         const state = await getSelectedDatasetState()
 
         await baselineActions.importPopulation({commit, dispatch, state, rootState} as any,
-            "https://raw.githubusercontent.com/hivtools/hint/main/src/app/testdata/population.csv");
+            "https://raw.githubusercontent.com/hivtools/hint/main/frontend/testdata/population.csv");
 
         expect(commit.mock.calls[1][0]["type"]).toBe(BaselineMutation.PopulationUpdated);
         expect(commit.mock.calls[1][0]["payload"]["filename"])
@@ -233,7 +233,7 @@ describe("ADR dataset-related actions", () => {
         const state = await getSelectedDatasetState()
 
         await surveyAndProgramActions.importSurvey({commit, dispatch, state, rootState} as any,
-            "https://raw.githubusercontent.com/hivtools/hint/main/src/app/testdata/survey.csv");
+            "https://raw.githubusercontent.com/hivtools/hint/main/frontend/testdata/survey.csv");
 
         expect(dispatch.mock.calls[0][0]).toBe("setSurveyResponse");
         expect(dispatch.mock.calls[0][1]["filename"])
@@ -248,7 +248,7 @@ describe("ADR dataset-related actions", () => {
         const state = await getSelectedDatasetState()
 
         await surveyAndProgramActions.importProgram({commit, dispatch, state, rootState} as any,
-            "https://raw.githubusercontent.com/hivtools/hint/main/src/app/testdata/programme.csv");
+            "https://raw.githubusercontent.com/hivtools/hint/main/frontend/testdata/programme.csv");
 
         expect(commit.mock.calls[2][0]).toStrictEqual({
             type: "reviewInput/ClearDataset",
@@ -271,7 +271,7 @@ describe("ADR dataset-related actions", () => {
         const state = await getSelectedDatasetState()
 
         await surveyAndProgramActions.importANC({commit, dispatch, state, rootState} as any,
-            "https://raw.githubusercontent.com/hivtools/hint/main/src/app/testdata/anc.csv");
+            "https://raw.githubusercontent.com/hivtools/hint/main/frontend/testdata/anc.csv");
 
         expect(commit.mock.calls[2][0]).toStrictEqual({
             type: "reviewInput/ClearDataset",

@@ -20,9 +20,9 @@ runs:
         ghcr-username: ${{ inputs.ghcr-username }}
         ghcr-password: ${{ inputs.ghcr-password }}
 
-    # The Python API serves the page of the app and the built files (src/app/static/public)
+    # The Python API serves the page of the app and the built files (frontend/public)
     - name: Build the front end
-      run: npm run build --prefix=src/app/static && npm run copy --prefix=src/app/static
+      run: npm run build --prefix=frontend && npm run copy --prefix=frontend
       shell: bash
 
     # The whole stack, as in development: nginx on :8080 in front of the Python API, with hintr (mock model), postgres
@@ -42,4 +42,4 @@ runs:
     - name: Install playwright et al
       run: npx playwright install --with-deps --only-shell --no-progress chromium
       shell: bash
-      working-directory: src/app/static
+      working-directory: frontend

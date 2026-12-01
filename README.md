@@ -26,23 +26,23 @@ apt-get install adoptopenjdk-11-hotspot -y
 
 
 1. Clone this repo
-1. Run `npm install` from `src/app/static`
+1. Run `npm install` from `frontend`
 1. Run `./scripts/dev.sh up`. It builds the front end the first time, and starts everything in docker and on your
 machine: [hint-db](https://github.com/hivtools/hint-db/), [hintr](https://github.com/hivtools/hintr) (mock model), the
-Python API (`hint-py`), and an nginx proxy on port 8080 in front of it. Open http://localhost:8080 and log in with one
+Python API (`backend/`), and an nginx proxy on port 8080 in front of it. Open http://localhost:8080 and log in with one
 of the dev user buttons (`HINT_DEV_USERS` in `docker-compose.yml`). `./scripts/dev.sh down` stops it. See
 [proxy/README.md](proxy/README.md).
 
 The Kotlin app in `src/app` is no longer used: nginx sends everything to the Python API. Its code is still here until it
 is deleted. `./scripts/dev.sh up --no-proxy` runs it alone on port 8080, to compare with it.
 
-After a change to the front end, run `npm run build && npm run copy` in `src/app/static`: the Python API serves the
-new build at once. To run the front end with hot reload instead, run `npm run dev` in `src/app/static` and open the URL
+After a change to the front end, run `npm run build && npm run copy` in `frontend`: the Python API serves the
+new build at once. To run the front end with hot reload instead, run `npm run dev` in `frontend` and open the URL
 that Vite shows (usually http://localhost:5173). The Vite dev server sends the page of the app itself, with the code
-from `src/app/static/src`. It sends all other requests (and the login page) to the proxy. If the proxy is not at
+from `frontend/src`. It sends all other requests (and the login page) to the proxy. If the proxy is not at
 http://localhost:8080, set `HINT_BACKEND_URL`. For example: `HINT_BACKEND_URL=http://localhost:18080 npm run dev`.
 
-For more information about developing the front-end see [src/app/static/README](https://github.com/hivtools/hint/blob/main/src/app/static/README.md)
+For more information about developing the front-end see [frontend/README](https://github.com/hivtools/hint/blob/main/frontend/README.md)
 
 #### Run up app with Auth0 authentication
 
@@ -81,7 +81,7 @@ by running `./src/gradlew -p src :generateDatabaseInterface:run` while the datab
 
 ### Versioning
 HINT Versions are recorded [here](NEWS.md). The latest version should match the value of currentHintVersion in
-`src/app/static/src/app/hintVersion.ts`
+`frontend/src/app/hintVersion.ts`
 
 If you make any change to the application which affects its functionality (i.e. anything other than a refactor, or
 documentation or CI change, you should update the version by adding an entry to NEWS.md and setting currentHintVersion).

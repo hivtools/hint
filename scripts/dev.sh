@@ -44,7 +44,8 @@ HERE=$(realpath "$(dirname "$0")")
 ROOT=$(realpath "$HERE/..")
 if [ "$WINDOWS" = 1 ]; then ROOT=$(cygpath -m "$ROOT"); fi
 CT=$ROOT/contract-tests
-APP_DIR=$ROOT/src/app            # the Kotlin app runs here: it finds static/public relative to it
+APP_DIR=$ROOT/src/app            # the Kotlin app ran here; the dev uploads and results folders are still under it
+FRONTEND=$ROOT/frontend
 
 # ---- one stack = one set of ports, folders and state. PORT_OFFSET makes a second one.
 PORT_OFFSET=${PORT_OFFSET:-0}
@@ -160,10 +161,10 @@ PY
 # The Python API serves the built front end (src/app/static/public), and Kotlin the login page from it. Built once;
 # after that, `npm run build && npm run copy` in src/app/static, or `npm run dev` for hot reload.
 ensure_frontend() {
-  if [ -f "$APP_DIR/static/public/index.html" ] && [ -f "$APP_DIR/static/public/login.ftl" ]; then return 0; fi
+  if [ -f "$FRONTEND/public/index.html" ] && [ -f "$FRONTEND/public/login.ftl" ]; then return 0; fi
   echo "building the frontend (first run)"
-  if [ ! -d "$APP_DIR/static/node_modules" ]; then (cd "$APP_DIR/static" && npm ci); fi
-  (cd "$APP_DIR/static" && npm run build && npm run copy)
+  if [ ! -d "$FRONTEND/node_modules" ]; then (cd "$FRONTEND" && npm ci); fi
+  (cd "$FRONTEND" && npm run build && npm run copy)
 }
 
 resolve_classpath() { # compiles the app if needed

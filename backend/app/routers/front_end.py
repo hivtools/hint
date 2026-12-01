@@ -1,6 +1,6 @@
 """The Vue app itself: its one HTML page, and the files the build makes, at /public/.
 
-The front-end build (`npm run build && npm run copy` in src/app/static) writes everything to one folder, `static_dir`:
+The front-end build (`npm run build && npm run copy` in frontend) writes everything to one folder, `static_dir`:
 
 - `index.html`: the page of the app. It has nothing in it but the tags that load the built JavaScript and CSS. It is the
   same for every user: the app asks GET /me who the user is when it starts.
@@ -39,7 +39,7 @@ from app.core.config import SettingsDep
 
 router = APIRouter(tags=["pages"], include_in_schema=False)
 
-# vue-router's routes (src/app/static/src/app/router.ts). Add a route there, add it here
+# vue-router's routes (frontend/src/app/router.ts). Add a route there, add it here
 APP_PAGES = ["/", "/projects", "/accessibility", "/privacy"]
 PAGE_CACHE_CONTROL = "no-cache"
 HASHED_ASSET_CACHE_CONTROL = "public, max-age=31536000, immutable"
@@ -67,7 +67,7 @@ async def app_page(request: Request, settings: SettingsDep) -> Response:
     if not (Path(settings.static_dir) / "index.html").is_file():
         # Only in development, before the first build: a deployed image has the built files
         return PlainTextResponse(
-            "The front end has not been built. Run `npm run build && npm run copy` in src/app/static.",
+            "The front end has not been built. Run `npm run build && npm run copy` in frontend.",
             status_code=503,
         )
     response = await _files(settings.static_dir).get_response("index.html", request.scope)

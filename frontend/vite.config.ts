@@ -12,7 +12,7 @@ import https from "node:https";
 // The build writes the files with hashed names to ./public/assets, and ./public/index.html with the tags for them.
 // The Python API sends ./public/index.html for the pages of the app (/, /projects, /accessibility, /privacy), and
 // serves ./public at /public/. The page has nothing in it for one user: the app asks GET /me.
-// The Python API makes the login and 404 pages (hint-py/app/templates). They use ./public/css/app.css, which the build
+// The Python API makes the login and 404 pages (backend/app/pages). They use ./public/css/app.css, which the build
 // writes with a fixed name. The build also still writes ./public/vite-assets.ftl, for the old Kotlin app's index.ftl
 // (`npm run copy` copies its templates to ./public), until the Kotlin app is deleted.
 

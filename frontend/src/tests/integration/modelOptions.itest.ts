@@ -15,11 +15,11 @@ describe("model options actions integration", () => {
         const commit = vi.fn();
         const dispatch = vi.fn();
 
-        let formData = getFormData("../testdata/malawi.geojson") ;
+        let formData = getFormData("testdata/malawi.geojson") ;
 
         await baselineActions.uploadShape({commit, dispatch, rootState} as any, formData);
 
-        formData = getFormData("../testdata/survey.csv") ;
+        formData = getFormData("testdata/survey.csv") ;
 
         await surveyActions.uploadSurvey({commit, dispatch, rootState} as any, formData);
     });
