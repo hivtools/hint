@@ -144,11 +144,12 @@ The code needs nothing for this: OpenTelemetry's handler is on the root logger o
 The code does not change (apart from the one choice in point 3). The image has the OpenTelemetry packages already. What
 to do is in the deployment, which is not in this repository ([hint-deploy-azure](https://github.com/hivtools/hint-deploy-azure)):
 
-1. **Start the API with the launcher.** Put `opentelemetry-instrument` in front of the command:
-   `uv run --frozen --no-dev opentelemetry-instrument fastapi run app/main.py --port 8000`. (Do not put it in the
-   `Dockerfile` for everyone: without a collector it logs errors, as it tries to send to `localhost:4317`.)
-2. **Set the variables**: `OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED=true`, `OTEL_SERVICE_NAME=hint`,
-   `OTEL_RESOURCE_ATTRIBUTES=deployment.environment=production`, and `OTEL_EXPORTER_OTLP_ENDPOINT` (point 3).
+1. **Start the API with the launcher.** The image's entrypoint (`docker/entrypoint.sh`) does this when
+   `OTEL_EXPORTER_OTLP_ENDPOINT` is set: it puts `opentelemetry-instrument` in front of `fastapi run`, and defaults
+   `OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED` to `true` and `OTEL_SERVICE_NAME` to `hint`. Without the
+   endpoint OpenTelemetry stays off: without a collector it logs errors, as it tries to send to `localhost:4317`.
+2. **Set the variables**: `OTEL_RESOURCE_ATTRIBUTES=deployment.environment=production`, and
+   `OTEL_EXPORTER_OTLP_ENDPOINT` (point 3).
    Keep `HINT_LOG_FORMAT` at `auto` (JSON in a container) so that the container logs are structured as well.
 3. **Give it somewhere to send to.** The architecture notes say the monitoring is Log Analytics and Application
    Insights. If the API runs in an Azure Container App, turn on the environment's
