@@ -1,0 +1,18 @@
+# Used by docker/Dockerfile (BuildKit reads <Dockerfile>.dockerignore). The build context is the whole repository, so
+# send only what the image needs.
+*
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/app
+!frontend
+!docker/entrypoint.sh
+**/__pycache__
+**/.pytest_cache
+frontend/node_modules
+frontend/public
+frontend/coverage
+frontend/testdata
+frontend/test-results
+frontend/playwright-report
+frontend/blob-report
+frontend/.eslintcache
