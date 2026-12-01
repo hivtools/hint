@@ -20,16 +20,26 @@ jobs:
                 ghcr-username: ${{ github.actor }}
                 ghcr-password: ${{ secrets.GITHUB_TOKEN }}
 
-            - name: Run deps
-              run: scripts/run-dependencies.sh
-
-            - name: Start Kotlin server
-              run: scripts/run-kotlin-server.sh
+            # The real dev ADR. The dev login has no Auth0 token, so the API calls ADR with ADR_TEST_KEY (an API token
+            # of the test user), and gets past the dev ADR's firewall with ADR_WAF_BYPASS_SECRET (docker-compose.yml)
+            - name: Start the dev stack
+              run: scripts/dev.sh up
               env:
-                # The server makes the ADR calls, so it needs the header secret
+                OTEL: 0
+                ADR_TEST_KEY: ${{ secrets.ADR_TEST_KEY }}
                 ADR_WAF_BYPASS_SECRET: ${{ secrets.ADR_WAF_BYPASS_SECRET }}
 
             - name: Test front end (ADR)
-              run: npm run test:adr-integration --prefix=src/app/static
-              env:
-                ADR_TEST_KEY: ${{ secrets.ADR_TEST_KEY }}
+              run: npm run test:adr-integration --prefix=frontend
+
+            - name: Save the logs of the dev stack
+              if: ${{ failure() }}
+              run: docker compose -p hint --profile app logs --no-color > containers.log 2>&1 || true
+
+            - name: Upload the logs of the dev stack
+              uses: actions/upload-artifact@v4
+              if: ${{ failure() }}
+              with:
+                name: dev-logs
+                path: containers.log
+                retention-days: 7

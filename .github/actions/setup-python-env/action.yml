@@ -1,5 +1,5 @@
 name: "Setup Python Environment"
-description: "Install uv and the hint-py dependencies"
+description: "Install uv and the backend dependencies"
 
 inputs:
   python-version:
@@ -7,7 +7,7 @@ inputs:
     default: "3.14"
   working-directory:
     description: "Directory containing pyproject.toml and uv.lock"
-    default: "hint-py"
+    default: "backend"
 
 runs:
   using: "composite"

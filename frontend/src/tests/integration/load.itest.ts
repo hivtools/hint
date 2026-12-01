@@ -1,0 +1,38 @@
+import {actions} from "../../app/store/load/actions";
+import {login, rootState} from "./integrationTest";
+import {actions as baselineActions} from "../../app/store/baseline/actions";
+import {getFormData} from "./helpers";
+
+describe("load actions", () => {
+
+    const realLocation = window.location;
+
+    beforeAll(async () => {
+        await login();
+        const commit = vi.fn();
+        const formData = getFormData("malawi.geojson");
+
+        await baselineActions.uploadShape({commit, dispatch: vi.fn(), rootState} as any, formData);
+
+        const mockLocationReload = vi.fn();
+        delete (window as any).location;
+        window.location = {reload: mockLocationReload} as any;
+    });
+
+    afterAll(() => {
+        window.location = realLocation as any;
+    });
+
+    it("can submit model output ZIP file", async () => {
+        const commit = vi.fn();
+        const dispatch = vi.fn()
+        const formData = getFormData("output.zip");
+        const state = {}
+
+        await actions.preparingRehydrate({commit, dispatch, state, rootState} as any, formData);
+
+        expect(commit.mock.calls[0][0].type).toBe("StartPreparingRehydrate");
+        expect(commit.mock.calls[1][0].type).toBe("RehydrateResultError");
+        expect(commit.mock.calls[1][0].payload).not.toBeNull();
+    });
+});

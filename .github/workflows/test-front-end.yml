@@ -21,17 +21,16 @@ jobs:
                 ghcr-password: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Lint
-              run: npm run lint:check --prefix=src/app/static -- --quiet
+              run: npm run lint:check --prefix=frontend -- --quiet
 
             - name: Type check
-              run: npm run type-check --prefix=src/app/static
+              run: npm run type-check --prefix=frontend
 
             - name: Front-end tests
-              run: npm run test:unit --prefix=src/app/static -- --run --coverage
+              run: npm run test:unit --prefix=frontend -- --run --coverage
 
             - name: CodeCov
               run: |
-                codecov -p . -f src/app/static/coverage/unit/*.json
-                codecov -p . -f src/app/static/coverage/integration/*.json
+                codecov -p . -f frontend/coverage/unit/*.json
               env:
                 CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}

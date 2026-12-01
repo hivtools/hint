@@ -20,18 +20,31 @@ jobs:
                 ghcr-username: ${{ github.actor }}
                 ghcr-password: ${{ secrets.GITHUB_TOKEN }}
 
-            - name: Run deps
-              run: scripts/run-dependencies.sh
-
-            - name: Start Kotlin server
-              run: scripts/run-kotlin-server.sh
+            # The integration tests call the API of the dev stack on :8080 (src/tests/integrationAppUrl.ts). ADR and
+            # the error-report flow are stand-ins (STUBS=1): the tests of the real dev ADR are in test-adr-front-end.yml
+            - name: Start the dev stack
+              run: scripts/dev.sh up
+              env:
+                OTEL: 0
+                STUBS: 1
 
             - name: Integration tests
-              run: npm run test:integration --prefix=src/app/static
+              run: npm run test:integration --prefix=frontend
+
+            - name: Save the logs of the dev stack
+              if: ${{ failure() }}
+              run: docker compose -p hint --profile app --profile stubs logs --no-color > containers.log 2>&1 || true
+
+            - name: Upload the logs of the dev stack
+              uses: actions/upload-artifact@v4
+              if: ${{ failure() }}
+              with:
+                name: dev-logs
+                path: containers.log
+                retention-days: 7
 
             - name: CodeCov
               run: |
-                codecov -p . -f src/app/static/coverage/unit/*.json
-                codecov -p . -f src/app/static/coverage/integration/*.json
+                codecov -p . -f frontend/coverage/integration/*.json
               env:
                 CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
