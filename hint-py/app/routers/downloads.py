@@ -9,33 +9,30 @@ from fastapi import APIRouter, Body
 from fastapi.responses import FileResponse, Response
 
 from app.clients.hintr_client import Hintr
-from app.core.schemas import FileType
+from app.core.errors import UnknownDownloadTypeError
 from app.services.task_results import Results
-from app.services.version_files import Files
 
 router = APIRouter(tags=["hintr"])
+
+# The types of download that the Vue app makes. hintr also takes "coarse_output", its own name for "coarse-output", so
+# that spelling is kept. hintr has other types (agyw) that nothing uses, and they are refused.
+DOWNLOAD_TYPES = frozenset({"spectrum", "coarse-output", "coarse_output", "summary", "comparison", "datapack"})
 
 
 @router.post("/download/submit/{download_type}/{task_id}")
 async def submit_download(
     download_type: str,
     task_id: str,
-    files: Files,
     hintr: Hintr,
     body: Annotated[dict[str, Any] | None, Body()] = None,
 ) -> Response:
-    """The body is what the browser sends (the state, notes and iso3), to which hint adds the VMMC file for some types.
-
-    The version is checked for every type, though only some use its files."""
-    payload = dict(body or {})
-    if download_type in ("spectrum", "datapack"):
-        # Only ever the version's own file: one in the browser's body is dropped if the version has none
-        vmmc = await files.get_file(FileType.VMMC)
-        if vmmc is None:
-            payload.pop("vmmc", None)
-        else:
-            payload["vmmc"] = vmmc
-    return (await hintr.submit_download(download_type, task_id, payload)).response()
+    """Queues a download of the outputs of a calibration. The body is what the browser sends (the state, notes and
+    iso3), and it goes to hintr as it is. The download is made from the calibration that hintr has, so it
+    does not use the version: no X-Version-Id header is needed."""
+    # Only the types that the Vue app makes, so hintr is not asked for one that nothing uses
+    if download_type not in DOWNLOAD_TYPES:
+        raise UnknownDownloadTypeError()
+    return (await hintr.submit_download(download_type, task_id, body or {})).response()
 
 
 @router.get("/download/result/{task_id}")
