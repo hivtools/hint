@@ -1,10 +1,10 @@
-"""The rows of `web_session` and `web_session_guest_version`. The rules (how long a session lasts, the cookie, the
-encryption of the token) are in app/services/web_sessions.py, this only reads and writes."""
+"""The rows of `web_session` and `web_session_guest_version`. The rules (how long a session lasts, the encryption of the
+token) are in app/services/web_sessions_service.py. This only reads and writes, and holds none of them."""
 
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import delete, insert, or_, select, update
+from sqlalchemy import delete, insert, select, update
 
 from app.db.database import DbSession
 from app.db.models import WebSession, WebSessionGuestVersion
@@ -48,19 +48,12 @@ class WebSessionRepository:
             )
         )
 
-    async def get_live_session(self, id_hash: bytes, *, now: datetime, created_after: datetime) -> WebSessionRow | None:
-        """The row, if its session has not ended at `now`: not idle for too long (`expires_at`), made after
-        `created_after`, and with an Auth0 token (if it has one) that still works. The ends are checked here, in the
-        query, so that a row that has ended and is still in the table lets nobody in. How long each one is, is decided
-        in app/services/web_sessions.py."""
+    async def get_live_session(self, id_hash: bytes, now: datetime) -> WebSessionRow | None:
+        """The row, if its session has not expired at `now`, so an expired row that is still in the table is never
+        given back."""
         row = (
             await self.db_session.execute(
-                select(WebSession).where(
-                    WebSession.id_hash == id_hash,
-                    WebSession.expires_at > now,
-                    WebSession.created_at > created_after,
-                    or_(WebSession.access_token_expires_at.is_(None), WebSession.access_token_expires_at > now),
-                )
+                select(WebSession).where(WebSession.id_hash == id_hash, WebSession.expires_at > now)
             )
         ).scalar_one_or_none()
         if row is None:
