@@ -8,6 +8,7 @@
 `./dev <command> --help` says more about one.
 """
 
+import hashlib
 import os
 import shutil
 import subprocess
@@ -16,19 +17,37 @@ import time
 import urllib.request
 from enum import StrEnum
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
+from typer.core import TyperGroup
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 FRONTEND = ROOT / "frontend"
 BACKEND = ROOT / "backend"
 # The pre-commit config is at the root, but it only checks backend/
 PRE_COMMIT = ["uv", "run", "pre-commit"]
 PRE_COMMIT_CONFIG = ["-c", "../.pre-commit-config.yaml"]
 
+# The commands for every day come first in `./dev --help`, and the others after them
+COMMON_COMMANDS = ["install", "up", "down", "logs", "test", "lint"]
+
+
+class HelpGroup(TyperGroup):
+    """Lists the commands in two groups, each with its whole one-line description."""
+
+    def format_commands(self, ctx: Any, formatter: Any) -> None:
+        rows = {name: command.get_short_help_str(limit=1000) for name, command in self.commands.items()}
+        others = [name for name in rows if name not in COMMON_COMMANDS]
+        for title, names in (("Commands", COMMON_COMMANDS), ("Other commands", others)):
+            with formatter.section(title):
+                formatter.write_dl([(name, rows[name]) for name in names])
+
+
 app = typer.Typer(
+    cls=HelpGroup,
     help=__doc__.split("\n\n")[0],
+    context_settings={"max_content_width": 120},
     no_args_is_help=True,
     add_completion=False,
     pretty_exceptions_enable=False,
@@ -55,7 +74,7 @@ def run(*cmd: str, cwd: Path = ROOT, env: dict[str, str] | None = None, check: b
 
 
 def child_env() -> dict[str, str]:
-    """This environment without the venv that `uv run dev.py` made for Typer, so that `uv run` in backend/ uses the
+    """This environment without the venv that `uv run scripts/dev.py` made for Typer, so that `uv run` in backend/ uses the
     backend's venv without a warning."""
     env = {name: value for name, value in os.environ.items() if name != "VIRTUAL_ENV"}
     script_bin = str(Path(sys.prefix) / ("Scripts" if sys.platform == "win32" else "bin"))
@@ -82,7 +101,7 @@ def uv(*args: str) -> None:
 class Stack:
     """One stack = one set of ports, folders and containers. PORT_OFFSET makes a second one."""
 
-    def __init__(self) -> None:
+    def __init__(self, real_model: bool = False) -> None:
         offset = int(os.environ.get("PORT_OFFSET", "0"))
         suffix = "" if offset == 0 else f"-{offset}"
         self.project = f"hint{suffix}"
@@ -117,6 +136,9 @@ class Stack:
             # The Python API sends its logs and traces to the dashboard (the `otel` service), and so does hintr
             "OTEL": "1" if self.otel else "",
             "HINTR_TRACES_EXPORTER": "otlp" if self.otel else "none",
+            # A change recreates the `frontend` container at the next `up`, which then installs the new packages
+            "PACKAGE_LOCK_SHA256": hashlib.sha256((FRONTEND / "package-lock.json").read_bytes()).hexdigest(),
+            "USE_MOCK_MODEL": "false" if real_model else "true",
         }
         if self.stubs:
             self.env |= {
@@ -205,7 +227,7 @@ def build_frontend() -> None:
 # ---- commands
 
 
-@app.command()
+@app.command(short_help="Install the dependencies on your machine, and the git hook.")
 def install() -> None:
     """Install the dependencies of the backend (uv sync) and of the front end (npm ci), and the git hooks."""
     uv("sync")
@@ -213,19 +235,25 @@ def install() -> None:
     run(*PRE_COMMIT, "install", *PRE_COMMIT_CONFIG, cwd=BACKEND)
 
 
-@app.command()
+REAL_MODEL_HELP = "hintr runs the real Naomi model instead of the mock one. A fit then takes minutes, not seconds."
+
+
+@app.command(short_help="Start the stack, with hot reload: http://localhost:5173")
 def up(
     built: Annotated[
         bool,
         typer.Option(
             "--built",
-            help="No Vite dev server: build the front end into frontend/public if it is out of date, for the API to "
-            "serve on :8080. CI uses this for the integration and browser tests.",
+            help="The front end as it is deployed: built into frontend/public (when it is out of date) and served by "
+            "the API on :8080, with no Vite dev server and no hot reload for it. CI uses this for the integration and "
+            "browser tests.",
         ),
     ] = False,
+    real_model: Annotated[bool, typer.Option("--real-model", help=REAL_MODEL_HELP)] = False,
 ) -> None:
     """Start the whole stack: postgres (migrated, with the dev users), redis, hintr (mock model), the Python API and
-    the Vite dev server. The API and the front end reload when you change their code.
+    the Vite dev server. The API and the front end reload when you change their code. Run it again after a change to
+    the dependencies (uv.lock, package-lock.json): it installs them in the containers.
 
     Browse to http://localhost:5173 (the hot-reloaded front end) and log in with a dev user button.
 
@@ -234,11 +262,11 @@ def up(
       PORT_OFFSET=10000    a second, independent stack: every port and folder is shifted by the offset
       OTEL=0               no OpenTelemetry dashboard
       STUBS=1              stand-ins for ADR and the error-report flow (scripts/stubs.py), as in CI
-      NO_PULL=1            do not pull the latest images first
+      NO_PULL=1            do not pull the latest images (up and deps pull them by default)
       HINTR_VERSION=<tag>  this hintr image, instead of the one in scripts/hintr_version
       WATCH_POLLING=true   look for changed files every so often (the default on Windows)
     """
-    stack = Stack()
+    stack = Stack(real_model=real_model)
     profiles = ["app", *([] if built else ["frontend"]), *stack.optional_profiles]
     stack.pull(profiles)
     stack.make_dirs()
@@ -252,23 +280,24 @@ def up(
     else:
         typer.echo(f"Ready: http://localhost:{stack.vite_port}  (hot reload; log in with a dev user button)")
         typer.echo(f"       The API is on :{stack.app_port}, and serves the last `./dev build` there.")
-    typer.echo(f"       hintr :{stack.hintr_port}, postgres :{stack.db_port}")
+    model = "the real model" if real_model else "mock model"
+    typer.echo(f"       hintr :{stack.hintr_port} ({model}), postgres :{stack.db_port}")
     if stack.otel:
         typer.echo(f"OpenTelemetry dashboard (the Python API and hintr): http://localhost:{stack.otel_ui_port}")
 
 
-@app.command()
-def deps() -> None:
+@app.command(short_help="Start only postgres, redis and hintr.")
+def deps(real_model: Annotated[bool, typer.Option("--real-model", help=REAL_MODEL_HELP)] = False) -> None:
     """Start only postgres (migrated, with the dev users), redis and hintr: e.g. for the backend tests on Postgres, or
-    for `./dev api`."""
-    stack = Stack()
+    for `./dev backend`."""
+    stack = Stack(real_model=real_model)
     stack.pull([])
     stack.make_dirs()
     stack.compose("up", "-d", "--wait", profiles=[])
     typer.echo(f"Ready: postgres :{stack.db_port}, hintr :{stack.hintr_port}")
 
 
-@app.command()
+@app.command(short_help="Stop the stack and delete its data.")
 def down() -> None:
     """Stop and remove everything `up` started: the containers, the database, and the uploads and results.
 
@@ -289,7 +318,7 @@ def down() -> None:
     typer.echo("stack removed")
 
 
-@app.command()
+@app.command(short_help="Follow the logs of the stack, or of one container.")
 def logs(
     service: Annotated[str | None, typer.Argument(help="backend, frontend, hintr, db, redis, ...")] = None,
 ) -> None:
@@ -304,7 +333,7 @@ def logs(
     stack.compose("logs", "-f", "--tail", "50", service, profiles=EVERY_PROFILE)
 
 
-@app.command()
+@app.command(short_help="Run the Vite dev server on your machine, not in docker.")
 def frontend() -> None:
     """Run the Vite dev server on this machine (not in docker), against the API of the stack. `./dev up` runs one in
     docker already: this is for when you want it outside, e.g. with `./dev up --built`."""
@@ -313,15 +342,15 @@ def frontend() -> None:
     npm("run", "dev", env={"HINT_BACKEND_URL": f"http://localhost:{stack.app_port}"})
 
 
-@app.command()
+@app.command(short_help="Build the front end for the API to serve on :8080.")
 def build() -> None:
     """Build the front end into frontend/public, which the API serves on :8080 (type check and build at the same
     time)."""
     build_frontend()
 
 
-@app.command()
-def api(
+@app.command(short_help="Run the Python API on your machine, not in docker.")
+def backend(
     otel: Annotated[bool, typer.Option("--otel", help="Send the logs and traces to the local dashboard.")] = False,
 ) -> None:
     """Run the Python API on this machine (not in docker) with auto reload, on :8000. Interactive API docs at /docs.
@@ -346,7 +375,7 @@ class Part(StrEnum):
     backend = "backend"
 
 
-@app.command()
+@app.command(short_help="Lint, format and type check, fixing what can be fixed.")
 def lint(
     part: Annotated[Part | None, typer.Argument(help="Only this part. Both when left out.")] = None,
     check: Annotated[bool, typer.Option("--check", help="Do not change any file, only report (as CI does).")] = False,
@@ -386,6 +415,7 @@ TESTS_HELP = """Run tests: these, or the unit tests of both the backend and the 
 
 @app.command(
     help=TESTS_HELP,
+    short_help="Run the unit tests, or other tests by name.",
     context_settings={"allow_extra_args": True, "ignore_unknown_options": True},
     epilog="Anything after the name goes to the test runner, e.g. `./dev test backend -k login` or "
     "`./dev test e2e smoke.spec.ts`.",
@@ -423,7 +453,7 @@ def test(
             run(*pytest, "-m", "github_live", *extra, cwd=BACKEND)
 
 
-@app.command()
+@app.command(short_help="Build the docker image that is deployed.")
 def image(tag: Annotated[str, typer.Option(help="The tag of the image.")] = "hint") -> None:
     """Build the docker image that is deployed: the Python API with the built front end."""
     run("docker", "build", "-f", "docker/Dockerfile", "-t", tag, ".")

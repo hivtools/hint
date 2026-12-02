@@ -72,10 +72,10 @@ there is one path for all of them, and OpenTelemetry's handler (if it is on) get
 - `auto`: `console` in a terminal, `json` when stderr is not one (in a container, a pipe or a file).
 
 ```
-./dev api                                  # in a terminal: coloured lines
-HINT_LOG_FORMAT=json ./dev api             # JSON, one object for each message
-HINT_LOG_FORMAT=json ./dev api 2>&1 | jq -R 'fromjson? // .'    # JSON, read with jq (the banner that `fastapi dev` prints is left as it is)
-HINT_LOG_LEVEL=debug ./dev api
+./dev backend                                  # in a terminal: coloured lines
+HINT_LOG_FORMAT=json ./dev backend             # JSON, one object for each message
+HINT_LOG_FORMAT=json ./dev backend 2>&1 | jq -R 'fromjson? // .'    # JSON, read with jq (the banner that `fastapi dev` prints is left as it is)
+HINT_LOG_LEVEL=debug ./dev backend
 ```
 
 In the development stack (`./dev up`) the Python API logs in the `console` format, as `docker compose logs`
@@ -118,7 +118,7 @@ To see them locally there is a dashboard (the [.NET Aspire dashboard](https://le
 Docker, keeps what it gets in memory, has no login and only listens on this machine):
 
 ```
-./dev api --otel   # start the dashboard (http://localhost:18888), and run the API as `./dev api` does, sending to it
+./dev backend --otel   # start the dashboard (http://localhost:18888), and run the API as `./dev backend` does, sending to it
                    # Look at "Structured logs" and "Traces". `./dev down` stops the dashboard.
 ```
 
@@ -128,7 +128,7 @@ In the development stack (`./dev up`) this is on already, and `up` prints the ad
 To see what would be sent without a dashboard, print it instead:
 `OTEL_LOGS_EXPORTER=console OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED=true uv run opentelemetry-instrument fastapi dev app/main.py`.
 
-What `./dev api --otel` does is to start the API with `opentelemetry-instrument` and these settings:
+What `./dev backend --otel` does is to start the API with `opentelemetry-instrument` and these settings:
 
 | Variable                                           | Value                     | Why                                        |
 |----------------------------------------------------|---------------------------|--------------------------------------------|
@@ -184,7 +184,7 @@ The commands are in `./dev` at the root of the repository (see the [main README]
 | Command                   | When to run it                                                                        |
 |---------------------------|---------------------------------------------------------------------------------------|
 | `./dev up`                | The whole stack, with the API in docker, reloading itself when the code changes.      |
-| `./dev api`               | The API on your machine with auto reload, on :8000, against `./dev deps`. Interactive API docs are at `/docs`. |
+| `./dev backend`               | The API on your machine with auto reload, on :8000, against `./dev deps`. Interactive API docs are at `/docs`. |
 | `./dev test backend`      | While developing. Runs pytest with coverage (`coverage.xml` is what CI uploads). Extra arguments go to pytest. |
 | `./dev lint backend`      | Before pushing. Runs every commit hook over all files, plus a check that `uv.lock` is up to date. |
 | `./dev --help`            | List the available commands.                                                          |
@@ -374,7 +374,7 @@ the downloads (`application/octet-stream`) and not files that are compressed alr
 
 | Setting                  | Default                     | What it is                                                         |
 |--------------------------|-----------------------------|--------------------------------------------------------------------|
-| `HINT_STATIC_DIR`        | `../frontend/public`        | The built front end. The default is right for `./dev api`.         |
+| `HINT_STATIC_DIR`        | `../frontend/public`        | The built front end. The default is right for `./dev backend`.         |
 | `HINT_APPLICATION_TITLE` | `Naomi`                     | The title of the app, from `GET /me`.                              |
 
 The dev stack mounts the build output in the container, so a new build is served at once. For hot reload, use the

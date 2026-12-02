@@ -1,3 +1,3 @@
 @echo off
-rem The development commands: dev --help (dev.py)
-uv run --quiet "%~dp0dev.py" %*
+rem The development commands: dev --help (scripts/dev.py)
+uv run --quiet "%~dp0scripts\dev.py" %*

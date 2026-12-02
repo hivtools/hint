@@ -10,7 +10,8 @@ prevalence, ART coverage, and HIV incidence via the [hintr package](https://gith
 - `backend/`: the Python (FastAPI) API, which also serves the built Vue app (see [backend/README.md](backend/README.md))
 - `docker/`: the image that is deployed
 - `docker-compose.yml`: the development stack
-- `dev.py` (run it with `./dev`): the development commands
+- `dev` and `scripts/dev.py`: the development commands (`./dev --help`)
+- `scripts/stubs.py`: stand-ins for ADR and the error-report flow, for the tests in CI (`STUBS=1 ./dev up`)
 
 ### URL
 
@@ -36,26 +37,45 @@ The front end and the Python API both reload themselves when you change their co
 `backend/` in its containers. The Vite dev server sends the page of the app itself, with the code from `frontend/src`,
 and sends every other request (and the login page) to the Python API.
 
-`./dev down` stops the stack and removes its data. `./dev logs [container]` follows the logs. `./dev up --help` lists
-the settings, e.g. `PORT_OFFSET=10000 ./dev up` for a second stack on other ports.
+`./dev down` stops the stack and removes its data. `./dev logs [container]` follows the logs. `./dev up` pulls the latest
+images of hintr and the database each time (`NO_PULL=1` skips that). `./dev up --help` lists the settings, e.g.
+`PORT_OFFSET=10000 ./dev up` for a second stack on other ports.
 
-All the commands (`./dev --help`):
+The commands (`./dev --help`, and `./dev <command> --help` for one):
 
 ```
-./dev install                 uv sync, npm ci and the git hook
-./dev up [--built]            the stack, with hot reload; --built: no Vite, the built front end on :8080 (as CI)
-./dev deps                    only postgres, redis and hintr
-./dev down                    stop the stack and remove its data
-./dev logs [container]        follow the logs: backend, frontend, hintr, db, ...
-./dev build                   build the front end into frontend/public, which the API serves on :8080
-./dev frontend                the Vite dev server on this machine instead of in docker
-./dev api [--otel]            the Python API on this machine instead of in docker
-./dev lint [frontend|backend] [--check]
-./dev test [name] [args]      no name: the unit tests of both; see ./dev test --help
-./dev image                   build the deployed docker image
+./dev install                     install the dependencies on your machine, and the git hook
+./dev up                          start the stack, with hot reload: http://localhost:5173
+./dev up --real-model             ... with the real Naomi model in hintr instead of the mock one (a fit takes minutes)
+./dev up --built                  ... with the front end as it is deployed: built, and served by the API on :8080
+./dev down                        stop the stack and delete its data
+./dev logs [container]            follow the logs: backend, frontend, hintr, db, ...
+./dev test [name] [args]          the unit tests of both, or other tests by name (see Testing below)
+./dev lint [frontend|backend]     lint, format and type check, fixing what can be fixed (--check: report only, as CI)
 ```
 
-`./dev` runs `uv run dev.py`; on Windows' cmd or PowerShell, `dev` runs `dev.cmd`, which does the same.
+Less often:
+
+```
+./dev deps                        only postgres, redis and hintr
+./dev backend [--otel]            the Python API on your machine instead of in docker, on :8000 (with ./dev deps)
+./dev frontend                    the Vite dev server on your machine instead of in docker
+./dev build                       build the front end into frontend/public, which the API serves on :8080
+./dev image                       build the docker image that is deployed
+```
+
+`./dev` runs `uv run scripts/dev.py`; on Windows' cmd or PowerShell, `dev` runs `dev.cmd`, which does the same.
+
+#### Adding a dependency
+
+Add it with the usual tool, and commit the lock file with it:
+
+- backend: `uv add <package>` (or `uv add --dev <package>`) in `backend/`
+- front end: `npm install <package>` (or `npm install -D <package>`) in `frontend/`
+
+Then run `./dev up` again: it installs the new dependencies in the containers. After pulling someone else's change to
+`backend/uv.lock` or `frontend/package-lock.json`, run `./dev install` for your own copies (for your editor and the
+tests), and `./dev up`.
 
 #### Windows
 

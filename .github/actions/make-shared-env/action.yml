@@ -44,7 +44,7 @@ runs:
       with:
         node-version: 24
 
-    # For ./dev (dev.py), which runs the stack and the tests
+    # For ./dev (scripts/dev.py), which runs the stack and the tests
     - name: Install uv
       uses: astral-sh/setup-uv@v7
 
