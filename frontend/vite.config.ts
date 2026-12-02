@@ -2,7 +2,8 @@ import {defineConfig, Plugin, ViteDevServer} from "vite";
 import vue from "@vitejs/plugin-vue";
 import vueDevTools from "vite-plugin-vue-devtools";
 import browserslistToEsbuild from "browserslist-to-esbuild";
-import {readFileSync} from "node:fs";
+import {existsSync, readFileSync, statSync} from "node:fs";
+import {extname, resolve, sep} from "node:path";
 import {fileURLToPath} from "node:url";
 import http, {IncomingMessage, ServerResponse} from "node:http";
 import https from "node:https";
@@ -26,7 +27,7 @@ const base = "/public/";
 // The pages of the app (vue-router's routes). The Python API sends index.html for each.
 const appPages = new Set(["/", "/projects", "/accessibility", "/privacy"]);
 
-// The URL of the back end (the Python API of the dev stack) for `npm run dev`.
+// The URL of the back end (the Python API of the dev stack) for the dev server. `./dev up` sets it in docker.
 const backendUrl = new URL(process.env.HINT_BACKEND_URL || "http://localhost:8080");
 
 // Requests that the Vite dev server answers itself. It sends all other requests to the back end.
@@ -112,6 +113,22 @@ const sendLoginCss = async (server: ViteDevServer, res: ServerResponse) => {
     res.end(css.default);
 };
 
+// The images and the favicon (./assets), which `npm run copy` copies to ./public for the build. The dev server sends
+// them from ./assets, so that the pages have them before the first build.
+const assetsDir = fileURLToPath(new URL("./assets", import.meta.url));
+const assetTypes: Record<string, string> = {".png": "image/png", ".ico": "image/x-icon", ".svg": "image/svg+xml"};
+const assetFile = (path: string) => {
+    if (!path.startsWith(base)) {
+        return null;
+    }
+    const file = resolve(assetsDir, "." + decodeURIComponent(path.slice(base.length - 1)));
+    return file.startsWith(assetsDir + sep) && existsSync(file) && statSync(file).isFile() ? file : null;
+};
+const sendAsset = (file: string, res: ServerResponse) => {
+    res.setHeader("Content-Type", assetTypes[extname(file)] || "application/octet-stream");
+    res.end(readFileSync(file));
+};
+
 // Dev server only. Sends the page of the app itself (with hot reload), and gets the other pages (login) from the
 // back end. All other requests go to the back end through the proxy below.
 const devPages = (): Plugin => ({
@@ -125,6 +142,8 @@ const devPages = (): Plugin => ({
                 next();
             } else if (path === `${base}css/app.css`) {
                 sendLoginCss(server, res).catch(next);
+            } else if (assetFile(path)) {
+                sendAsset(assetFile(path)!, res);
             } else if (appPages.has(path)) {
                 sendAppPage(server, req, res).catch(next);
             } else if ((req.headers.accept || "").includes("text/html")) {
@@ -209,6 +228,10 @@ export default defineConfig(({command}) => ({
         }
     },
     server: {
+        // HINT_WATCH_POLLING=true (`./dev up --watch-polling`): look for changed files every half second, instead of
+        // waiting to be told. For a dev server in docker that cannot see the changes made on the host (Docker Desktop on
+        // Windows, with the code on C:)
+        watch: process.env.HINT_WATCH_POLLING === "true" ? {usePolling: true, interval: 500} : undefined,
         proxy: {
             [notVitePaths]: {
                 target: backendUrl.origin,

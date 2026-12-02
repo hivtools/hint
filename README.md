@@ -9,7 +9,9 @@ prevalence, ART coverage, and HIV incidence via the [hintr package](https://gith
 - `frontend/`: the Vue app (see [frontend/README.md](frontend/README.md))
 - `backend/`: the Python (FastAPI) API, which also serves the built Vue app (see [backend/README.md](backend/README.md))
 - `docker/`: the image that is deployed
-- `docker-compose.yml` and `scripts/dev.sh`: the development stack
+- `docker-compose.yml`: the development stack
+- `dev` and `scripts/dev.py`: the development commands (`./dev --help`)
+- `scripts/stubs.py`: stand-ins for ADR and the error-report flow, for the tests in CI (`./dev up --stubs`)
 
 ### URL
 
@@ -19,25 +21,83 @@ prevalence, ART coverage, and HIV incidence via the [hintr package](https://gith
 
 Requirements:
 * Docker
+* [uv](https://docs.astral.sh/uv/)
 * Node and npm (the version in `frontend/.nvmrc`)
-* [uv](https://docs.astral.sh/uv/), for the backend
-* coreutils or [realpath](https://github.com/harto/realpath-osx) (Mac users only)
+
+On Windows, use WSL: see [Windows](#windows) below.
 
 1. Clone this repo
-1. Run `npm install` from `frontend`
-1. Run `./scripts/dev.sh up`. It builds the front end the first time, and starts everything in docker:
-[hint-db](https://github.com/hivtools/hint-db/), [hintr](https://github.com/hivtools/hintr) (mock model) and the
-Python API (`backend/`), which serves the app on port 8080. Open http://localhost:8080 and log in with one of the dev
-user buttons (`HINT_DEV_USERS` in `docker-compose.yml`). `./scripts/dev.sh down` stops it. Run `./scripts/dev.sh` to
-see the other commands.
+1. Run `./dev install` (`uv sync`, `npm ci` and the git hook)
+1. Run `./dev up`. It starts everything in docker: [hint-db](https://github.com/hivtools/hint-db/),
+   [hintr](https://github.com/hivtools/hintr) (mock model), the Python API (`backend/`) on port 8080 and the Vite dev
+   server on port 5173. Open **http://localhost:5173** and log in with one of the dev user buttons (`HINT_DEV_USERS` in
+   `docker-compose.yml`).
 
-After a change to the front end, run `npm run build && npm run copy` in `frontend`: the Python API serves the
-new build at once. To run the front end with hot reload instead, run `npm run dev` in `frontend` and open the URL
-that Vite shows (usually http://localhost:5173). The Vite dev server sends the page of the app itself, with the code
-from `frontend/src`. It sends all other requests (and the login page) to the Python API. If the API is not at
-http://localhost:8080, set `HINT_BACKEND_URL`. For example: `HINT_BACKEND_URL=http://localhost:18080 npm run dev`.
+The front end and the Python API both reload themselves when you change their code: the stack mounts `frontend/` and
+`backend/` in its containers. The Vite dev server sends the page of the app itself, with the code from `frontend/src`,
+and sends every other request (and the login page) to the Python API.
 
-The Python API reloads itself when its code changes (the dev stack mounts `backend/` in its container).
+`./dev down` stops the stack and removes its data. `./dev logs [container]` follows the logs. `./dev up` pulls the latest
+images of hintr and the database each time (`--no-pull` skips that). `./dev up --help` lists its options.
+
+`PORT_OFFSET=10000 ./dev up` starts a second, independent stack on other ports. It is an environment variable, not an
+option, because every command must talk to the same stack: `export PORT_OFFSET=10000` in a terminal, and `./dev logs`,
+`./dev test`, `./dev down` and the others in that terminal all use the second stack.
+
+The commands (`./dev --help`, and `./dev <command> --help` for one):
+
+```
+./dev install                     install the dependencies on your machine, and the git hook
+./dev up                          start the stack, with hot reload: http://localhost:5173
+./dev up --real-model             ... with the real Naomi model in hintr instead of the mock one (a fit takes minutes)
+./dev up --built                  ... with the front end as it is deployed: built, and served by the API on :8080
+./dev down                        stop the stack and delete its data
+./dev logs [container]            follow the logs: backend, frontend, hintr, db, ...
+./dev test [name] [args]          the unit tests of both, or other tests by name (see Testing below)
+./dev lint [frontend|backend]     lint, format and type check, fixing what can be fixed (--check: report only, as CI)
+```
+
+Less often:
+
+```
+./dev deps                        only postgres, redis and hintr
+./dev backend [--otel]            the Python API on your machine instead of in docker, on :8000 (with ./dev deps)
+./dev frontend                    the Vite dev server on your machine instead of in docker
+./dev build                       build the front end into frontend/public, which the API serves on :8080
+./dev image                       build the docker image that is deployed
+```
+
+For tab completion of the commands, options, test names and containers, run `./dev --install-completion` once (bash or
+zsh), and open a new terminal.
+
+`./dev` runs `uv run scripts/dev.py`; on Windows' cmd or PowerShell, `dev` runs `dev.cmd`, which does the same.
+
+#### Adding a dependency
+
+Add it with the usual tool, and commit the lock file with it:
+
+- backend: `uv add <package>` (or `uv add --dev <package>`) in `backend/`
+- front end: `npm install <package>` (or `npm install -D <package>`) in `frontend/`
+
+Then run `./dev up` again: it installs the new dependencies in the containers. After pulling someone else's change to
+`backend/uv.lock` or `frontend/package-lock.json`, run `./dev install` for your own copies (for your editor and the
+tests), and `./dev up`.
+
+#### Windows
+
+Develop inside [WSL 2](https://learn.microsoft.com/windows/wsl/install), with the code in WSL's own file system.
+Docker Desktop cannot tell the containers when a file on `C:` changes, and reads it slowly, so with the code on `C:` the
+reloading is slow (`./dev` then makes the containers look for changes every half second).
+
+1. Install WSL 2 with Ubuntu, and Docker Desktop. In Docker Desktop's settings, turn on Resources > WSL integration for
+   Ubuntu.
+1. In Ubuntu: install uv and Node (e.g. with [nvm](https://github.com/nvm-sh/nvm)), and clone this repo into your home
+   folder (e.g. `~/hint`, not `/mnt/c/...`).
+1. Install VS Code on Windows, with the
+   [WSL extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-wsl). Open the repo with
+   `code .` from Ubuntu (or with "Connect to WSL" in VS Code). VS Code runs its terminal, its extensions, the tests and
+   the debugger in Ubuntu, so everything (`./dev up`, the tests, git) happens in that window.
+1. Use your Windows browser: http://localhost:5173 reaches the stack in WSL.
 
 #### Run up app with Auth0 authentication
 
@@ -48,12 +108,19 @@ settings in `docker-compose.yml` (option B there) and comment out `HINT_DEV_USER
 
 ### Testing
 
-- Backend: `make test` in `backend/` (see [backend/README.md](backend/README.md), also for the tests on Postgres and
-  the tests against the real dev ADR, which need `ADR_TEST_KEY`)
-- Front end: `npm run test:unit` in `frontend/`, and against the dev stack the integration tests
-  (`npm run test:integration`, and `npm run test:adr-integration` for the real dev ADR) and the browser tests
-  (Playwright, `npm run test:e2e`). CI starts the stack for the integration and browser tests with stand-ins for ADR and
-  the error-report flow: `STUBS=1 ./scripts/dev.sh up` (see [frontend/README.md](frontend/README.md))
+`./dev test` runs the unit tests of the backend and the front end. `./dev test <name>` runs one set:
+
+- `backend`, `frontend`: the unit tests
+- `integration`: the front end against the API of the stack (`./dev up`)
+- `e2e`: the browser tests (Playwright), against the built front end (`./dev up --built`)
+- `adr`, `adr-integration`, `github`: against the real dev ADR or GitHub (they need `ADR_TEST_KEY` or
+  `HINT_GITHUB_TEST_TOKEN`, see [backend/README.md](backend/README.md))
+
+Anything after the name goes to the test runner: `./dev test backend -k login`, `./dev test e2e smoke.spec.ts`. CI
+starts the stack for the integration and browser tests with stand-ins for ADR and the error-report flow:
+`./dev up --built --stubs` (see [frontend/README.md](frontend/README.md)).
+
+`./dev lint` lints, formats and type checks both, fixing what it can (`--check` only reports, as CI does).
 
 ### Versioning
 HINT Versions are recorded [here](NEWS.md). The latest version should match the value of currentHintVersion in
@@ -83,7 +150,7 @@ The image listens on port 8080. It is configured with `HINT_*` environment varia
 the uploads folder at `/uploads` and hintr's results at `/results`, shared with hintr at the same paths. The deployment
 is in [hint-deploy-azure](https://github.com/hivtools/hint-deploy-azure).
 
-To try a built image with the dev stack's dependencies (`./scripts/dev.sh deps`):
+To try a built image with the dev stack's dependencies (`./dev deps`). `./dev image` builds one locally, as `hint`:
 
 ```
 docker run --rm -p 8080:8080 --network hint_default -v "$PWD/.dev/uploads:/uploads" -v "$PWD/.dev/results:/results" \

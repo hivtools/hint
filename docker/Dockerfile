@@ -17,7 +17,7 @@ WORKDIR /frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
-# build-only: CI checks the types (npm run type-check), so the image does not do it again
+# build-only: CI checks the types (./dev lint frontend), so the image does not do it again
 RUN npm run build-only && npm run copy
 
 # ---- Python and the locked dependencies of the API, in /opt/venv

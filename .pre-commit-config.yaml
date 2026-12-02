@@ -1,5 +1,5 @@
-# Only covers backend/. The front end has its own lint (npm run lint:check in frontend/).
-# Install with `make install` from backend/.
+# Only covers backend/. The front end has its own lint (`./dev lint frontend`).
+# `./dev install` installs it as a git hook. `./dev lint backend` runs it over every file.
 files: ^backend/
 default_install_hook_types: [pre-commit, pre-push]
 

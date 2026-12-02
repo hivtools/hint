@@ -20,14 +20,11 @@ jobs:
                 ghcr-username: ${{ github.actor }}
                 ghcr-password: ${{ secrets.GITHUB_TOKEN }}
 
-            - name: Lint
-              run: npm run lint:check --prefix=frontend -- --quiet
-
-            - name: Type check
-              run: npm run type-check --prefix=frontend
+            - name: Lint and type check
+              run: ./dev lint frontend --check
 
             - name: Front-end tests
-              run: npm run test:unit --prefix=frontend -- --run --coverage
+              run: ./dev test frontend --coverage
 
             - name: CodeCov
               run: |

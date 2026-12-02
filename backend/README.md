@@ -72,14 +72,14 @@ there is one path for all of them, and OpenTelemetry's handler (if it is on) get
 - `auto`: `console` in a terminal, `json` when stderr is not one (in a container, a pipe or a file).
 
 ```
-make run                                  # in a terminal: coloured lines
-HINT_LOG_FORMAT=json make run             # JSON, one object for each message
-HINT_LOG_FORMAT=json make run 2>&1 | jq -R 'fromjson? // .'    # JSON, read with jq (the banner that `fastapi dev` prints is left as it is)
-HINT_LOG_LEVEL=debug make run
+./dev backend                                  # in a terminal: coloured lines
+HINT_LOG_FORMAT=json ./dev backend             # JSON, one object for each message
+HINT_LOG_FORMAT=json ./dev backend 2>&1 | jq -R 'fromjson? // .'    # JSON, read with jq (the banner that `fastapi dev` prints is left as it is)
+HINT_LOG_LEVEL=debug ./dev backend
 ```
 
-In the development stack (`scripts/dev.sh up`) the Python API logs in the `console` format, as `docker compose logs`
-is not a terminal. `HINT_LOG_FORMAT=json scripts/dev.sh up` changes that.
+In the development stack (`./dev up`) the Python API logs in the `console` format, as `docker compose logs`
+is not a terminal. `HINT_LOG_FORMAT=json ./dev up` changes that.
 
 In tests, `caplog` sees the messages, and the fields are attributes of the records: `record.getMessage()` is the message
 and `record.project` is the field `project`.
@@ -118,18 +118,17 @@ To see them locally there is a dashboard (the [.NET Aspire dashboard](https://le
 Docker, keeps what it gets in memory, has no login and only listens on this machine):
 
 ```
-make otel-up      # start the dashboard: http://localhost:18888
-make run-otel     # run the API as `make run` does, sending to it. Look at "Structured logs" and "Traces"
-make otel-down    # stop the dashboard
+./dev backend --otel   # start the dashboard (http://localhost:18888), and run the API as `./dev backend` does, sending to it
+                   # Look at "Structured logs" and "Traces". `./dev down` stops the dashboard.
 ```
 
-In the development stack (`scripts/dev.sh up`) this is on already, and `up` prints the address of the dashboard.
-`OTEL=0 scripts/dev.sh up` starts the stack without it.
+In the development stack (`./dev up`) this is on already, and `up` prints the address of the dashboard.
+`./dev up --no-otel` starts the stack without it.
 
 To see what would be sent without a dashboard, print it instead:
 `OTEL_LOGS_EXPORTER=console OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED=true uv run opentelemetry-instrument fastapi dev app/main.py`.
 
-What `make run-otel` does is to start the API with `opentelemetry-instrument` and these settings:
+What `./dev backend --otel` does is to start the API with `opentelemetry-instrument` and these settings:
 
 | Variable                                           | Value                     | Why                                        |
 |----------------------------------------------------|---------------------------|--------------------------------------------|
@@ -170,22 +169,25 @@ check a new field before you log it.
 ## First time setup
 
 ```
-make install
+./dev install          # from the root of the repository
 ```
 
-This creates the virtual environment and installs the git hooks:
+This creates the virtual environment (and installs the front end's packages) and installs the git hooks:
 
 - **on commit**: ruff (lint and format), ty (type check) and some file hygiene checks
 - **on push**: pytest
 
 ## Day to day
 
-| Command      | When to run it                                                                        |
-|--------------|---------------------------------------------------------------------------------------|
-| `make run`   | Run the API locally with auto reload. Interactive API docs are at `/docs`.            |
-| `make test`  | While developing. Runs pytest with coverage (`coverage.xml` is what CI uploads).      |
-| `make check` | Before pushing. Runs every commit hook over all files, plus a check that `uv.lock` is up to date. |
-| `make`       | List the available commands.                                                          |
+The commands are in `./dev` at the root of the repository (see the [main README](../README.md)).
+
+| Command                   | When to run it                                                                        |
+|---------------------------|---------------------------------------------------------------------------------------|
+| `./dev up`                | The whole stack, with the API in docker, reloading itself when the code changes.      |
+| `./dev backend`               | The API on your machine with auto reload, on :8000, against `./dev deps`. Interactive API docs are at `/docs`. |
+| `./dev test backend`      | While developing. Runs pytest with coverage (`coverage.xml` is what CI uploads). Extra arguments go to pytest. |
+| `./dev lint backend`      | Before pushing. Runs every commit hook over all files, plus a check that `uv.lock` is up to date. |
+| `./dev --help`            | List the available commands.                                                          |
 
 Add a dependency with `uv add <package>` (or `uv add --dev <package>` for dev tools) and commit the changed
 `pyproject.toml` and `uv.lock`.
@@ -196,13 +198,13 @@ The endpoints `/adr/datasets`, `/adr/orgs` and others call ADR, the UNAIDS data 
 `/adr/shape`, `/adr/population`, `/adr/survey`, `/adr/programme` and `/adr/anc` import a file from ADR into the user's
 version, as an upload of that file would (see `app/services/adr_imports.py`).
 
-**Tests.** `make test` uses a fake ADR (`tests/adr.py`). It is fast, it works without a network, and it can make ADR fail
+**Tests.** `./dev test backend` uses a fake ADR (`tests/adr.py`). It is fast, it works without a network, and it can make ADR fail
 in ways that the real ADR rarely does. A few more tests call the real dev ADR (`tests/api/test_adr_live.py`). They show
 that the real ADR still answers in the way that the fake ADR does. Run them with:
 
 ```
 export ADR_TEST_KEY=...       # the API key of a test user on the dev ADR (the front end ADR tests use the same variable)
-make test-adr
+./dev test adr
 ```
 
 They are skipped if `ADR_TEST_KEY` is not set. The dev ADR only accepts some IP addresses (its Front Door blocks bots), so
@@ -225,8 +227,8 @@ these tests cannot show a project that is loaded, only that a real zip is downlo
 In a real deployment, every user logs in with single sign-on. Their session keeps their Auth0 access token (encrypted),
 and the API calls ADR as that user. When Auth0's token expires, a call to ADR answers 401 and the Vue app sends the user to
 the login page. In development, users log in with the dev login and have no token. Set `HINT_ADR_API_KEY` (or
-`ADR_TEST_KEY`, which the ADR tests use) in your shell before `scripts/dev.sh up`, and every user calls ADR as the user of
-that key. (`scripts/dev.sh up` always uses the real dev ADR.) The API does not start with `HINT_ADR_API_KEY` in production, because every user would
+`ADR_TEST_KEY`, which the ADR tests use) in your shell before `./dev up`, and every user calls ADR as the user of
+that key. (`./dev up` uses the real dev ADR, unless `--stubs`.) The API does not start with `HINT_ADR_API_KEY` in production, because every user would
 then be the same user on ADR.
 
 **Imports.** The browser sends the link of the file, which ADR gave it. The API sends the user's credential only to
@@ -263,7 +265,7 @@ in a form body: the Vue app sends a form.
 
 **Tests that write to ADR.** `tests/api/test_adr_live_write.py` makes a release and some resources on the real dev ADR.
 It is skipped unless both `ADR_TEST_KEY` and `HINT_ADR_TEST_WRITE_DATASET` (the name of a scratch dataset that nobody
-else uses) are set, and nothing sets them for `make test`, `make test-adr` or CI. Run it by hand, and only on a dataset
+else uses) are set, and nothing sets them for `./dev test backend`, `./dev test adr` or CI. Run it by hand, and only on a dataset
 that you can spoil: what the tests make stays on the dataset.
 
 ### Rehydrate (loading a project from an output zip)
@@ -313,7 +315,7 @@ both, normally to `hivtools` and `naomi-debug`.
 Each request calls GitHub twice. Nothing is kept between requests: debug zips are rare, and a token that is revoked
 stops working at once.
 
-**Tests.** `make test` uses a fake GitHub (`tests/github.py`). `make test-github` calls the real GitHub API with the
+**Tests.** `./dev test backend` uses a fake GitHub (`tests/github.py`). `./dev test github` calls the real GitHub API with the
 token in `HINT_GITHUB_TEST_TOKEN` (`tests/api/test_github_live.py`, skipped without it). It only reads.
 
 ### Error reports
@@ -355,7 +357,7 @@ Deployed, users log in with Auth0. In development there is no Auth0: the login p
 
 ### The page of the app
 
-The Vue app is built in `frontend/` (`npm run build && npm run copy`) to `frontend/public`. This API serves
+The Vue app is built in `frontend/` (`./dev build`) to `frontend/public`. This API serves
 that folder: `index.html` for each page of the app (`/`, `/projects`, `/accessibility`, `/privacy`, see
 `app/routers/front_end.py`), and the files at `/public/`. The page is the same for everybody. The app asks `GET /me` (the
 user, and `HINT_APPLICATION_TITLE`) before it starts.
@@ -372,11 +374,12 @@ the downloads (`application/octet-stream`) and not files that are compressed alr
 
 | Setting                  | Default                     | What it is                                                         |
 |--------------------------|-----------------------------|--------------------------------------------------------------------|
-| `HINT_STATIC_DIR`        | `../frontend/public`        | The built front end. The default is right for `make run`.          |
+| `HINT_STATIC_DIR`        | `../frontend/public`        | The built front end. The default is right for `./dev backend`.         |
 | `HINT_APPLICATION_TITLE` | `Naomi`                     | The title of the app, from `GET /me`.                              |
 
-The dev stack mounts the build output in the container, so a new build is served at once. For hot reload, run
-`npm run dev` in `frontend/` against the dev stack (`HINT_BACKEND_URL`, default `http://localhost:8080`).
+The dev stack mounts the build output in the container, so a new build is served at once. For hot reload, use the
+Vite dev server that `./dev up` starts (http://localhost:5173), which sends everything but the front-end code to this
+API.
 
 ### Tests on Postgres
 
@@ -395,5 +398,5 @@ The database is emptied before every test. The tests refuse to run if it has pro
 
 `.github/workflows/backend.yml` runs on changes under `backend/`:
 
-- `make check` on Ubuntu
+- `./dev lint backend` on Ubuntu
 - the tests on Ubuntu, macOS and Windows, with coverage uploaded to Codecov from Ubuntu
