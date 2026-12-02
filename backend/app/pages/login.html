@@ -1,9 +1,10 @@
 <!DOCTYPE HTML>
-<html lang="en">
+<html lang="en" class="plain-page-root">
 <head>
     <title>Login</title>
     <link rel="shortcut icon" href="/public/favicon.ico"/>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <!-- The front-end build writes app.css (a fixed name) for this page. See frontend/vite.config.ts. -->
     <link href="/public/css/app.css" rel="stylesheet">
     <!--
@@ -62,68 +63,47 @@
         })
     </script>
 </head>
-<body class="login-page m-0 p-0 h-100">
-    <div id="container" class="d-flex flex-column vh-100">
-        <a href="https://www.unaids.org" target="_blank"><img src="/public/images/unaids_logo.png" class="large-logo mt-4 mb-4 mx-auto d-flex"/></a>
-        <h1 class="m-0 text-center"><strong id="app-title"></strong></h1>
-        <div id="app" class="card login-form mx-auto mt-3">
-            <div class="card-body mx-2">
-                <div id="sso" class="d-none">
-                    <div class="text-center mt-2">
-                        <a id="sso-login" class="btn btn-red w-100" href="/oauth2">Log in with HIV Tools Single Sign-On account</a>
-                    </div>
-                    <div id="register-oauth2-account" class="text-muted text-center mt-2">
-                        Don't have an account? <a href="/register" target="_blank">Create an account</a>
-                    </div>
-                </div>
-                <div id="dev-login" class="d-none">
-                    <!-- Development only (HINT_DEV_USERS): log in as one of these users, with no password -->
-                    <h2 class="text-dark mb-3">Login</h2>
-                    <form id="dev-login-form" method="post" action="/dev-login"></form>
-                </div>
-                <div id="error" class="alert alert-danger mt-2 d-none"></div>
-                <div id="continue-as-guest" class="text-center mt-2">
-                    <div id="or" class="text-divider d-none"><span class="text-muted">OR</span></div>
-                    <a class="btn btn-red w-100" onclick="continueAsGuest()" href="/">Continue as guest</a>
-                </div>
+<body class="login-page plain-page">
+    <main class="plain-page-main">
+        <a class="plain-page-logo" href="https://www.unaids.org" target="_blank" rel="noopener">
+            <img src="/public/images/unaids_logo.png" alt="UNAIDS"/>
+        </a>
+        <div id="app" class="plain-page-card">
+            <h1 id="app-title"></h1>
+            <div id="error" class="alert alert-danger d-none" role="alert"></div>
+            <div id="sso" class="d-none">
+                <a id="sso-login" class="btn btn-red w-100" href="/oauth2">Log in with HIV Tools Single Sign-On account</a>
+                <p id="register-oauth2-account" class="text-muted text-center small mt-3 mb-0">
+                    Don't have an account? <a href="/register" target="_blank">Create an account</a>
+                </p>
+            </div>
+            <div id="dev-login" class="d-none">
+                <!-- Development only (HINT_DEV_USERS): log in as one of these users, with no password -->
+                <form id="dev-login-form" method="post" action="/dev-login"></form>
+            </div>
+            <div id="continue-as-guest">
+                <div id="or" class="text-divider d-none"><span>OR</span></div>
+                <a class="btn btn-outline-red w-100" onclick="continueAsGuest()" href="/">Continue as guest</a>
             </div>
         </div>
-        <div></div>
-        <div id="partners" class="text-center text-muted mt-5">Our partners</div>
-        <div class="my-auto mx-5 d-flex flex-row flex-wrap justify-content-center align-items-center">
-            <div class="small-logo m-4 d-flex">
-                <a class="d-flex justify-content-center" href="https://www.fjelltopp.org" target="_blank">
-                    <img src="/public/images/fjelltopp_logo.png" class="mw-100 mh-100">
-                </a>
-            </div>
-            <div class="small-logo m-4 d-flex">
-                <a class="d-flex justify-content-center" href="https://www.imperial.ac.uk" target="_blank">
-                    <img src="/public/images/imperial_logo.png" class="mw-100 mh-100">
-                </a>
-            </div>
-            <div class="small-logo m-4 d-flex">
-                <a class="d-flex justify-content-center" href="https://github.com/reside-ic" target="_blank">
-                    <img src="/public/images/reside_logo.png" class="mw-100 mh-100">
-                </a>
-            </div>
-            <div class="small-logo m-4 d-flex">
-                <a class="d-flex justify-content-center" href="https://www.avenirhealth.org" target="_blank">
-                    <img src="/public/images/avenir_logo.png" class="mw-100 mh-100">
-                </a>
-            </div>
-            <div class="small-logo m-4 d-flex">
-                <a class="d-flex justify-content-center" href="https://www.washington.edu" target="_blank">
-                    <img src="/public/images/uw_logo.png" class="mw-100 mh-100">
-                </a>
-            </div>
+    </main>
+    <footer class="plain-page-footer">
+        <h2 id="partners" class="partners-label">Our partners</h2>
+        <div class="partner-logos">
+            <a href="https://www.fjelltopp.org" target="_blank" rel="noopener"><img src="/public/images/fjelltopp_logo.png" alt="Fjelltopp"/></a>
+            <a href="https://www.imperial.ac.uk" target="_blank" rel="noopener"><img src="/public/images/imperial_logo.png" alt="Imperial College London"/></a>
+            <a href="https://github.com/reside-ic" target="_blank" rel="noopener"><img src="/public/images/reside_logo.png" alt="RESIDE"/></a>
+            <a href="https://www.avenirhealth.org" target="_blank" rel="noopener"><img src="/public/images/avenir_logo.png" alt="Avenir Health"/></a>
+            <a href="https://www.washington.edu" target="_blank" rel="noopener"><img src="/public/images/uw_logo.png" alt="University of Washington"/></a>
         </div>
-        <div id="spacer" class="flex-grow-1"></div>
-        <div class="links m-auto d-flex flex-row flex-wrap justify-content-between align-items-center pb-4">
-            <a href="https://reside-ic.github.io/projects/naomi/" target="_blank">About</a>
-            <a href="https://naomi.unaids.org/news" target="_blank">News</a>
-            <a href="/privacy">Privacy</a>
-            <a href="/accessibility">Accessibility</a>
-        </div>
-    </div>
+        <nav class="footer-links" aria-label="Footer">
+            <ul>
+                <li><a href="https://reside-ic.github.io/projects/naomi/" target="_blank" rel="noopener">About</a></li>
+                <li><a href="https://naomi.unaids.org/news" target="_blank" rel="noopener">News</a></li>
+                <li><a href="/privacy">Privacy</a></li>
+                <li><a href="/accessibility">Accessibility</a></li>
+            </ul>
+        </nav>
+    </footer>
 </body>
 </html>
