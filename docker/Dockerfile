@@ -11,14 +11,14 @@
 ARG NODE_VERSION=24
 ARG PYTHON_VERSION=3.14
 
-# ---- The front end, built into /frontend/public
+# ---- The front end, built into /frontend/dist
 FROM node:${NODE_VERSION}-slim AS frontend
 WORKDIR /frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 # build-only: CI checks the types (./dev lint frontend), so the image does not do it again
-RUN npm run build-only && npm run copy
+RUN npm run build-only
 
 # ---- Python and the locked dependencies of the API, in /opt/venv
 FROM python:${PYTHON_VERSION}-slim AS base
@@ -38,7 +38,7 @@ EXPOSE 8080
 # ---- The deployed image
 FROM base AS app
 COPY backend/app ./app
-COPY --from=frontend /frontend/public /static
+COPY --from=frontend /frontend/dist /static
 COPY docker/entrypoint.sh /usr/local/bin/hint-entrypoint
 # Where the API finds the front end, the uploads and hintr's results. The deployment mounts /uploads and /results, which
 # hintr sees at the same paths. The other settings (database, hintr, Auth0, ...) come from HINT_* variables.
