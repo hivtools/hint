@@ -1,7 +1,7 @@
 import {actions} from "./actions";
 import {mutations} from "./mutations";
 import type {Module} from "vuex";
-import type {RootState} from "../../root";
+import type {RootState} from "@/app/root";
 import {initialLoadState, type LoadState} from "./state";
 
 const namespaced = true;

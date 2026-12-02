@@ -18,10 +18,10 @@ import { SingleSelect, MultiSelect } from "@reside-ic/vue-nested-multiselect";
 import {type PropType, computed, defineComponent} from 'vue';
 import i18next from "i18next";
 import { useStore } from "vuex";
-import type { RootState } from "../../root";
-import type { FilterOption } from "../../generated";
-import { type PlotSelectionActionUpdate, getMetadataFromPlotName } from "../../store/plotSelections/actions";
-import type { PlotName } from "../../store/plotSelections/plotSelections";
+import type { RootState } from "@/app/root";
+import type { FilterOption } from "@/app/generated";
+import { type PlotSelectionActionUpdate, getMetadataFromPlotName } from "@/app/store/plotSelections/actions";
+import type { PlotName } from "@/app/store/plotSelections/plotSelections";
 
 export default defineComponent({
     props: {

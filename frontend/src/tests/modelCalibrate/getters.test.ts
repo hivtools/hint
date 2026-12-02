@@ -6,8 +6,8 @@ import {
     mockReviewInputState,
     mockRootState
 } from "../mocks";
-import {getters} from "../../app/store/modelCalibrate/getters";
-import type {InputComparisonResponse} from "../../app/generated";
+import {getters} from "@/app/store/modelCalibrate/getters";
+import type {InputComparisonResponse} from "@/app/generated";
 
 describe("modelCalibrate getters", () => {
     it("can get column ID from filter ID", () => {

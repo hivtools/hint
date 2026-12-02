@@ -1,5 +1,5 @@
 import {mockADRUploadState, mockError} from "../mocks";
-import {ADRUploadMutation, mutations} from "../../app/store/adrUpload/mutations";
+import {ADRUploadMutation, mutations} from "@/app/store/adrUpload/mutations";
 import i18next from "i18next";
 
 describe("ADR mutations", () => {

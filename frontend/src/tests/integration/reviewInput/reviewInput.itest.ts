@@ -1,10 +1,10 @@
-import {actions} from "../../../app/store/reviewInput/actions";
+import {actions} from "@/app/store/reviewInput/actions";
 import {closeVersion, login, openVersion, rootState} from "../integrationTest";
-import type {ReviewInputDataset} from "../../../app/types";
-import {ReviewInputMutation} from "../../../app/store/reviewInput/mutations";
+import type {ReviewInputDataset} from "@/app/types";
+import {ReviewInputMutation} from "@/app/store/reviewInput/mutations";
 import {getFormData} from "../helpers";
-import {actions as baselineActions} from "../../../app/store/baseline/actions";
-import {actions as sapActions} from "../../../app/store/surveyAndProgram/actions"
+import {actions as baselineActions} from "@/app/store/baseline/actions";
+import {actions as sapActions} from "@/app/store/surveyAndProgram/actions"
 
 describe("reviewInput actions", () => {
     afterAll(() => closeVersion());

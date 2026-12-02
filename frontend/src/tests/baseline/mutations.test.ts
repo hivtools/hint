@@ -1,4 +1,4 @@
-import {BaselineMutation, mutations} from "../../app/store/baseline/mutations";
+import {BaselineMutation, mutations} from "@/app/store/baseline/mutations";
 import {
     mockBaselineState,
     mockDataset,
@@ -11,9 +11,9 @@ import {
     mockShapeResponse,
     mockValidateBaselineResponse
 } from "../mocks";
-import {baselineGetters, type BaselineState} from "../../app/store/baseline/baseline";
+import {baselineGetters, type BaselineState} from "@/app/store/baseline/baseline";
 import type {Module} from "vuex";
-import type {RootState} from "../../app/root";
+import type {RootState} from "@/app/root";
 import {expectAllMutationsDefined} from "../testHelpers";
 
 describe("Baseline mutations", () => {

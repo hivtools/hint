@@ -63,13 +63,13 @@
 <script lang="ts">
 import DropDown from "./DropDown.vue";
 import i18next from "i18next";
-import {HelpFile, mapActionByName, mapStateProp} from "../../utils";
-import type {RootState} from "../../root";
-import {Language} from "../../store/translations/locales";
+import {HelpFile, mapActionByName, mapStateProp} from "@/app/utils";
+import type {RootState} from "@/app/root";
+import {Language} from "@/app/store/translations/locales";
 import ErrorReport from "../ErrorReport.vue";
-import type {ProjectsState} from "../../store/projects/projects";
-import type {StepDescription, StepperState} from "../../store/stepper/stepper";
-import type {ErrorReportManualDetails} from "../../types";
+import type {ProjectsState} from "@/app/store/projects/projects";
+import type {StepDescription, StepperState} from "@/app/store/stepper/stepper";
+import type {ErrorReportManualDetails} from "@/app/types";
 import { defineComponent } from "vue";
 
 export default defineComponent({

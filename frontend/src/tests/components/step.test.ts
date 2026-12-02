@@ -1,8 +1,8 @@
 import {shallowMount} from '@vue/test-utils';
 import Vuex from "vuex";
-import Step from "../../app/components/Step.vue";
-import {emptyState} from "../../app/root";
-import registerTranslations from "../../app/store/translations/registerTranslations";
+import Step from "@/app/components/Step.vue";
+import {emptyState} from "@/app/root";
+import registerTranslations from "@/app/store/translations/registerTranslations";
 import {expectTranslated, shallowMountWithTranslate} from "../testHelpers";
 import {nextTick} from 'vue';
 

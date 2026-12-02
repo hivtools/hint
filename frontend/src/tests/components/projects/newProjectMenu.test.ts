@@ -1,4 +1,4 @@
-import {expectHasTranslationKey} from "../../testHelpers";
+import {expectHasTranslationKey} from "@/tests/testHelpers";
 import Vuex from "vuex";
 import {
     mockADRState,
@@ -8,14 +8,14 @@ import {
     mockLoadState,
     mockProjectsState,
     mockRootState
-} from "../../mocks";
+} from "@/tests/mocks";
 import {type DOMWrapper, mount, type VueWrapper} from "@vue/test-utils";
-import NewProjectMenu from "../../../app/components/projects/NewProjectMenu.vue";
-import UploadNewProject from "../../../app/components/load/NewProjectCreate.vue";
-import type {Translations} from "../../../app/store/translations/locales";
-import ADRRehydrate from "../../../app/components/adr/ADRRehydrate.vue";
+import NewProjectMenu from "@/app/components/projects/NewProjectMenu.vue";
+import UploadNewProject from "@/app/components/load/NewProjectCreate.vue";
+import type {Translations} from "@/app/store/translations/locales";
+import ADRRehydrate from "@/app/components/adr/ADRRehydrate.vue";
 import {nextTick} from "vue";
-import {getters} from "../../../app/store/root/getters";
+import {getters} from "@/app/store/root/getters";
 
 describe("New project menu component", () => {
 

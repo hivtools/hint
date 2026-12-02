@@ -13,12 +13,12 @@ import {
     handlePlotControlOverrides,
     type PlotSelectionActionUpdate,
     type Selection
-} from "../../app/store/plotSelections/actions";
-import * as plotSelectionsUtils from "../../app/store/plotSelections/utils";
-import type {PayloadWithType} from "../../app/types";
-import {PlotSelectionsMutations} from "../../app/store/plotSelections/mutations";
-import type {PlotName, PlotSelectionsState} from "../../app/store/plotSelections/plotSelections";
-import type {PlotMetadataFrame} from "../../app/store/metadata/metadata";
+} from "@/app/store/plotSelections/actions";
+import * as plotSelectionsUtils from "@/app/store/plotSelections/utils";
+import type {PayloadWithType} from "@/app/types";
+import {PlotSelectionsMutations} from "@/app/store/plotSelections/mutations";
+import type {PlotName, PlotSelectionsState} from "@/app/store/plotSelections/plotSelections";
+import type {PlotMetadataFrame} from "@/app/store/metadata/metadata";
 
 describe("Projects actions", () => {
     beforeEach(() => {

@@ -1,7 +1,7 @@
-import {actions} from "../../app/store/baseline/actions";
+import {actions} from "@/app/store/baseline/actions";
 import {closeVersion, login, openVersion, rootState} from "./integrationTest";
 import {getFormData} from "./helpers";
-import {BaselineMutation} from "../../app/store/baseline/mutations";
+import {BaselineMutation} from "@/app/store/baseline/mutations";
 
 describe("Baseline actions", () => {
 

@@ -10,11 +10,11 @@
 import { computed, defineComponent, type PropType } from 'vue';
 import TableDisplay from './TableDisplay.vue';
 import { useStore } from 'vuex';
-import type { RootState } from '../../../root';
-import type {FilterOption, TableMetadata} from '../../../generated';
-import type { FilterSelection, PlotName } from "../../../store/plotSelections/plotSelections";
+import type { RootState } from '@/app/root';
+import type {FilterOption, TableMetadata} from '@/app/generated';
+import type { FilterSelection, PlotName } from "@/app/store/plotSelections/plotSelections";
 import {getTableValues, type TableHeaderDef} from "./utils";
-import type {TableData} from "../../../store/plotData/plotData";
+import type {TableData} from "@/app/store/plotData/plotData";
 
 export default defineComponent({
     components: {

@@ -1,5 +1,5 @@
-import type {IndicatorMetadata} from "../../../generated";
-import type {BubbleIndicatorValues, BubbleIndicatorValuesDict, NumericRange} from "../../../types";
+import type {IndicatorMetadata} from "@/app/generated";
+import type {BubbleIndicatorValues, BubbleIndicatorValuesDict, NumericRange} from "@/app/types";
 import {formatOutput, getColour} from "../utils";
 import type {Feature} from "geojson";
 

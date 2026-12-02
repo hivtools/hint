@@ -1,14 +1,14 @@
 import type {ActionContext, ActionTree, Commit} from 'vuex';
 import {FileType, type SurveyAndProgramState} from "./surveyAndProgram";
-import {api} from "../../apiService";
-import type {AncResponse, ProgrammeResponse, SurveyResponse, SurveyResponseData} from "../../generated";
+import {api} from "@/app/apiService";
+import type {AncResponse, ProgrammeResponse, SurveyResponse, SurveyResponseData} from "@/app/generated";
 import {SurveyAndProgramMutation} from "./mutations";
-import {buildData, freezer, getFilenameFromImportUrl, getFilenameFromUploadFormData, rawDeepClone} from "../../utils";
+import {buildData, freezer, getFilenameFromImportUrl, getFilenameFromUploadFormData, rawDeepClone} from "@/app/utils";
 import {ReviewInputMutation} from "../reviewInput/mutations";
-import type {UploadImportPayload} from "../../types";
-import type { RootState } from '../../root';
+import type {UploadImportPayload} from "@/app/types";
+import type { RootState } from '@/app/root';
 import type {Feature} from "geojson";
-import {sessionStorageManager} from "../../sessionStorageManager";
+import {sessionStorageManager} from "@/app/sessionStorageManager";
 
 export interface SurveyAndProgramActions {
     importSurvey: (store: ActionContext<SurveyAndProgramState, RootState>, url: string) => void,

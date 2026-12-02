@@ -70,14 +70,14 @@
 <script lang="ts">
 import { computed, defineComponent, onUnmounted, ref, watch } from "vue";
 import { useStore } from "vuex";
-import type { RootState } from "../../../root";
-import type { InputPlotName, PlotSelectionsState } from "../../../store/plotSelections/plotSelections";
-import type { ReviewInputDataColumnValue } from "../../../types";
+import type { RootState } from "@/app/root";
+import type { InputPlotName, PlotSelectionsState } from "@/app/store/plotSelections/plotSelections";
+import type { ReviewInputDataColumnValue } from "@/app/types";
 import { numeralJsToD3format } from "./utils";
 import Plotly from "./Plotly.vue";
 import PageControl from "./PageControl.vue";
-import type { InputTimeSeriesData } from "../../../generated";
-import type { InputTimeSeriesKey } from "../../../store/plotData/plotData";
+import type { InputTimeSeriesData } from "@/app/generated";
+import type { InputTimeSeriesKey } from "@/app/store/plotData/plotData";
 import TimeSeriesModal from "./TimeSeriesModal.vue";
 import { onMounted } from "vue";
 import { nextTick } from "vue";

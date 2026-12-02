@@ -51,17 +51,17 @@
 </template>
 
 <script lang="ts">
-import { mapActionByName, mapStateProp, mapMutationByName } from "../../utils";
+import { mapActionByName, mapStateProp, mapMutationByName } from "@/app/utils";
 import HintTreeSelect from "../HintTreeSelect.vue";
-import type {AdrDatasetType, ADRState} from "../../store/adr/adr";
+import type {AdrDatasetType, ADRState} from "@/app/store/adr/adr";
 import VueFeather from "vue-feather";
 import i18next from "i18next";
-import type { Language } from "../../store/translations/locales";
-import type { RootState } from "../../root";
-import {ADRMutation} from "../../store/adr/mutations";
-import type { BaselineState } from "../../store/baseline/baseline";
+import type { Language } from "@/app/store/translations/locales";
+import type { RootState } from "@/app/root";
+import {ADRMutation} from "@/app/store/adr/mutations";
+import type { BaselineState } from "@/app/store/baseline/baseline";
 import { type PropType, defineComponent } from "vue";
-import type { Release } from "../../types";
+import type { Release } from "@/app/types";
 
 interface Data {
     releaseId: string | undefined;

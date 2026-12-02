@@ -1,7 +1,7 @@
 import type { MutationTree } from "vuex";
 import type { PlotName, PlotSelectionsState } from "./plotSelections";
-import type { PayloadWithType } from "../../types";
-import type { Error } from "../../generated";
+import type { PayloadWithType } from "@/app/types";
+import type { Error } from "@/app/generated";
 
 export enum PlotSelectionsMutations {
     updatePlotSelection = "updatePlotSelection",

@@ -1,5 +1,5 @@
 import {expect, test} from "./fixtures/project-page";
-import {Step} from "../../app/types";
+import {Step} from "@/app/types";
 import type {Page} from "@playwright/test";
 
 // Changing an output plot's controls or filters fetches its data again. toHaveScreenshot compares as soon as two

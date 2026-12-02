@@ -10,13 +10,13 @@ import {
     mockRootState,
     mockSuccess,
 } from "../mocks";
-import {actions} from "../../app/store/modelCalibrate/actions";
-import {ModelCalibrateMutation} from "../../app/store/modelCalibrate/mutations";
-import {freezer} from "../../app/utils";
-import {switches} from "../../app/featureSwitches";
-import {DownloadResultsMutation} from "../../app/store/downloadResults/mutations";
-import * as filter from "../../app/store/plotData/filter";
-import {Scale} from "../../app/store/plotState/plotState";
+import {actions} from "@/app/store/modelCalibrate/actions";
+import {ModelCalibrateMutation} from "@/app/store/modelCalibrate/mutations";
+import {freezer} from "@/app/utils";
+import {switches} from "@/app/featureSwitches";
+import {DownloadResultsMutation} from "@/app/store/downloadResults/mutations";
+import * as filter from "@/app/store/plotData/filter";
+import {Scale} from "@/app/store/plotState/plotState";
 import type {Mock} from "vitest";
 import {flushPromises} from "@vue/test-utils";
 

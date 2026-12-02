@@ -1,8 +1,8 @@
 import type {MutationTree} from 'vuex';
 import type {SAPWarnings, SurveyAndProgramState} from "./surveyAndProgram";
-import type {PayloadWithType} from "../../types";
-import type {AncResponse, ProgrammeResponse, SurveyResponse, Error, Warning} from "../../generated";
-import type {ReadyState} from "../../root";
+import type {PayloadWithType} from "@/app/types";
+import type {AncResponse, ProgrammeResponse, SurveyResponse, Error, Warning} from "@/app/generated";
+import type {ReadyState} from "@/app/root";
 
 export enum SurveyAndProgramMutation {
     SurveyUpdated = "SurveyUpdated",

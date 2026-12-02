@@ -5,19 +5,19 @@ import {
     mockModelCalibrateState,
     mockOptionsFormMeta,
     mockRootState
-} from "../../mocks";
-import registerTranslations from "../../../app/store/translations/registerTranslations";
-import type {RootState} from "../../../app/root";
-import type {ModelCalibrateState} from "../../../app/store/modelCalibrate/modelCalibrate";
-import ModelCalibrate from "../../../app/components/modelCalibrate/ModelCalibrate.vue";
-import CalibrationResults from "../../../app/components/modelCalibrate/CalibrationResults.vue";
+} from "@/tests/mocks";
+import registerTranslations from "@/app/store/translations/registerTranslations";
+import type {RootState} from "@/app/root";
+import type {ModelCalibrateState} from "@/app/store/modelCalibrate/modelCalibrate";
+import ModelCalibrate from "@/app/components/modelCalibrate/ModelCalibrate.vue";
+import CalibrationResults from "@/app/components/modelCalibrate/CalibrationResults.vue";
 import {DynamicForm} from "@reside-ic/vue-next-dynamic-form";
-import LoadingSpinner from "../../../app/components/LoadingSpinner.vue";
-import {expectTranslated, mountWithTranslate, shallowMountWithTranslate} from "../../testHelpers";
-import Tick from "../../../app/components/Tick.vue";
-import ErrorAlert from "../../../app/components/ErrorAlert.vue";
-import {ModelCalibrateMutation} from "../../../app/store/modelCalibrate/mutations";
-import {Language} from "../../../app/store/translations/locales";
+import LoadingSpinner from "@/app/components/LoadingSpinner.vue";
+import {expectTranslated, mountWithTranslate, shallowMountWithTranslate} from "@/tests/testHelpers";
+import Tick from "@/app/components/Tick.vue";
+import ErrorAlert from "@/app/components/ErrorAlert.vue";
+import {ModelCalibrateMutation} from "@/app/store/modelCalibrate/mutations";
+import {Language} from "@/app/store/translations/locales";
 
 describe("Model calibrate component", () => {
     const getStore = (state: Partial<ModelCalibrateState> = {},

@@ -27,11 +27,11 @@ import {
 import "ag-grid-community/styles/ag-grid.css";
 import "ag-grid-community/styles/ag-theme-alpine.css";
 import { useStore } from "vuex";
-import type { RootState } from "../../../root";
+import type { RootState } from "@/app/root";
 import { getIndicatorMetadata } from "../utils";
-import type { IndicatorMetadata, TableMetadata } from "../../../generated";
+import type { IndicatorMetadata, TableMetadata } from "@/app/generated";
 import {getColumnDefs, type TableHeaderDef} from "./utils";
-import type {PlotName} from "../../../store/plotSelections/plotSelections";
+import type {PlotName} from "@/app/store/plotSelections/plotSelections";
 
 // Since AG Grid 33, the grid has only the features of the modules that we register.
 // These are the modules that our tables use (sorting, pinned columns and column groups are in the core):

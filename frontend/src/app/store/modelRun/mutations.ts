@@ -1,7 +1,7 @@
 import type {MutationTree} from "vuex";
 import {initialModelRunState, maxPollErrors, type ModelRunState} from "./modelRun";
-import type {PayloadWithType} from "../../types";
-import type {ModelResultResponse, ModelStatusResponse, ModelSubmitResponse, Error, Warning} from "../../generated";
+import type {PayloadWithType} from "@/app/types";
+import type {ModelResultResponse, ModelStatusResponse, ModelSubmitResponse, Error, Warning} from "@/app/generated";
 
 export enum ModelRunMutation {
     ModelRunStarted = "ModelRunStarted",

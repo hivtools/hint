@@ -1,8 +1,8 @@
 import type {MutationTree} from 'vuex';
 import type {ModelCalibrateState} from "./modelCalibrate";
 import type {DynamicFormData, DynamicFormMeta} from "@reside-ic/vue-next-dynamic-form";
-import type {PayloadWithType} from "../../types";
-import {parseAndFillForm} from "../../utils";
+import type {PayloadWithType} from "@/app/types";
+import {parseAndFillForm} from "@/app/utils";
 import type {
     CalibrateMetadataResponse,
     CalibratePlotResponse,
@@ -11,7 +11,7 @@ import type {
     ComparisonPlotResponse,
     Error,
     VersionInfo,
-} from "../../generated";
+} from "@/app/generated";
 
 export enum ModelCalibrateMutation {
     FetchingModelCalibrateOptions = "FetchingModelCalibrateOptions",

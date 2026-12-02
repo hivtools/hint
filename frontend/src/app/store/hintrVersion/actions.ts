@@ -1,8 +1,8 @@
 import type {ActionContext, ActionTree} from "vuex";
-import {api} from "../../apiService";
+import {api} from "@/app/apiService";
 import type {HintrVersionState} from "./hintrVersion";
 import {HintrVersionMutation} from "./mutations";
-import type {RootState} from "../../root";
+import type {RootState} from "@/app/root";
 
 export interface HintrVersionActions {
     getHintrVersion: (store: ActionContext<HintrVersionState, RootState>) => void

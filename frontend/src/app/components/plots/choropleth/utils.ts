@@ -1,5 +1,5 @@
-import type {IndicatorValuesDict, NumericRange} from "../../../types";
-import type {IndicatorMetadata} from "../../../generated";
+import type {IndicatorValuesDict, NumericRange} from "@/app/types";
+import type {IndicatorMetadata} from "@/app/generated";
 import {getColour} from "../utils";
 
 export const getFeatureData = function (data: any[],

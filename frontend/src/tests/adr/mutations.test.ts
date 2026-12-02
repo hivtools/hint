@@ -1,6 +1,6 @@
 import {mockADRDatasetState, mockADRDataState, mockADRState, mockError} from "../mocks";
-import {ADRMutation, mutations} from "../../app/store/adr/mutations";
-import {AdrDatasetType} from "../../app/store/adr/adr";
+import {ADRMutation, mutations} from "@/app/store/adr/mutations";
+import {AdrDatasetType} from "@/app/store/adr/adr";
 
 describe("ADR mutations", () => {
     it.each(Object.values(AdrDatasetType))("can set adr error", (datasetType: AdrDatasetType) => {

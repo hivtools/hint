@@ -52,20 +52,20 @@
 </template>
 
 <script lang="ts">
-import {mapActionByName, mapStateProp, mapMutationByName, mapStateProps} from "../../utils";
+import {mapActionByName, mapStateProp, mapMutationByName, mapStateProps} from "@/app/utils";
 import VueFeather from "vue-feather";
 import UploadModal from "./UploadModal.vue";
-import type {ADRState} from "../../store/adr/adr";
+import type {ADRState} from "@/app/store/adr/adr";
 import LoadingSpinner from "../LoadingSpinner.vue";
 import Tick from "../Tick.vue";
 import Cross from "../Cross.vue";
-import type {Language} from "../../store/translations/locales";
-import type {RootState} from "../../root";
+import type {Language} from "@/app/store/translations/locales";
+import type {RootState} from "@/app/root";
 import ErrorAlert from "../ErrorAlert.vue";
 import i18next from "i18next";
-import type {ADRUploadState} from "../../store/adrUpload/adrUpload";
+import type {ADRUploadState} from "@/app/store/adrUpload/adrUpload";
 import { defineComponent } from "vue";
-import { downloadSwitches, DownloadType, getDownloadTranslationKey } from "../../store/downloadResults/downloadConfig";
+import { downloadSwitches, DownloadType, getDownloadTranslationKey } from "@/app/store/downloadResults/downloadConfig";
 import DownloadTableRow from "./DownloadTableRow.vue";
 import DownloadErrorAlert from "./DownloadErrorAlert.vue";
 

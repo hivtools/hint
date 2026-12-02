@@ -1,6 +1,6 @@
 import type {MutationTree} from "vuex";
-import type {PayloadWithType} from "../../types";
-import type {Error} from "../../generated";
+import type {PayloadWithType} from "@/app/types";
+import type {Error} from "@/app/generated";
 import type {ErrorsState} from "./errors";
 
 export enum ErrorsMutation {

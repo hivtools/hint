@@ -1,9 +1,9 @@
-import {actions} from "../../app/store/root/actions";
-import {actions as projectActions} from "../../app/store/projects/actions";
-import type {ErrorReportManualDetails} from "../../app/types";
-import {emptyState} from "../../app/root";
+import {actions} from "@/app/store/root/actions";
+import {actions as projectActions} from "@/app/store/projects/actions";
+import type {ErrorReportManualDetails} from "@/app/types";
+import {emptyState} from "@/app/root";
 import {login, rootState} from "./integrationTest";
-import { DownloadType } from "../../app/store/downloadResults/downloadConfig";
+import { DownloadType } from "@/app/store/downloadResults/downloadConfig";
 
 describe(`root actions`, () => {
     beforeAll(async () => {

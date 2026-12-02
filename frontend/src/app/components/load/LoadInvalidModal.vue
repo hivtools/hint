@@ -44,10 +44,10 @@
 <script lang="ts">
 import {defineComponent} from "vue"
 import Modal from "../Modal.vue";
-import {mapActionByName, mapGetterByName, mapStateProp, mapStateProps} from "../../utils";
-import type {RootState} from "../../root";
-import type {ProjectsState} from "../../store/projects/projects";
-import type {StepperState} from "../../store/stepper/stepper";
+import {mapActionByName, mapGetterByName, mapStateProp, mapStateProps} from "@/app/utils";
+import type {RootState} from "@/app/root";
+import type {ProjectsState} from "@/app/store/projects/projects";
+import type {StepperState} from "@/app/store/stepper/stepper";
 
 export default defineComponent({
     name: "LoadInvalidModal",

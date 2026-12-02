@@ -1,12 +1,12 @@
 import {defineComponent, nextTick} from "vue";
 
-import FileUpload from "../../../app/components/files/FileUpload.vue";
-import {mockFile} from "../../mocks";
+import FileUpload from "@/app/components/files/FileUpload.vue";
+import {mockFile} from "@/tests/mocks";
 import Vuex, {type Store} from "vuex";
-import {emptyState, type RootState} from "../../../app/root";
-import registerTranslations from "../../../app/store/translations/registerTranslations";
+import {emptyState, type RootState} from "@/app/root";
+import registerTranslations from "@/app/store/translations/registerTranslations";
 import {BDropdown} from "bootstrap-vue-next";
-import {expectTranslatedWithStoreType, mountWithTranslate, shallowMountWithTranslate} from "../../testHelpers";
+import {expectTranslatedWithStoreType, mountWithTranslate, shallowMountWithTranslate} from "@/tests/testHelpers";
 
 describe("File upload component", () => {
     global.FormData = class MockFormData {

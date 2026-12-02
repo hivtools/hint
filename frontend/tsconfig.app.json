@@ -3,6 +3,8 @@
   "include": ["env.d.ts", "vuex-shims.d.ts", "src/app/**/*", "src/app/**/*.vue"],
   "compilerOptions": {
     "paths": {
+      // Imports from "@/..." are from ./src. vite.config.ts has the same alias for the build and the tests.
+      "@/*": ["./src/*"],
       // Vuex 4.1 has no "types" in the "exports" of its package.json, so "bundler" resolution cannot find its types.
       "vuex": ["./node_modules/vuex/types/index.d.ts"],
       // The types of the package import its .vue source files. See the comment in this file.

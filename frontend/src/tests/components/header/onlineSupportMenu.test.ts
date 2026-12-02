@@ -1,16 +1,16 @@
 import {mount, shallowMount} from "@vue/test-utils";
 import Vuex from "vuex";
-import OnlineSupportMenu from "../../../app/components/header/OnlineSupportMenu.vue";
-import {emptyState} from "../../../app/root";
-import {mutations} from "../../../app/store/root/mutations";
-import registerTranslations from "../../../app/store/translations/registerTranslations";
-import {Language} from "../../../app/store/translations/locales";
-import {expectErrorReportOpen, expectTranslated, mountWithTranslate,} from "../../testHelpers";
-import DropDown from "../../../app/components/header/DropDown.vue";
+import OnlineSupportMenu from "@/app/components/header/OnlineSupportMenu.vue";
+import {emptyState} from "@/app/root";
+import {mutations} from "@/app/store/root/mutations";
+import registerTranslations from "@/app/store/translations/registerTranslations";
+import {Language} from "@/app/store/translations/locales";
+import {expectErrorReportOpen, expectTranslated, mountWithTranslate,} from "@/tests/testHelpers";
+import DropDown from "@/app/components/header/DropDown.vue";
 import {createRouter, createWebHashHistory} from 'vue-router'
-import ErrorReport from "../../../app/components/ErrorReport.vue";
-import {mockErrorsState, mockProjectsState, mockStepperState} from "../../mocks";
-import type {StepperState} from "../../../app/store/stepper/stepper";
+import ErrorReport from "@/app/components/ErrorReport.vue";
+import {mockErrorsState, mockProjectsState, mockStepperState} from "@/tests/mocks";
+import type {StepperState} from "@/app/store/stepper/stepper";
 
 const router = createRouter({
     routes: [],

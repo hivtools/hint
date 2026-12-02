@@ -11,10 +11,10 @@
 import DownloadButton from "./DownloadButton.vue";
 import {computed} from "vue";
 import {useStore} from "vuex";
-import type { RootState } from '../../../../root';
-import {appendCurrentDateTime} from "../../../../utils";
-import {exportService} from "../../../../dataExportService";
-import {debounce_leading} from "../../utils";
+import type { RootState } from '@/app/root';
+import {appendCurrentDateTime} from "@/app/utils";
+import {exportService} from "@/app/dataExportService";
+import {debounce_leading} from "@/app/components/plots/utils";
 
 const store = useStore<RootState>();
 

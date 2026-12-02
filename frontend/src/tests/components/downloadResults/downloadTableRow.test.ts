@@ -1,10 +1,10 @@
 import Vuex from "vuex";
-import { emptyState } from "../../../app/root";
-import DownloadTableRow from "../../../app/components/downloadResults/DownloadTableRow.vue";
-import { mockDownloadResultsState } from "../../mocks";
+import { emptyState } from "@/app/root";
+import DownloadTableRow from "@/app/components/downloadResults/DownloadTableRow.vue";
+import { mockDownloadResultsState } from "@/tests/mocks";
 import { mount } from "@vue/test-utils";
-import { DownloadType, fileTypeUIConfigs, statusUIConfigs, TaskStatus } from "../../../app/store/downloadResults/downloadConfig";
-import type { DownloadResultsDependency } from "../../../app/types";
+import { DownloadType, fileTypeUIConfigs, statusUIConfigs, TaskStatus } from "@/app/store/downloadResults/downloadConfig";
+import type { DownloadResultsDependency } from "@/app/types";
 import VueFeather from "vue-feather";
 
 const downloadType = DownloadType.SUMMARY;

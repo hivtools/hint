@@ -1,11 +1,11 @@
 import {flushPromises, mount, shallowMount} from '@vue/test-utils';
 import Vuex, {type Store} from 'vuex';
-import {createStoreOptions, type ReadyState, type RootState} from "../../app/root";
-import {sessionStorageManager} from "../../app/sessionStorageManager";
-import {prefixNamespace} from "../../app/utils";
-import {BaselineMutation} from "../../app/store/baseline/mutations";
-import {SurveyAndProgramMutation} from "../../app/store/surveyAndProgram/mutations";
-import {ModelOptionsMutation} from "../../app/store/modelOptions/mutations";
+import {createStoreOptions, type ReadyState, type RootState} from "@/app/root";
+import {sessionStorageManager} from "@/app/sessionStorageManager";
+import {prefixNamespace} from "@/app/utils";
+import {BaselineMutation} from "@/app/store/baseline/mutations";
+import {SurveyAndProgramMutation} from "@/app/store/surveyAndProgram/mutations";
+import {ModelOptionsMutation} from "@/app/store/modelOptions/mutations";
 
 const storeOptions = createStoreOptions("some.user@example.com");
 
@@ -45,12 +45,12 @@ console.error = vi.fn();
 
 // only import the app after we have replaced action with mocks
 // as the app will call these actions on import
-import Hint from '../../app/components/Hint.vue';
-import {RootMutation} from "../../app/store/root/mutations";
-import {ModelRunMutation} from "../../app/store/modelRun/mutations";
-import {ModelCalibrateMutation} from "../../app/store/modelCalibrate/mutations";
-import {LanguageMutation} from "../../app/store/language/mutations";
-import {Language} from "../../app/store/translations/locales";
+import Hint from '@/app/components/Hint.vue';
+import {RootMutation} from "@/app/store/root/mutations";
+import {ModelRunMutation} from "@/app/store/modelRun/mutations";
+import {ModelCalibrateMutation} from "@/app/store/modelCalibrate/mutations";
+import {LanguageMutation} from "@/app/store/language/mutations";
+import {Language} from "@/app/store/translations/locales";
 import {nextTick} from 'vue';
 import type {Mock} from 'vitest';
 

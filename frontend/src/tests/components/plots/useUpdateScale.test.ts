@@ -1,14 +1,14 @@
 import {describe, expect, it, vi} from 'vitest';
 import {createStore} from 'vuex';
-import type {RootState} from "../../../app/root";
-import {PlotStateMutations} from "../../../app/store/plotState/mutations";
-import {useUpdateScale} from "../../../app/components/plots/useUpdateScale";
-import {Scale, type ScaleSettings, ScaleType} from "../../../app/store/plotState/plotState";
+import type {RootState} from "@/app/root";
+import {PlotStateMutations} from "@/app/store/plotState/mutations";
+import {useUpdateScale} from "@/app/components/plots/useUpdateScale";
+import {Scale, type ScaleSettings, ScaleType} from "@/app/store/plotState/plotState";
 import {defineComponent} from "vue";
 import {shallowMount} from "@vue/test-utils";
 
 // Mocking getIndicatorMetadata utility
-vi.mock('../../../app/components/plots/utils', () => ({
+vi.mock('@/app/components/plots/utils', () => ({
     getIndicatorMetadata: vi.fn().mockReturnValue({ min: 0, max: 100 })
 }));
 

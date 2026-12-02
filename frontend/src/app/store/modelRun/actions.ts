@@ -1,8 +1,8 @@
 import type {ActionContext, ActionTree} from "vuex";
 import type {ModelRunState} from "./modelRun";
-import type {RootState} from "../../root";
-import {api, type APIService} from "../../apiService";
-import type {ModelResultResponse, ModelStatusResponse, ModelSubmitResponse} from "../../generated";
+import type {RootState} from "@/app/root";
+import {api, type APIService} from "@/app/apiService";
+import type {ModelResultResponse, ModelStatusResponse, ModelSubmitResponse} from "@/app/generated";
 import {ModelRunMutation} from "./mutations";
 
 export interface ModelRunActions {

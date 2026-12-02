@@ -1,8 +1,8 @@
-import {actions} from "../../app/store/surveyAndProgram/actions";
-import {actions as baselineActions} from "../../app/store/baseline/actions"
+import {actions} from "@/app/store/surveyAndProgram/actions";
+import {actions as baselineActions} from "@/app/store/baseline/actions"
 import {closeVersion, login, openVersion, rootState} from "./integrationTest";
 import {getFormData} from "./helpers";
-import {SurveyAndProgramMutation} from "../../app/store/surveyAndProgram/mutations";
+import {SurveyAndProgramMutation} from "@/app/store/surveyAndProgram/mutations";
 
 describe("Survey and programme actions", () => {
 

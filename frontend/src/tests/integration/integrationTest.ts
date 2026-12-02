@@ -1,9 +1,9 @@
 import axios, {type AxiosRequestConfig} from 'axios';
 import {Service} from 'axios-middleware';
-import {Language} from "../../app/store/translations/locales";
-import {actions as projectsActions} from "../../app/store/projects/actions";
-import {initialProjectsState} from "../../app/store/projects/projects";
-import {sessionStorageManager} from "../../app/sessionStorageManager";
+import {Language} from "@/app/store/translations/locales";
+import {actions as projectsActions} from "@/app/store/projects/actions";
+import {initialProjectsState} from "@/app/store/projects/projects";
+import {sessionStorageManager} from "@/app/sessionStorageManager";
 import qs from "qs";
 
 const service = new Service(axios);

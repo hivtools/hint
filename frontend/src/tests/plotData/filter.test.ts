@@ -26,14 +26,14 @@ import {
     getOutputFilteredData,
     getPopulationFilteredData,
     getTimeSeriesFilteredDataset
-} from "../../app/store/plotData/filter";
-import {PlotDataMutations, type PlotDataUpdate} from "../../app/store/plotData/mutations";
+} from "@/app/store/plotData/filter";
+import {PlotDataMutations, type PlotDataUpdate} from "@/app/store/plotData/mutations";
 import {
     type PlotSelectionUpdate,
     PlotSelectionsMutations,
     mutations as plotSelectionsMutations
-} from "../../app/store/plotSelections/mutations";
-import {ReviewInputMutation} from "../../app/store/reviewInput/mutations";
+} from "@/app/store/plotSelections/mutations";
+import {ReviewInputMutation} from "@/app/store/reviewInput/mutations";
 import Vuex, {type CommitOptions} from "vuex";
 import type {
     CalibratePlotResponse,
@@ -41,8 +41,8 @@ import type {
     PopulationResponseData,
     ReviewInputFilterMetadataResponse,
     SurveyDataRow
-} from "../../app/generated";
-import {type FilterSelection, initialPlotSelectionsState} from "../../app/store/plotSelections/plotSelections";
+} from "@/app/generated";
+import {type FilterSelection, initialPlotSelectionsState} from "@/app/store/plotSelections/plotSelections";
 import type {Mock} from "vitest";
 
 describe("filter tests", () => {

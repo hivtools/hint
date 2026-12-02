@@ -1,6 +1,6 @@
 import {mockHintrVersionState} from '../mocks'
-import {mutations} from "../../app/store/hintrVersion/mutations";
-import type {HintrVersionResponse} from '../../app/generated';
+import {mutations} from "@/app/store/hintrVersion/mutations";
+import type {HintrVersionResponse} from '@/app/generated';
 
 describe("HintrVersion Mutation", () => {
 

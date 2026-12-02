@@ -4,11 +4,11 @@ import {
     mockRootState,
     mockSuccess
 } from "../mocks";
-import {actions} from "../../app/store/reviewInput/actions";
-import {ReviewInputMutation} from "../../app/store/reviewInput/mutations";
-import {freezer} from "../../app/utils";
+import {actions} from "@/app/store/reviewInput/actions";
+import {ReviewInputMutation} from "@/app/store/reviewInput/mutations";
+import {freezer} from "@/app/utils";
 import type {Mock} from "vitest";
-import * as utils from "../../app/store/plotSelections/utils";
+import * as utils from "@/app/store/plotSelections/utils";
 
 describe("reviewInput actions", () => {
     beforeEach(() => {

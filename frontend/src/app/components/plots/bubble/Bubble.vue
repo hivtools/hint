@@ -32,7 +32,7 @@
 <script setup lang="ts">
 import {type Ref, computed, onMounted, ref, watch} from "vue";
 import {useStore} from "vuex";
-import type {RootState} from "../../../root";
+import type {RootState} from "@/app/root";
 import { LMap, LGeoJson, LTileLayer } from "@vue-leaflet/vue-leaflet";
 import type { Feature } from "geojson";
 import {
@@ -47,9 +47,9 @@ import {
     getColourScaleLevels,
     debounce_leading
 } from "../utils";
-import type {BubbleIndicatorValuesDict, NumericRange} from "../../../types";
-import type {CalibrateDataResponse, IndicatorMetadata} from "../../../generated";
-import type { ScaleSettings } from "../../../store/plotState/plotState";
+import type {BubbleIndicatorValuesDict, NumericRange} from "@/app/types";
+import type {CalibrateDataResponse, IndicatorMetadata} from "@/app/generated";
+import type { ScaleSettings } from "@/app/store/plotState/plotState";
 import SizeLegend from "./SizeLegend.vue";
 import {circleMarker, type CircleMarker} from "leaflet";
 import MapEmptyFeature from "../MapEmptyFeature.vue";

@@ -34,11 +34,11 @@ import {computed, defineComponent, type PropType, ref} from "vue";
 import {LControl} from "@vue-leaflet/vue-leaflet";
 import MapAdjustScale from "./MapAdjustScale.vue";
 import {useStore} from "vuex";
-import type {RootState} from "../../root";
-import type {IndicatorMetadata} from "../../generated";
-import {Scale, type ScaleSettings} from "../../store/plotState/plotState";
+import type {RootState} from "@/app/root";
+import type {IndicatorMetadata} from "@/app/generated";
+import {Scale, type ScaleSettings} from "@/app/store/plotState/plotState";
 import type {ScaleLevels} from "./utils";
-import type { PlotName } from "../../store/plotSelections/plotSelections";
+import type { PlotName } from "@/app/store/plotSelections/plotSelections";
 
 export default defineComponent({
     props: {

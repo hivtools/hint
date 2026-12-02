@@ -1,7 +1,7 @@
-import type {CalibrateMetadataResponse} from "../../generated";
+import type {CalibrateMetadataResponse} from "@/app/generated";
 import type {Commit} from "vuex";
 import {initialScaleSettings, Scale, type ScaleSettings} from "./plotState";
-import type {Dict} from "../../types";
+import type {Dict} from "@/app/types";
 import {PlotStateMutations} from "./mutations";
 
 export const commitInitialScaleSelections = (

@@ -1,20 +1,20 @@
 import {shallowMount} from "@vue/test-utils";
-import ModelOptions from "../../../app/components/modelOptions/ModelOptions.vue";
+import ModelOptions from "@/app/components/modelOptions/ModelOptions.vue";
 import {nextTick} from "vue";
 import Vuex, {type ActionTree, type MutationTree} from "vuex";
-import {mockError, mockModelOptionsState, mockRootState} from "../../mocks";
-import type {ModelOptionsState} from "../../../app/store/modelOptions/modelOptions";
+import {mockError, mockModelOptionsState, mockRootState} from "@/tests/mocks";
+import type {ModelOptionsState} from "@/app/store/modelOptions/modelOptions";
 import {type DynamicControlSection, DynamicForm} from "@reside-ic/vue-next-dynamic-form";
-import {ModelOptionsMutation} from "../../../app/store/modelOptions/mutations";
-import LoadingSpinner from "../../../app/components/LoadingSpinner.vue";
-import Tick from "../../../app/components/Tick.vue";
-import type {ModelOptionsActions} from "../../../app/store/modelOptions/actions";
-import type {RootState} from "../../../app/root";
-import registerTranslations from "../../../app/store/translations/registerTranslations";
-import {getters} from "../../../app/store/root/getters";
-import {expectTranslated, mountWithTranslate, shallowMountWithTranslate} from "../../testHelpers";
-import ErrorAlert from "../../../app/components/ErrorAlert.vue";
-import {Language} from "../../../app/store/translations/locales";
+import {ModelOptionsMutation} from "@/app/store/modelOptions/mutations";
+import LoadingSpinner from "@/app/components/LoadingSpinner.vue";
+import Tick from "@/app/components/Tick.vue";
+import type {ModelOptionsActions} from "@/app/store/modelOptions/actions";
+import type {RootState} from "@/app/root";
+import registerTranslations from "@/app/store/translations/registerTranslations";
+import {getters} from "@/app/store/root/getters";
+import {expectTranslated, mountWithTranslate, shallowMountWithTranslate} from "@/tests/testHelpers";
+import ErrorAlert from "@/app/components/ErrorAlert.vue";
+import {Language} from "@/app/store/translations/locales";
 
 describe("Model options component", () => {
 

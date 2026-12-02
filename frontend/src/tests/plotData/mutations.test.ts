@@ -1,4 +1,4 @@
-import {mutations, PlotDataMutations} from "../../app/store/plotData/mutations";
+import {mutations, PlotDataMutations} from "@/app/store/plotData/mutations";
 import {mockPlotDataState} from "../mocks";
 import {expectAllMutationsDefined} from "../testHelpers";
 

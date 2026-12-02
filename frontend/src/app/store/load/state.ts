@@ -1,4 +1,4 @@
-import type {Error, ProjectState} from "../../generated";
+import type {Error, ProjectState} from "@/app/generated";
 
 // NB We define state and initialLoadState in separate file to the load module to 
 // avoid circular dependency issues when calling root emptyState from 

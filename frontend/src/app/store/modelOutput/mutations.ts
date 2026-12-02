@@ -1,6 +1,6 @@
 import type {MutationTree} from "vuex";
 import type {ModelOutputState} from "./modelOutput";
-import type {PayloadWithType} from "../../types";
+import type {PayloadWithType} from "@/app/types";
 import type {OutputPlotName} from "../plotSelections/plotSelections";
 
 export enum ModelOutputMutation {

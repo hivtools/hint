@@ -1,5 +1,5 @@
-import {actions} from "../../app/store/root/actions";
-import type {ErrorReport, ErrorReportManualDetails} from "../../app/types";
+import {actions} from "@/app/store/root/actions";
+import type {ErrorReport, ErrorReportManualDetails} from "@/app/types";
 import {
     mockAxios,
     mockBaselineState,
@@ -15,11 +15,11 @@ import {
     mockStepperState,
     mockSuccess,
 } from "../mocks";
-import {Language} from "../../app/store/translations/locales";
-import {currentHintVersion} from "../../app/hintVersion";
+import {Language} from "@/app/store/translations/locales";
+import {currentHintVersion} from "@/app/hintVersion";
 import {expectChangeLanguageMutations} from "../testHelpers";
-import {RootMutation} from "../../app/store/root/mutations";
-import { DownloadType } from "../../app/store/downloadResults/downloadConfig";
+import {RootMutation} from "@/app/store/root/mutations";
+import { DownloadType } from "@/app/store/downloadResults/downloadConfig";
 
 
 describe("root actions", () => {

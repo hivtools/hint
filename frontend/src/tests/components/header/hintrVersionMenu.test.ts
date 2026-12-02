@@ -1,11 +1,11 @@
 import Vuex from "vuex";
-import {expectTranslated, mountWithTranslate, shallowMountWithTranslate} from "../../testHelpers";
-import HintrVersionMenu from "../../../app/components/header/HintrVersionMenu.vue";
-import DropDown from "../../../app/components/header/DropDown.vue";
-import registerTranslations from "../../../app/store/translations/registerTranslations";
-import {mockHintrVersionState} from "../../mocks";
-import {emptyState} from "../../../app/root";
-import {currentHintVersion} from "../../../app/hintVersion";
+import {expectTranslated, mountWithTranslate, shallowMountWithTranslate} from "@/tests/testHelpers";
+import HintrVersionMenu from "@/app/components/header/HintrVersionMenu.vue";
+import DropDown from "@/app/components/header/DropDown.vue";
+import registerTranslations from "@/app/store/translations/registerTranslations";
+import {mockHintrVersionState} from "@/tests/mocks";
+import {emptyState} from "@/app/root";
+import {currentHintVersion} from "@/app/hintVersion";
 
 describe("Hintr Menu Version", () => {
 

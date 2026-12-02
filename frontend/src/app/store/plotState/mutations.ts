@@ -1,7 +1,7 @@
 import type { MutationTree } from "vuex";
-import type { PayloadWithType } from "../../types";
+import type { PayloadWithType } from "@/app/types";
 import {type PlotState, Scale, type ScaleSelections, type ScaleSettings} from "./plotState";
-import {rawDeepClone} from "../../utils";
+import {rawDeepClone} from "@/app/utils";
 
 export interface UpdateScale {
     scale: Scale

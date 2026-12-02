@@ -10,10 +10,10 @@ import {
     Operator,
     PlotColours,
     timeSeriesFixedColours
-} from "../../../../app/components/plots/timeSeries/utils";
+} from "@/app/components/plots/timeSeries/utils";
 import {format} from "d3-format";
-import type {InputTimeSeriesData} from "../../../../app/generated";
-import {Language} from "../../../../app/store/translations/locales";
+import type {InputTimeSeriesData} from "@/app/generated";
+import {Language} from "@/app/store/translations/locales";
 
 describe("time series utils", () => {
     describe("numeralJSToD3Format", () => {

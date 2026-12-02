@@ -1,4 +1,4 @@
-import {mutations} from "../../app/store/metadata/mutations";
+import {mutations} from "@/app/store/metadata/mutations";
 import {
     mockError,
     mockMetadataState,

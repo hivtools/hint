@@ -8,7 +8,7 @@ import type {
     InputComparisonResponse,
     PopulationResponseMetadata,
     ReviewInputFilterMetadataResponse
-} from "../../generated";
+} from "@/app/generated";
 import { mutations } from "./mutations";
 import { actions } from "./actions";
 import { getters } from "./getters";

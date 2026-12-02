@@ -14,13 +14,13 @@ import {Bar} from 'vue-chartjs';
 import {BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, Title, Tooltip} from 'chart.js';
 import annotationPlugin from "chartjs-plugin-annotation";
 import {useStore} from "vuex";
-import type {RootState} from "../../../root";
+import type {RootState} from "@/app/root";
 import {computed, defineComponent, type PropType, ref, watch} from "vue";
-import type {PlotData} from "../../../store/plotData/plotData";
+import type {PlotData} from "@/app/store/plotData/plotData";
 import {type BarChartData, buildTooltipCallback, getErrorLineAnnotations,} from "./utils";
 import {formatOutput, getIndicatorMetadata} from "../utils";
-import type {IndicatorMetadata} from "../../../generated";
-import type {PlotName} from "../../../store/plotSelections/plotSelections";
+import type {IndicatorMetadata} from "@/app/generated";
+import type {PlotName} from "@/app/store/plotSelections/plotSelections";
 
 ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale, annotationPlugin);
 
