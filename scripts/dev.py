@@ -190,7 +190,7 @@ class Stack:
         (self.state / "results").mkdir(parents=True, exist_ok=True)
         # The `backend` container mounts the front-end build, and the `frontend` container mounts a volume over
         # node_modules. Made now, so that they belong to you and not to root.
-        (FRONTEND / "public").mkdir(exist_ok=True)
+        (FRONTEND / "dist").mkdir(exist_ok=True)
         (FRONTEND / "node_modules").mkdir(exist_ok=True)
 
     def pull(self, profiles: list[str]) -> None:
@@ -220,12 +220,12 @@ def wait_http(label: str, url: str, seconds: int) -> None:
 
 
 def frontend_build_is_stale() -> bool:
-    """True when frontend/public is missing, or older than a file that goes into it."""
-    built = FRONTEND / "public" / "index.html"
+    """True when frontend/dist is missing, or older than a file that goes into it."""
+    built = FRONTEND / "dist" / "index.html"
     if not built.is_file():
         return True
     sources = [FRONTEND / name for name in ("index.html", "package-lock.json", "vite.config.ts")]
-    for folder in ("src", "assets"):
+    for folder in ("src", "public"):
         sources.extend(path for path in (FRONTEND / folder).rglob("*") if path.is_file())
     newest = max(path.stat().st_mtime for path in sources if path.exists())
     return newest > built.stat().st_mtime
@@ -239,8 +239,6 @@ def ensure_frontend_packages() -> None:
 def build_frontend() -> None:
     ensure_frontend_packages()
     npm("run", "build")
-    # What `npm run copy` does (the Dockerfile uses that), in Python so that it also works without a POSIX shell
-    shutil.copytree(FRONTEND / "assets", FRONTEND / "public", dirs_exist_ok=True)
 
 
 # ---- commands
@@ -277,7 +275,7 @@ def up(
         bool,
         typer.Option(
             "--built",
-            help="The front end as it is deployed: built into frontend/public (when it is out of date) and served by "
+            help="The front end as it is deployed: built into frontend/dist (when it is out of date) and served by "
             "the API on :8080, with no Vite dev server and no hot reload for it. CI uses this for the integration and "
             "browser tests.",
         ),
@@ -319,7 +317,7 @@ def up(
     stack.pull(profiles)
     stack.make_dirs()
     if built and frontend_build_is_stale():
-        typer.echo("building the front end (frontend/public is missing or out of date)")
+        typer.echo("building the front end (frontend/dist is missing or out of date)")
         build_frontend()
     stack.compose("up", "-d", "--build", "--wait", profiles=profiles)
     wait_http("the Python API", f"http://127.0.0.1:{stack.app_port}/me", 60)
@@ -395,7 +393,7 @@ def frontend() -> None:
 
 @app.command(short_help="Build the front end for the API to serve on :8080.")
 def build() -> None:
-    """Build the front end into frontend/public, which the API serves on :8080 (type check and build at the same
+    """Build the front end into frontend/dist, which the API serves on :8080 (type check and build at the same
     time)."""
     build_frontend()
 
@@ -494,7 +492,7 @@ def test(
             npm("run", "test:integration", "--", *extra, env=app_url)
         case Tests.e2e:
             if frontend_build_is_stale():
-                typer.echo("warning: frontend/public is missing or out of date (`./dev build`)", err=True)
+                typer.echo("warning: frontend/dist is missing or out of date (`./dev build`)", err=True)
             npm("run", "test:e2e", "--", *extra, env=app_url)
         case Tests.adr:
             run(*pytest, "-m", "adr_live", *extra, cwd=BACKEND)

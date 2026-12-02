@@ -9,7 +9,7 @@
 **/__pycache__
 **/.pytest_cache
 frontend/node_modules
-frontend/public
+frontend/dist
 frontend/coverage
 frontend/testdata
 frontend/test-results

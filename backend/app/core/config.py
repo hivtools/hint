@@ -76,10 +76,10 @@ class Settings(BaseSettings):
     # only if the path here is set to where this API sees it.
     results_dir: str = "results"
 
-    # The folder of the built front end (frontend/public after `./dev build`): the page of the
+    # The folder of the built front end (frontend/dist after `./dev build`): the page of the
     # app (index.html) and the files at /public/ (see app/routers/front_end.py). The default is that folder in this
     # repository, for `./dev backend`. A container sets it to where the files are in it.
-    static_dir: str = "../frontend/public"
+    static_dir: str = "../frontend/dist"
 
     # The address of the app, as the browser sees it, without a "/" at the end. Auth0 sends the
     # browser back to <application_url>/callback/oauth2Client after a login, and to <application_url>/login after a
