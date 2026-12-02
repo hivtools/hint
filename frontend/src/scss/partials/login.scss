@@ -1,6 +1,14 @@
 // The login and 404 pages of the Python API (backend/app/pages). They use css/app.css, which the build makes from
 // style.scss, so these styles are in the app's CSS too: the app does not use these class names.
 
+// Big screens: everything on these pages is sized in rem, so a bigger root font size makes the whole page bigger.
+// 16px (the browser's default) up to a 1440px wide window, then growing with the window, to 24px at 3840 x 2160.
+// min() of the width and the height, so that a very wide but short window does not grow it. Never smaller than the
+// browser's font size (100%), so a user's own larger font setting still wins.
+.plain-page-root {
+  font-size: clamp(100%, calc(11.2px + min(0.333vw, 0.593vh)), 150%);
+}
+
 .plain-page {
   display: flex;
   flex-direction: column;
@@ -31,7 +39,8 @@
   max-width: 26rem;
   padding: 2rem;
   background-color: $white;
-  border-radius: 0.75rem;
+  // The same corners as the rest of the app
+  border-radius: $border-radius;
   box-shadow: 0 1px 3px rgba($black, 0.08), 0 8px 24px rgba($black, 0.06);
 
   h1 {
@@ -46,7 +55,6 @@
   .btn {
     padding-top: 0.625rem;
     padding-bottom: 0.625rem;
-    border-radius: 0.5rem;
     font-weight: 500;
   }
 }
@@ -76,7 +84,7 @@
 }
 
 .plain-page-footer {
-  padding: 1rem 1rem 1.5rem;
+  padding: 1rem 1rem 0;
   text-align: center;
 }
 
@@ -96,7 +104,7 @@
   align-items: center;
   gap: 1.25rem 2.5rem;
   max-width: 60rem;
-  margin: 0 auto 2rem;
+  margin: 0 auto 1.5rem;
 
   img {
     display: block;
@@ -108,12 +116,33 @@
   }
 }
 
+// Small grey links on one line, with a dot between them
 .footer-links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem 2rem;
-  font-size: 0.875rem;
+  padding-bottom: 1.25rem;
+  font-size: 0.8125rem;
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li + li::before {
+    content: "\00b7";
+    padding: 0 0.75rem;
+    color: $gray-500;
+  }
+
+  a {
+    color: $gray-700;
+
+    &:hover {
+      color: $theme-red;
+    }
+  }
 }
 
 .plain-page a:focus-visible {
