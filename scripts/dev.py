@@ -553,17 +553,17 @@ COMPLETION_FILES = {
 def install_completion(install: bool) -> None:
     if not install:
         return
-    shell = Path(os.environ.get("SHELL", "")).name
+    shell = Path(os.environ.get("SHELL", "")).name.removesuffix(".exe")  # Git Bash on Windows: /usr/bin/bash.exe
     if shell not in COMPLETION_FILES:
         fail(f"tab completion is only for bash and zsh, and your shell is {shell or 'not known ($SHELL is empty)'}.")
     script, script_path, rc_path = COMPLETION_FILES[shell]
     script_file = Path.home() / script_path
     script_file.parent.mkdir(parents=True, exist_ok=True)
-    script_file.write_text(script)
+    script_file.write_text(script, newline="\n")  # not CRLF on Windows: bash cannot read it
     rc_file = Path.home() / rc_path
     line = f"source ~/{script_path}"
     if line not in (rc_file.read_text() if rc_file.exists() else ""):
-        with rc_file.open("a") as rc:
+        with rc_file.open("a", newline="\n") as rc:
             rc.write(f"\n# Tab completion for hint's ./dev\n{line}\n")
     typer.echo(f"Tab completion for {shell} is in ~/{script_path}, which ~/{rc_path} sources. Open a new terminal.")
     raise typer.Exit()
@@ -590,4 +590,6 @@ if __name__ == "__main__":
     from typer._completion_classes import completion_init
 
     completion_init()
+    if os.environ.get(COMPLETE_VAR):
+        sys.stdout.reconfigure(newline="\n")  # On Windows, a \r would end each answer and become part of it
     app(prog_name="./dev", complete_var=COMPLETE_VAR)
