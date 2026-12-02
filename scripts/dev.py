@@ -1,6 +1,7 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["typer>=0.20"]
+# # The completion scripts come from Typer's internals (see `completion`), so the version is fixed
+# dependencies = ["typer==0.29.3"]
 # ///
 """The development commands of hint: `./dev <command>` (`dev <command>` in Windows' cmd or PowerShell).
 
@@ -97,22 +98,6 @@ def uv(*args: str) -> None:
 
 
 # ---- the stack: docker-compose.yml, with the ports and folders of this stack
-
-
-# The environment variables of scripts/dev.sh that are options now
-OLD_VARIABLES = {
-    "OTEL": "--no-otel",
-    "STUBS": "--stubs",
-    "NO_PULL": "--no-pull",
-    "HINTR_VERSION": "--hintr-version",
-    "WATCH_POLLING": "--watch-polling",
-}
-
-
-def warn_old_variables() -> None:
-    for name, option in OLD_VARIABLES.items():
-        if name in os.environ:
-            typer.echo(f"warning: {name} is not read any more: use {option}", err=True)
 
 
 @dataclass
@@ -328,7 +313,6 @@ def up(
     PORT_OFFSET=10000 in your shell gives a second, independent stack: every port and folder is shifted by the offset.
     Set it for the other commands too (down, logs, test, ...), e.g. with `export PORT_OFFSET=10000` in that terminal.
     """
-    warn_old_variables()
     start = Start(real_model, stubs, not no_otel, not no_pull, hintr_version, watch_polling)
     stack = Stack(start)
     profiles = ["app", *([] if built else ["frontend"]), *stack.optional_profiles]
@@ -354,7 +338,6 @@ def up(
 def deps(real_model: RealModel = False, no_pull: NoPull = False, hintr_version: HintrVersion = None) -> None:
     """Start only postgres (migrated, with the dev users), redis and hintr: e.g. for the backend tests on Postgres, or
     for `./dev backend`."""
-    warn_old_variables()
     stack = Stack(Start(real_model=real_model, pull=not no_pull, hintr_version=hintr_version))
     stack.pull([])
     stack.make_dirs()
@@ -385,7 +368,10 @@ def down() -> None:
 
 @app.command(short_help="Follow the logs of the stack, or of one container.")
 def logs(
-    service: Annotated[str | None, typer.Argument(help="backend, frontend, hintr, db, redis, ...")] = None,
+    service: Annotated[
+        str | None,
+        typer.Argument(help="backend, frontend, hintr, db, redis, ...", autocompletion=lambda: Stack().services()),
+    ] = None,
 ) -> None:
     """Follow the logs of every container of the stack, or of one."""
     stack = Stack()
@@ -524,5 +510,41 @@ def image(tag: Annotated[str, typer.Option(help="The tag of the image.")] = "hin
     run("docker", "build", "-f", "docker/Dockerfile", "-t", tag, ".")
 
 
+class Shell(StrEnum):
+    bash = "bash"
+    zsh = "zsh"
+
+
+# What the shell sets when it asks ./dev for completions. Click would make it from the program's name, "./dev".
+COMPLETE_VAR = "_DEV_COMPLETE"
+
+
+@app.command(short_help="Print the script for tab completion in bash or zsh.")
+def completion(shell: Annotated[Shell, typer.Argument(help="Your shell.")]) -> None:
+    """Print the script that makes Tab complete ./dev's commands, options, test names and containers in bash or zsh.
+    It works for `./dev` and for `dev` (if the root of the repository is on your PATH). Add it to your shell's startup
+    file once, from the root of the repository:
+
+    \b
+      ./dev completion bash >> ~/.bashrc
+      ./dev completion zsh >> ~/.zshrc
+    """
+    from typer._completion_shared import get_completion_script
+
+    script = get_completion_script(prog_name="dev", complete_var=COMPLETE_VAR, shell=shell.value)
+    if shell == Shell.bash:
+        # bash runs the command as it was typed ($1), so one function serves both names
+        script = script.replace("_dev_completion dev", "_dev_completion dev ./dev")
+    else:
+        script = script.replace("complete_zsh dev)", "complete_zsh ${words[1]})")
+        script = script.replace("compdef _dev_completion dev", "compdef _dev_completion dev ./dev")
+    typer.echo(f"\n# Tab completion for hint's ./dev (from `./dev completion {shell.value}`)\n{script}")
+
+
 if __name__ == "__main__":
-    app(prog_name="./dev")
+    # The answers to the shell's questions for tab completion. Typer does this only with add_completion, which would
+    # also add its --install-completion options, which do not work for a program called "./dev".
+    from typer._completion_classes import completion_init
+
+    completion_init()
+    app(prog_name="./dev", complete_var=COMPLETE_VAR)
