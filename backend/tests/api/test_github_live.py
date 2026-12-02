@@ -1,7 +1,7 @@
 """The GitHub check against the real GitHub API, with the token in HINT_GITHUB_TEST_TOKEN.
 
 The fake GitHub (tests/github.py) cannot show that the real GitHub still answers in the way that the client expects.
-These tests show it. `make test` does not run them. Run them with `make test-github`. They are skipped if
+These tests show it. `./dev test backend` does not run them. Run them with `./dev test github`. They are skipped if
 HINT_GITHUB_TEST_TOKEN is not set. Use a token that can read the organisation's teams (a classic token needs the
 read:org scope). The tests only read from GitHub, and they make three calls.
 """

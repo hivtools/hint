@@ -12,7 +12,7 @@ PAGE = "<!DOCTYPE html><html><body><div id=app></div></body></html>"
 
 @pytest.fixture
 def static_dir(tmp_path: Path, settings_overrides: dict) -> Path:
-    """A built front end, as `npm run build && npm run copy` leaves it."""
+    """A built front end, as `./dev build` leaves it."""
     (tmp_path / "index.html").write_text(PAGE)
     (tmp_path / "assets").mkdir()
     (tmp_path / "assets" / "index-abc123.js").write_text("console.log(1)")
@@ -67,7 +67,7 @@ async def test_without_a_build_the_page_says_how_to_make_one(
     r = await anonymous_client.get("/")
 
     assert r.status_code == 503
-    assert "npm run build" in r.text
+    assert "./dev build" in r.text
 
 
 async def test_hashed_assets_are_kept_for_a_year(anonymous_client: httpx2.AsyncClient, static_dir: Path):

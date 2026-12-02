@@ -1,0 +1,433 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["typer>=0.20"]
+# ///
+"""The development commands of hint: `./dev <command>` (`dev <command>` in Windows' cmd or PowerShell).
+
+`./dev` runs this file with `uv run`, which installs Typer the first time. `./dev --help` lists the commands, and
+`./dev <command> --help` says more about one.
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+import time
+import urllib.request
+from enum import StrEnum
+from pathlib import Path
+from typing import Annotated
+
+import typer
+
+ROOT = Path(__file__).resolve().parent
+FRONTEND = ROOT / "frontend"
+BACKEND = ROOT / "backend"
+# The pre-commit config is at the root, but it only checks backend/
+PRE_COMMIT = ["uv", "run", "pre-commit"]
+PRE_COMMIT_CONFIG = ["-c", "../.pre-commit-config.yaml"]
+
+app = typer.Typer(
+    help=__doc__.split("\n\n")[0],
+    no_args_is_help=True,
+    add_completion=False,
+    pretty_exceptions_enable=False,
+    rich_markup_mode=None,
+)
+
+
+# ---- running things
+
+
+def run(*cmd: str, cwd: Path = ROOT, env: dict[str, str] | None = None, check: bool = True) -> int:
+    """Runs a command, with the output on this terminal. Stops `./dev` with the command's exit code if it fails."""
+    # On Windows, npm is npm.cmd, which subprocess does not find from "npm" alone
+    exe = shutil.which(cmd[0])
+    if exe is None:
+        fail(f"cannot find `{cmd[0]}`. Is it installed, and on your PATH?")
+    try:
+        code = subprocess.call([exe, *cmd[1:]], cwd=cwd, env={**child_env(), **(env or {})})
+    except KeyboardInterrupt:
+        code = 130
+    if check and code != 0:
+        raise typer.Exit(code)
+    return code
+
+
+def child_env() -> dict[str, str]:
+    """This environment without the venv that `uv run dev.py` made for Typer, so that `uv run` in backend/ uses the
+    backend's venv without a warning."""
+    env = {name: value for name, value in os.environ.items() if name != "VIRTUAL_ENV"}
+    script_bin = str(Path(sys.prefix) / ("Scripts" if sys.platform == "win32" else "bin"))
+    env["PATH"] = os.pathsep.join(p for p in env.get("PATH", "").split(os.pathsep) if p != script_bin)
+    return env
+
+
+def fail(message: str, code: int = 1) -> None:
+    typer.echo(f"dev: {message}", err=True)
+    raise typer.Exit(code)
+
+
+def npm(*args: str, env: dict[str, str] | None = None) -> None:
+    run("npm", *args, cwd=FRONTEND, env=env)
+
+
+def uv(*args: str) -> None:
+    run("uv", *args, cwd=BACKEND)
+
+
+# ---- the stack: docker-compose.yml, with the ports and folders of this stack
+
+
+class Stack:
+    """One stack = one set of ports, folders and containers. PORT_OFFSET makes a second one."""
+
+    def __init__(self) -> None:
+        offset = int(os.environ.get("PORT_OFFSET", "0"))
+        suffix = "" if offset == 0 else f"-{offset}"
+        self.project = f"hint{suffix}"
+        # docker-compose.yml takes the folder relative to itself, which docker understands on every OS
+        self.dev_dir = f"./.dev{suffix}"
+        self.state = ROOT / f".dev{suffix}"
+
+        def port(name: str, default: int) -> str:
+            return os.environ.get(name) or str(default + offset)
+
+        self.otel = os.environ.get("OTEL", "1") == "1"
+        self.stubs = os.environ.get("STUBS", "0") == "1"
+        self.db_port = port("DB_PORT", 5432)
+        self.hintr_port = port("HINTR_PORT", 8888)
+        self.app_port = port("APP_PORT", 8080)
+        self.vite_port = port("VITE_PORT", 5173)
+        self.otel_ui_port = port("OTEL_UI_PORT", 18888)
+        self.env = {
+            "DEV_DIR": self.dev_dir,
+            "DB_PORT": self.db_port,
+            "HINTR_PORT": self.hintr_port,
+            "APP_PORT": self.app_port,
+            "VITE_PORT": self.vite_port,
+            "OTEL_UI_PORT": self.otel_ui_port,
+            "OTEL_PORT": port("OTEL_PORT", 4317),
+            "OTEL_HTTP_PORT": port("OTEL_HTTP_PORT", 4318),
+            "HINTR_VERSION": os.environ.get("HINTR_VERSION")
+            or (ROOT / "scripts" / "hintr_version").read_text().strip(),
+            # Docker Desktop on Windows does not tell the containers about changes to the files on C:, so the API and
+            # the dev server look for them every so often instead
+            "WATCH_POLLING": os.environ.get("WATCH_POLLING") or ("true" if sys.platform == "win32" else ""),
+            # The Python API sends its logs and traces to the dashboard (the `otel` service), and so does hintr
+            "OTEL": "1" if self.otel else "",
+            "HINTR_TRACES_EXPORTER": "otlp" if self.otel else "none",
+        }
+        if self.stubs:
+            self.env |= {
+                "HINT_ADR_URL": "http://stubs:8080/adr/",
+                "HINT_ADR_API_KEY": "stub-key",
+                "HINT_ISSUE_REPORT_URL": "http://stubs:8080/flow",
+            }
+
+    @property
+    def optional_profiles(self) -> list[str]:
+        """The profiles that OTEL and STUBS ask for."""
+        return [name for name, on in (("otel", self.otel), ("stubs", self.stubs)) if on]
+
+    def compose_cmd(self, *args: str, profiles: list[str]) -> list[str]:
+        profile_args = [arg for name in profiles for arg in ("--profile", name)]
+        compose_file = str(ROOT / "docker-compose.yml")
+        return ["docker", "compose", "-p", self.project, "-f", compose_file, *profile_args, *args]
+
+    def compose(self, *args: str, profiles: list[str], check: bool = True) -> int:
+        return run(*self.compose_cmd(*args, profiles=profiles), env=self.env, check=check)
+
+    def services(self) -> list[str]:
+        cmd = self.compose_cmd("config", "--services", profiles=EVERY_PROFILE)
+        result = subprocess.run(cmd, capture_output=True, text=True, env={**child_env(), **self.env}, check=False)
+        return result.stdout.split()
+
+    def make_dirs(self) -> None:
+        # Before the containers start: docker would make a missing folder that it mounts, as root
+        (self.state / "uploads").mkdir(parents=True, exist_ok=True)
+        (self.state / "results").mkdir(parents=True, exist_ok=True)
+        # The `backend` container mounts the front-end build, and the `frontend` container mounts a volume over
+        # node_modules. Made now, so that they belong to you and not to root.
+        (FRONTEND / "public").mkdir(exist_ok=True)
+        (FRONTEND / "node_modules").mkdir(exist_ok=True)
+
+    def pull(self, profiles: list[str]) -> None:
+        if os.environ.get("NO_PULL", "0") != "1":
+            self.compose("pull", "-q", "--ignore-buildable", profiles=profiles)
+
+
+# Every profile of docker-compose.yml, so that `down` and `logs` see every container
+EVERY_PROFILE = ["app", "frontend", "otel", "stubs"]
+
+
+def wait_http(label: str, url: str, seconds: int) -> None:
+    typer.echo(f"waiting for {label} ", nl=False)
+    for _ in range(seconds):
+        try:
+            with urllib.request.urlopen(url, timeout=2):
+                typer.echo("ok")
+                return
+        except OSError:  # not answering yet, or an error status
+            typer.echo(".", nl=False)
+            time.sleep(1)
+    typer.echo()
+    fail(f"{label} did not answer at {url} (see `./dev logs`)")
+
+
+# ---- the front-end build
+
+
+def frontend_build_is_stale() -> bool:
+    """True when frontend/public is missing, or older than a file that goes into it."""
+    built = FRONTEND / "public" / "index.html"
+    if not built.is_file():
+        return True
+    sources = [FRONTEND / name for name in ("index.html", "package-lock.json", "vite.config.ts")]
+    for folder in ("src", "assets"):
+        sources.extend(path for path in (FRONTEND / folder).rglob("*") if path.is_file())
+    newest = max(path.stat().st_mtime for path in sources if path.exists())
+    return newest > built.stat().st_mtime
+
+
+def ensure_frontend_packages() -> None:
+    if not (FRONTEND / "node_modules" / ".package-lock.json").is_file():
+        npm("ci", "--no-audit", "--no-fund")
+
+
+def build_frontend() -> None:
+    ensure_frontend_packages()
+    npm("run", "build")
+    # What `npm run copy` does (the Dockerfile uses that), in Python so that it also works without a POSIX shell
+    shutil.copytree(FRONTEND / "assets", FRONTEND / "public", dirs_exist_ok=True)
+
+
+# ---- commands
+
+
+@app.command()
+def install() -> None:
+    """Install the dependencies of the backend (uv sync) and of the front end (npm ci), and the git hooks."""
+    uv("sync")
+    npm("ci", "--no-audit", "--no-fund")
+    run(*PRE_COMMIT, "install", *PRE_COMMIT_CONFIG, cwd=BACKEND)
+
+
+@app.command()
+def up(
+    built: Annotated[
+        bool,
+        typer.Option(
+            "--built",
+            help="No Vite dev server: build the front end into frontend/public if it is out of date, for the API to "
+            "serve on :8080. CI uses this for the integration and browser tests.",
+        ),
+    ] = False,
+) -> None:
+    """Start the whole stack: postgres (migrated, with the dev users), redis, hintr (mock model), the Python API and
+    the Vite dev server. The API and the front end reload when you change their code.
+
+    Browse to http://localhost:5173 (the hot-reloaded front end) and log in with a dev user button.
+
+    \b
+    These, in your shell, change the stack (also for deps, down, logs and the tests):
+      PORT_OFFSET=10000    a second, independent stack: every port and folder is shifted by the offset
+      OTEL=0               no OpenTelemetry dashboard
+      STUBS=1              stand-ins for ADR and the error-report flow (scripts/stubs.py), as in CI
+      NO_PULL=1            do not pull the latest images first
+      HINTR_VERSION=<tag>  this hintr image, instead of the one in scripts/hintr_version
+      WATCH_POLLING=true   look for changed files every so often (the default on Windows)
+    """
+    stack = Stack()
+    profiles = ["app", *([] if built else ["frontend"]), *stack.optional_profiles]
+    stack.pull(profiles)
+    stack.make_dirs()
+    if built and frontend_build_is_stale():
+        typer.echo("building the front end (frontend/public is missing or out of date)")
+        build_frontend()
+    stack.compose("up", "-d", "--build", "--wait", profiles=profiles)
+    wait_http("the Python API", f"http://127.0.0.1:{stack.app_port}/me", 60)
+    if built:
+        typer.echo(f"Ready: http://localhost:{stack.app_port}  (the built front end; log in with a dev user button)")
+    else:
+        typer.echo(f"Ready: http://localhost:{stack.vite_port}  (hot reload; log in with a dev user button)")
+        typer.echo(f"       The API is on :{stack.app_port}, and serves the last `./dev build` there.")
+    typer.echo(f"       hintr :{stack.hintr_port}, postgres :{stack.db_port}")
+    if stack.otel:
+        typer.echo(f"OpenTelemetry dashboard (the Python API and hintr): http://localhost:{stack.otel_ui_port}")
+
+
+@app.command()
+def deps() -> None:
+    """Start only postgres (migrated, with the dev users), redis and hintr: e.g. for the backend tests on Postgres, or
+    for `./dev api`."""
+    stack = Stack()
+    stack.pull([])
+    stack.make_dirs()
+    stack.compose("up", "-d", "--wait", profiles=[])
+    typer.echo(f"Ready: postgres :{stack.db_port}, hintr :{stack.hintr_port}")
+
+
+@app.command()
+def down() -> None:
+    """Stop and remove everything `up` started: the containers, the database, and the uploads and results.
+
+    It keeps the front-end packages of the `frontend` container (a docker volume), so the next `up` starts quickly.
+    """
+    stack = Stack()
+    every = EVERY_PROFILE
+    # The database and redis go, so the uploads and results of this stack are orphans: delete them. From inside the
+    # hintr container, because hintr writes the results as root.
+    stack.compose("exec", "-T", "hintr", "sh", "-c", "rm -rf /results/* /uploads/*", profiles=every, check=False)
+    # `rm -v` removes the containers with their anonymous volumes (the database, redis). Not `down -v`, which would
+    # also remove the named volume of the front-end packages.
+    stack.compose("rm", "--stop", "--force", "-v", profiles=every)
+    stack.compose("down", "--remove-orphans", profiles=every)
+    shutil.rmtree(stack.state, ignore_errors=True)
+    if stack.state.exists():
+        typer.echo(f"could not delete everything in {stack.state} (files written by hintr as root?)", err=True)
+    typer.echo("stack removed")
+
+
+@app.command()
+def logs(
+    service: Annotated[str | None, typer.Argument(help="backend, frontend, hintr, db, redis, ...")] = None,
+) -> None:
+    """Follow the logs of every container of the stack, or of one."""
+    stack = Stack()
+    if service is None:
+        stack.compose("logs", "-f", profiles=EVERY_PROFILE)
+        return
+    services = stack.services()
+    if service not in services:
+        fail(f"unknown container '{service}'. Use one of: {' '.join(services)}", 2)
+    stack.compose("logs", "-f", "--tail", "50", service, profiles=EVERY_PROFILE)
+
+
+@app.command()
+def frontend() -> None:
+    """Run the Vite dev server on this machine (not in docker), against the API of the stack. `./dev up` runs one in
+    docker already: this is for when you want it outside, e.g. with `./dev up --built`."""
+    stack = Stack()
+    ensure_frontend_packages()
+    npm("run", "dev", env={"HINT_BACKEND_URL": f"http://localhost:{stack.app_port}"})
+
+
+@app.command()
+def build() -> None:
+    """Build the front end into frontend/public, which the API serves on :8080 (type check and build at the same
+    time)."""
+    build_frontend()
+
+
+@app.command()
+def api(
+    otel: Annotated[bool, typer.Option("--otel", help="Send the logs and traces to the local dashboard.")] = False,
+) -> None:
+    """Run the Python API on this machine (not in docker) with auto reload, on :8000. Interactive API docs at /docs.
+    It needs postgres, redis and hintr: `./dev deps`."""
+    fastapi = ["fastapi", "dev", "app/main.py"]
+    if not otel:
+        run("uv", "run", *fastapi, cwd=BACKEND)
+        return
+    stack = Stack()
+    stack.compose("up", "-d", "--wait", "otel", profiles=["otel"])
+    typer.echo(f"Dashboard: http://localhost:{stack.otel_ui_port}")
+    env = {
+        "OTEL_SERVICE_NAME": "hint",
+        "OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED": "true",
+        "OTEL_EXPORTER_OTLP_ENDPOINT": f"http://localhost:{stack.env['OTEL_PORT']}",
+    }
+    run("uv", "run", "opentelemetry-instrument", *fastapi, cwd=BACKEND, env=env)
+
+
+class Part(StrEnum):
+    frontend = "frontend"
+    backend = "backend"
+
+
+@app.command()
+def lint(
+    part: Annotated[Part | None, typer.Argument(help="Only this part. Both when left out.")] = None,
+    check: Annotated[bool, typer.Option("--check", help="Do not change any file, only report (as CI does).")] = False,
+) -> None:
+    """Lint, format and type check, fixing what can be fixed. The backend runs the pre-commit hooks over every file
+    (they always fix what they can), and checks that uv.lock is up to date."""
+    if part in (None, Part.backend):
+        uv("lock", "--check")
+        run(*PRE_COMMIT, "run", "-a", *PRE_COMMIT_CONFIG, cwd=BACKEND)
+    if part in (None, Part.frontend):
+        npm("run", "lint:check" if check else "lint")
+        npm("run", "type-check")
+
+
+class Tests(StrEnum):
+    frontend = "frontend"
+    backend = "backend"
+    integration = "integration"
+    e2e = "e2e"
+    adr = "adr"
+    adr_integration = "adr-integration"
+    github = "github"
+
+
+TESTS_HELP = """Run tests: these, or the unit tests of both the backend and the front end when no name is given.
+
+\b
+  backend           pytest, with coverage
+  frontend          the front-end unit tests (Vitest), once
+  integration       the front end against the API of the stack (`./dev up`)
+  e2e               Playwright, against the built front end (`./dev up --built`)
+  adr               the backend against the real dev ADR (needs ADR_TEST_KEY, and an IP address that the dev ADR
+                    accepts or ADR_WAF_BYPASS_SECRET)
+  adr-integration   the front end against the stack and the real dev ADR (`./dev up`, with ADR_TEST_KEY)
+  github            the backend against the real GitHub API (needs HINT_GITHUB_TEST_TOKEN)"""
+
+
+@app.command(
+    help=TESTS_HELP,
+    context_settings={"allow_extra_args": True, "ignore_unknown_options": True},
+    epilog="Anything after the name goes to the test runner, e.g. `./dev test backend -k login` or "
+    "`./dev test e2e smoke.spec.ts`.",
+)
+def test(
+    ctx: typer.Context, tests: Annotated[Tests | None, typer.Argument(show_choices=False, metavar="[NAME]")] = None
+) -> None:
+    extra = list(ctx.args)
+    if tests is None and extra:
+        fail("name the tests that the extra arguments are for, e.g. `./dev test backend -k login`", 2)
+    stack = Stack()
+    # The tests that call the stack find it at these addresses, which PORT_OFFSET changes
+    app_url = {"HINT_APP_URL": f"http://localhost:{stack.app_port}", "baseURL": f"http://localhost:{stack.app_port}"}
+    app_url = {name: os.environ.get(name, value) for name, value in app_url.items()}
+    pytest = ["uv", "run", "pytest"]
+    match tests:
+        case None:
+            run(*pytest, "--cov", "--cov-report=term-missing", "--cov-report=xml", cwd=BACKEND)
+            npm("run", "test:unit", "--", "--run")
+        case Tests.backend:
+            run(*pytest, "--cov", "--cov-report=term-missing", "--cov-report=xml", *extra, cwd=BACKEND)
+        case Tests.frontend:
+            npm("run", "test:unit", "--", "--run", *extra)
+        case Tests.integration:
+            npm("run", "test:integration", "--", *extra, env=app_url)
+        case Tests.e2e:
+            if frontend_build_is_stale():
+                typer.echo("warning: frontend/public is missing or out of date (`./dev build`)", err=True)
+            npm("run", "test:e2e", "--", *extra, env=app_url)
+        case Tests.adr:
+            run(*pytest, "-m", "adr_live", *extra, cwd=BACKEND)
+        case Tests.adr_integration:
+            npm("run", "test:adr-integration", "--", *extra, env=app_url)
+        case Tests.github:
+            run(*pytest, "-m", "github_live", *extra, cwd=BACKEND)
+
+
+@app.command()
+def image(tag: Annotated[str, typer.Option(help="The tag of the image.")] = "hint") -> None:
+    """Build the docker image that is deployed: the Python API with the built front end."""
+    run("docker", "build", "-f", "docker/Dockerfile", "-t", tag, ".")
+
+
+if __name__ == "__main__":
+    app(prog_name="./dev")

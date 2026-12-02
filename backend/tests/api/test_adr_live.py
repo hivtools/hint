@@ -2,7 +2,7 @@
 
 A fake ADR cannot show that the real ADR still answers in the way that the client expects. These tests show it.
 
-`make test` does not run them. Run them with `make test-adr`. They are skipped if ADR_TEST_KEY is not set. This is the
+`./dev test backend` does not run them. Run them with `./dev test adr`. They are skipped if ADR_TEST_KEY is not set. This is the
 API key of a test user on the dev ADR. The front end ADR tests use the same variable. The dev
 ADR must also accept your IP address: its Front Door only accepts some addresses, because of bots. CI gets in with the
 secret in ADR_WAF_BYPASS_SECRET, which the app sends in the header `X-Naomi-CI`.

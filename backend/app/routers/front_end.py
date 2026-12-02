@@ -1,6 +1,6 @@
 """The Vue app itself: its one HTML page, and the files the build makes, at /public/.
 
-The front-end build (`npm run build && npm run copy` in frontend) writes everything to one folder, `static_dir`:
+The front-end build (`./dev build`) writes everything to one folder, `static_dir`:
 
 - `index.html`: the page of the app. It has nothing in it but the tags that load the built JavaScript and CSS. It is the
   same for every user: the app asks GET /me who the user is when it starts.
@@ -67,7 +67,8 @@ async def app_page(request: Request, settings: SettingsDep) -> Response:
     if not (Path(settings.static_dir) / "index.html").is_file():
         # Only in development, before the first build: a deployed image has the built files
         return PlainTextResponse(
-            "The front end has not been built. Run `npm run build && npm run copy` in frontend.",
+            "The front end has not been built. Use the Vite dev server (http://localhost:5173, from `./dev up`), "
+            "or run `./dev build`.",
             status_code=503,
         )
     response = await _files(settings.static_dir).get_response("index.html", request.scope)
