@@ -7,7 +7,6 @@
     "build": "run-p type-check \"build-only {@}\" --",
     "build-only": "vite build",
     "type-check": "vue-tsc --build",
-    "copy": "mkdir -p public && cp -r ./assets/* ./public",
     "test:unit": "vitest --project unit --coverage.reportsDirectory=coverage/unit",
     "test:e2e": "playwright test",
     "test:integration": "vitest --project integration --run --coverage --coverage.reportsDirectory=coverage/integration",
