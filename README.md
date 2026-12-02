@@ -11,7 +11,7 @@ prevalence, ART coverage, and HIV incidence via the [hintr package](https://gith
 - `docker/`: the image that is deployed
 - `docker-compose.yml`: the development stack
 - `dev` and `scripts/dev.py`: the development commands (`./dev --help`)
-- `scripts/stubs.py`: stand-ins for ADR and the error-report flow, for the tests in CI (`STUBS=1 ./dev up`)
+- `scripts/stubs.py`: stand-ins for ADR and the error-report flow, for the tests in CI (`./dev up --stubs`)
 
 ### URL
 
@@ -38,8 +38,11 @@ The front end and the Python API both reload themselves when you change their co
 and sends every other request (and the login page) to the Python API.
 
 `./dev down` stops the stack and removes its data. `./dev logs [container]` follows the logs. `./dev up` pulls the latest
-images of hintr and the database each time (`NO_PULL=1` skips that). `./dev up --help` lists the settings, e.g.
-`PORT_OFFSET=10000 ./dev up` for a second stack on other ports.
+images of hintr and the database each time (`--no-pull` skips that). `./dev up --help` lists its options.
+
+`PORT_OFFSET=10000 ./dev up` starts a second, independent stack on other ports. It is an environment variable, not an
+option, because every command must talk to the same stack: `export PORT_OFFSET=10000` in a terminal, and `./dev logs`,
+`./dev test`, `./dev down` and the others in that terminal all use the second stack.
 
 The commands (`./dev --help`, and `./dev <command> --help` for one):
 
@@ -112,7 +115,7 @@ settings in `docker-compose.yml` (option B there) and comment out `HINT_DEV_USER
 
 Anything after the name goes to the test runner: `./dev test backend -k login`, `./dev test e2e smoke.spec.ts`. CI
 starts the stack for the integration and browser tests with stand-ins for ADR and the error-report flow:
-`STUBS=1 ./dev up --built` (see [frontend/README.md](frontend/README.md)).
+`./dev up --built --stubs` (see [frontend/README.md](frontend/README.md)).
 
 `./dev lint` lints, formats and type checks both, fixing what it can (`--check` only reports, as CI does).
 

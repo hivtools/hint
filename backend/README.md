@@ -123,7 +123,7 @@ Docker, keeps what it gets in memory, has no login and only listens on this mach
 ```
 
 In the development stack (`./dev up`) this is on already, and `up` prints the address of the dashboard.
-`OTEL=0 ./dev up` starts the stack without it.
+`./dev up --no-otel` starts the stack without it.
 
 To see what would be sent without a dashboard, print it instead:
 `OTEL_LOGS_EXPORTER=console OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED=true uv run opentelemetry-instrument fastapi dev app/main.py`.
@@ -228,7 +228,7 @@ In a real deployment, every user logs in with single sign-on. Their session keep
 and the API calls ADR as that user. When Auth0's token expires, a call to ADR answers 401 and the Vue app sends the user to
 the login page. In development, users log in with the dev login and have no token. Set `HINT_ADR_API_KEY` (or
 `ADR_TEST_KEY`, which the ADR tests use) in your shell before `./dev up`, and every user calls ADR as the user of
-that key. (`./dev up` uses the real dev ADR, unless `STUBS=1`.) The API does not start with `HINT_ADR_API_KEY` in production, because every user would
+that key. (`./dev up` uses the real dev ADR, unless `--stubs`.) The API does not start with `HINT_ADR_API_KEY` in production, because every user would
 then be the same user on ADR.
 
 **Imports.** The browser sends the link of the file, which ADR gave it. The API sends the user's credential only to

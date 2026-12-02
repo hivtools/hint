@@ -88,9 +88,9 @@ Anything after the name goes to the test runner, e.g. `./dev test frontend --cov
   again when you change a file.
 - The integration tests need the dev stack (`./dev up`). `./dev test` finds it on the ports of `PORT_OFFSET`; set
   `HINT_APP_URL` to use another address. CI starts it with stand-ins for ADR and the error-report flow
-  (`STUBS=1 ./dev up --built`), and the error-report test needs them. They log in with the dev login.
+  (`./dev up --built --stubs`), and the error-report test needs them. They log in with the dev login.
 - The ADR integration tests call the real dev ADR through the dev stack, so start it with `ADR_TEST_KEY` set (and
-  `ADR_WAF_BYPASS_SECRET` on a machine whose IP address the dev ADR does not accept), without `STUBS=1`. Some of them
+  `ADR_WAF_BYPASS_SECRET` on a machine whose IP address the dev ADR does not accept), without `--stubs`. Some of them
   need a key with rights in the `naomi-development-team` organisation.
 - The browser tests need the dev stack with the built front end on port 8080: `./dev up --built` (set `baseURL` to use
   another address). The first time, install the browsers with `npx playwright install`.
