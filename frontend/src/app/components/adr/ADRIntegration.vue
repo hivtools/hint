@@ -10,14 +10,14 @@
     </div>
 </template>
 <script lang="ts">
-import {mapActionByName, mapStateProp} from "../../utils";
+import {mapActionByName, mapStateProp} from "@/app/utils";
 import AdrDataset from "./ADRInputDataset.vue";
-import type {ADRState} from "../../store/adr/adr";
+import type {ADRState} from "@/app/store/adr/adr";
 import i18next from "i18next";
-import type {RootState} from "../../root";
-import type {Language} from "../../store/translations/locales";
-import type {BaselineState} from "../../store/baseline/baseline";
-import type {Dataset} from "../../types";
+import type {RootState} from "@/app/root";
+import type {Language} from "@/app/store/translations/locales";
+import type {BaselineState} from "@/app/store/baseline/baseline";
+import type {Dataset} from "@/app/types";
 import {defineComponent} from "vue";
 import {useADR} from "./useADR";
 

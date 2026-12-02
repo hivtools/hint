@@ -1,11 +1,11 @@
-import {actions, makeCancelRunRequest} from "../../app/store/modelRun/actions";
+import {actions, makeCancelRunRequest} from "@/app/store/modelRun/actions";
 import {closeVersion, login, openVersion, rootState} from "./integrationTest";
-import type {ModelSubmitResponse} from "../../app/generated";
-import type {RootState} from "../../app/root";
-import type {ModelRunState} from "../../app/store/modelRun/modelRun";
-import {api} from "../../app/apiService";
-import type {ModelRunMutation} from "../../app/store/modelRun/mutations";
-import {Language} from "../../app/store/translations/locales";
+import type {ModelSubmitResponse} from "@/app/generated";
+import type {RootState} from "@/app/root";
+import type {ModelRunState} from "@/app/store/modelRun/modelRun";
+import {api} from "@/app/apiService";
+import type {ModelRunMutation} from "@/app/store/modelRun/mutations";
+import {Language} from "@/app/store/translations/locales";
 
 describe("Model run actions", () => {
     afterAll(() => closeVersion());

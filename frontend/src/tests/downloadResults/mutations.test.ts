@@ -1,7 +1,7 @@
 import {mockDownloadResultsDependency, mockDownloadResultsState, mockError} from "../mocks";
-import {DownloadResultsMutation, mutations} from "../../app/store/downloadResults/mutations";
-import type {DownloadStatusResponse} from "../../app/generated";
-import { DownloadType } from "../../app/store/downloadResults/downloadConfig";
+import {DownloadResultsMutation, mutations} from "@/app/store/downloadResults/mutations";
+import type {DownloadStatusResponse} from "@/app/generated";
+import { DownloadType } from "@/app/store/downloadResults/downloadConfig";
 
 describe(`All DownloadType mutations`, () => {
     afterEach(() => {

@@ -12,9 +12,9 @@
     </drop-down>
 </template>
 <script lang="ts">
-import {mapActionByName, mapStateProp} from "../../utils";
+import {mapActionByName, mapStateProp} from "@/app/utils";
 import DropDown from "./DropDown.vue";
-import type { RootState } from "../../root";
+import type { RootState } from "@/app/root";
 import { defineComponent } from "vue";
 
 export default defineComponent({

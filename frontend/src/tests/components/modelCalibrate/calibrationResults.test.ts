@@ -1,13 +1,13 @@
 import Vuex from 'vuex';
-import CalibrationResults from "../../../app/components/modelCalibrate/CalibrationResults.vue";
-import {mockCalibratePlotResponse} from "../../mocks";
-import {mutations as modelCalibrateMutations} from "../../../app/store/modelCalibrate/mutations";
-import registerTranslations from "../../../app/store/translations/registerTranslations";
-import {emptyState} from "../../../app/root";
-import type {ModelCalibrateState} from "../../../app/store/modelCalibrate/modelCalibrate";
-import {expectTranslated, shallowMountWithTranslate} from "../../testHelpers";
+import CalibrationResults from "@/app/components/modelCalibrate/CalibrationResults.vue";
+import {mockCalibratePlotResponse} from "@/tests/mocks";
+import {mutations as modelCalibrateMutations} from "@/app/store/modelCalibrate/mutations";
+import registerTranslations from "@/app/store/translations/registerTranslations";
+import {emptyState} from "@/app/root";
+import type {ModelCalibrateState} from "@/app/store/modelCalibrate/modelCalibrate";
+import {expectTranslated, shallowMountWithTranslate} from "@/tests/testHelpers";
 import {nextTick} from 'vue';
-import Barchart from "../../../app/components/plots/bar/Barchart.vue";
+import Barchart from "@/app/components/plots/bar/Barchart.vue";
 
 const defaultSelections = {
     indicator_id: "TestIndicator",

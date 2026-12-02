@@ -15,11 +15,11 @@
 </template>
 
 <script lang="ts">
-import type {HintrVersionResponse} from "../../generated";
-import type {RootState} from "../../root";
-import {mapActionByName, mapStateProp} from "../../utils";
+import type {HintrVersionResponse} from "@/app/generated";
+import type {RootState} from "@/app/root";
+import {mapActionByName, mapStateProp} from "@/app/utils";
 import DropDown from "./DropDown.vue";
-import {currentHintVersion} from "../../hintVersion";
+import {currentHintVersion} from "@/app/hintVersion";
 import { defineComponent } from "vue";
 
 const namespace = "hintrVersion";

@@ -5,18 +5,18 @@ import {
     mockADRUploadState,
     mockDownloadResultsState,
     mockModelCalibrateState,
-} from "../../mocks";
-import DownloadResults from "../../../app/components/downloadResults/DownloadResults.vue";
-import registerTranslations from "../../../app/store/translations/registerTranslations";
-import {emptyState} from "../../../app/root";
-import {expectTranslated, mountWithTranslate, shallowMountWithTranslate} from "../../testHelpers";
-import UploadModal from "../../../app/components/downloadResults/UploadModal.vue";
-import type {DownloadResultsState} from "../../../app/store/downloadResults/downloadResults";
-import type {ADRState} from "../../../app/store/adr/adr";
-import type {ADRUploadState} from "../../../app/store/adrUpload/adrUpload";
-import ErrorAlert from "../../../app/components/ErrorAlert.vue";
-import { DownloadType } from '../../../app/store/downloadResults/downloadConfig';
-import DownloadTableRow from '../../../app/components/downloadResults/DownloadTableRow.vue';
+} from "@/tests/mocks";
+import DownloadResults from "@/app/components/downloadResults/DownloadResults.vue";
+import registerTranslations from "@/app/store/translations/registerTranslations";
+import {emptyState} from "@/app/root";
+import {expectTranslated, mountWithTranslate, shallowMountWithTranslate} from "@/tests/testHelpers";
+import UploadModal from "@/app/components/downloadResults/UploadModal.vue";
+import type {DownloadResultsState} from "@/app/store/downloadResults/downloadResults";
+import type {ADRState} from "@/app/store/adr/adr";
+import type {ADRUploadState} from "@/app/store/adrUpload/adrUpload";
+import ErrorAlert from "@/app/components/ErrorAlert.vue";
+import { DownloadType } from '@/app/store/downloadResults/downloadConfig';
+import DownloadTableRow from '@/app/components/downloadResults/DownloadTableRow.vue';
 
 const mockPrepareAllOutputs = vi.fn();
 

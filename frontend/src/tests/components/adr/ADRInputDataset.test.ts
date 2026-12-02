@@ -1,8 +1,8 @@
 import Vuex, {type ActionTree, type Store} from "vuex";
 import {nextTick} from "vue";
 import {flushPromises} from "@vue/test-utils";
-import ADRInputDataset from "../../../app/components/adr/ADRInputDataset.vue";
-import SelectRelease from "../../../app/components/adr/SelectRelease.vue";
+import ADRInputDataset from "@/app/components/adr/ADRInputDataset.vue";
+import SelectRelease from "@/app/components/adr/SelectRelease.vue";
 import TreeSelect from "@reside-ic/vue3-treeselect"
 import {
     mockADRDatasetState,
@@ -16,24 +16,24 @@ import {
     mockProjectsState,
     mockRootState,
     mockShapeResponse
-} from "../../mocks";
-import type {BaselineState} from "../../../app/store/baseline/baseline";
-import LoadingSpinner from "../../../app/components/LoadingSpinner.vue";
-import {BaselineMutation} from "../../../app/store/baseline/mutations";
-import {ADRMutation} from "../../../app/store/adr/mutations";
-import type {BaselineActions} from "../../../app/store/baseline/actions";
-import type {SurveyAndProgramActions} from "../../../app/store/surveyAndProgram/actions";
-import type {ADRSchemas} from "../../../app/types";
+} from "@/tests/mocks";
+import type {BaselineState} from "@/app/store/baseline/baseline";
+import LoadingSpinner from "@/app/components/LoadingSpinner.vue";
+import {BaselineMutation} from "@/app/store/baseline/mutations";
+import {ADRMutation} from "@/app/store/adr/mutations";
+import type {BaselineActions} from "@/app/store/baseline/actions";
+import type {SurveyAndProgramActions} from "@/app/store/surveyAndProgram/actions";
+import type {ADRSchemas} from "@/app/types";
 import VueFeather from "vue-feather";
-import registerTranslations from "../../../app/store/translations/registerTranslations";
-import {expectTranslatedWithStoreType, mountWithTranslate, shallowMountWithTranslate} from "../../testHelpers";
-import {AdrDatasetType, type ADRState} from "../../../app/store/adr/adr";
-import ResetConfirmation from "../../../app/components/resetConfirmation/ResetConfirmation.vue";
-import HintTreeSelect from "../../../app/components/HintTreeSelect.vue";
-import {getters} from "../../../app/store/root/getters";
+import registerTranslations from "@/app/store/translations/registerTranslations";
+import {expectTranslatedWithStoreType, mountWithTranslate, shallowMountWithTranslate} from "@/tests/testHelpers";
+import {AdrDatasetType, type ADRState} from "@/app/store/adr/adr";
+import ResetConfirmation from "@/app/components/resetConfirmation/ResetConfirmation.vue";
+import HintTreeSelect from "@/app/components/HintTreeSelect.vue";
+import {getters} from "@/app/store/root/getters";
 import type {Mock} from "vitest";
-import SelectDatasetModal from "../../../app/components/adr/SelectDatasetModal.vue";
-import type {RootState} from "../../../app/root";
+import SelectDatasetModal from "@/app/components/adr/SelectDatasetModal.vue";
+import type {RootState} from "@/app/root";
 
 describe("ADR input dataset", () => {
 

@@ -9,22 +9,22 @@ import {
     mockModelRunState,
     mockModelStatusResponse,
     mockSuccess
-} from "../../mocks";
-import {actions} from "../../../app/store/modelRun/actions";
-import {mutations} from "../../../app/store/modelRun/mutations";
-import {modelRunGetters, type ModelRunState} from "../../../app/store/modelRun/modelRun";
-import {getters as stepperGetters} from "../../../app/store/stepper/getters";
-import {getters as rootGetters} from "../../../app/store/root/getters";
-import {emptyState, type RootState} from "../../../app/root";
-import ModelRun from "../../../app/components/modelRun/ModelRun.vue";
-import Modal from "../../../app/components/Modal.vue";
-import Tick from "../../../app/components/Tick.vue";
-import type {ModelStatusResponse} from "../../../app/generated";
-import ErrorAlert from "../../../app/components/ErrorAlert.vue";
-import LoadingSpinner from "../../../app/components/LoadingSpinner.vue";
-import ProgressBar from "../../../app/components/progress/ProgressBar.vue";
-import registerTranslations from "../../../app/store/translations/registerTranslations";
-import {expectTranslated, mountWithTranslate, shallowMountWithTranslate} from "../../testHelpers";
+} from "@/tests/mocks";
+import {actions} from "@/app/store/modelRun/actions";
+import {mutations} from "@/app/store/modelRun/mutations";
+import {modelRunGetters, type ModelRunState} from "@/app/store/modelRun/modelRun";
+import {getters as stepperGetters} from "@/app/store/stepper/getters";
+import {getters as rootGetters} from "@/app/store/root/getters";
+import {emptyState, type RootState} from "@/app/root";
+import ModelRun from "@/app/components/modelRun/ModelRun.vue";
+import Modal from "@/app/components/Modal.vue";
+import Tick from "@/app/components/Tick.vue";
+import type {ModelStatusResponse} from "@/app/generated";
+import ErrorAlert from "@/app/components/ErrorAlert.vue";
+import LoadingSpinner from "@/app/components/LoadingSpinner.vue";
+import ProgressBar from "@/app/components/progress/ProgressBar.vue";
+import registerTranslations from "@/app/store/translations/registerTranslations";
+import {expectTranslated, mountWithTranslate, shallowMountWithTranslate} from "@/tests/testHelpers";
 
 describe("Model run component", () => {
 

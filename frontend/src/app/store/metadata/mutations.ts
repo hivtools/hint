@@ -1,7 +1,7 @@
 import type {MutationTree} from 'vuex';
 import type {MetadataState} from "./metadata";
-import type {Error, AdrMetadataResponse, ReviewInputFilterMetadataResponse} from "../../generated";
-import type {PayloadWithType} from "../../types";
+import type {Error, AdrMetadataResponse, ReviewInputFilterMetadataResponse} from "@/app/generated";
+import type {PayloadWithType} from "@/app/types";
 
 export enum MetadataMutations {
     ReviewInputsMetadataFetched = "ReviewInputsMetadataFetched",

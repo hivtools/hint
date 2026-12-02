@@ -10,12 +10,12 @@ import {
     mockRootState,
     mockSuccess
 } from "../mocks";
-import {actions, getVersionOrdering, Ordering} from "../../app/store/load/actions";
-import {LoadingState} from "../../app/store/load/state";
-import {sessionStorageManager} from "../../app/sessionStorageManager";
+import {actions, getVersionOrdering, Ordering} from "@/app/store/load/actions";
+import {LoadingState} from "@/app/store/load/state";
+import {sessionStorageManager} from "@/app/sessionStorageManager";
 import type {DynamicControlType} from "@reside-ic/vue-next-dynamic-form";
-import type {RootState} from "../../app/root";
-import {router} from "../../app/router";
+import type {RootState} from "@/app/root";
+import {router} from "@/app/router";
 import type {Mock} from "vitest";
 import {flushPromises} from "@vue/test-utils";
 

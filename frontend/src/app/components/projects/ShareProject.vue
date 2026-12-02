@@ -61,16 +61,16 @@
 </template>
 
 <script lang="ts">
-import type {Project} from "../../types";
+import type {Project} from "@/app/types";
 import Modal from "../Modal.vue";
 import LoadingSpinner from "../LoadingSpinner.vue";
-import {mapActionByName, mapStatePropByName} from "../../utils";
+import {mapActionByName, mapStatePropByName} from "@/app/utils";
 import i18next from "i18next";
-import type {Language} from "../../store/translations/locales";
+import type {Language} from "@/app/store/translations/locales";
 import ErrorAlert from "../ErrorAlert.vue";
 import VueFeather from "vue-feather";
 import { type PropType, defineComponent } from "vue";
-import type { Error } from "../../generated";
+import type { Error } from "@/app/generated";
 
 interface RecipientEmail {
     value: string

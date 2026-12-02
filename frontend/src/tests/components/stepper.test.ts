@@ -1,5 +1,5 @@
 import Vuex from 'vuex';
-import {baselineGetters, type BaselineState} from "../../app/store/baseline/baseline";
+import {baselineGetters, type BaselineState} from "@/app/store/baseline/baseline";
 import {
     mockADRState,
     mockBaselineState,
@@ -18,48 +18,48 @@ import {
     mockSurveyResponse,
     mockValidateBaselineResponse
 } from "../mocks";
-import type {SurveyAndProgramState} from "../../app/store/surveyAndProgram/surveyAndProgram";
-import {getters as surveyAndProgramGetters} from "../../app/store/surveyAndProgram/getters";
-import {mutations} from '../../app/store/baseline/mutations';
-import {mutations as surveyAndProgramMutations} from '../../app/store/surveyAndProgram/mutations';
-import {ModelRunMutation, mutations as modelRunMutations} from '../../app/store/modelRun/mutations';
-import {mutations as stepperMutations} from '../../app/store/stepper/mutations';
-import {mutations as loadMutations} from '../../app/store/load/mutations';
-import {ModelCalibrateMutation, mutations as modelCalibrateMutations} from '../../app/store/modelCalibrate/mutations';
-import {modelRunGetters, type ModelRunState} from "../../app/store/modelRun/modelRun";
-import ADRIntegration from "../../app/components/adr/ADRIntegration.vue";
-import Stepper from "../../app/components/Stepper.vue";
-import {prefetchStep} from "../../app/components/lazySteps";
-import Step from "../../app/components/Step.vue";
-import LoadingSpinner from "../../app/components/LoadingSpinner.vue";
-import {actions} from "../../app/store/stepper/actions";
-import {getters} from "../../app/store/stepper/getters";
-import type {StepperState} from "../../app/store/stepper/stepper";
-import {actions as rootActions} from "../../app/store/root/actions"
-import {mutations as rootMutations} from "../../app/store/root/mutations"
-import type {MetadataState} from "../../app/store/metadata/metadata";
-import type {ModelStatusResponse, Warning} from "../../app/generated";
-import {modelOptionsGetters, type ModelOptionsState} from "../../app/store/modelOptions/modelOptions";
-import {LoadingState, type LoadState} from "../../app/store/load/state";
-import registerTranslations from "../../app/store/translations/registerTranslations";
-import type {ProjectsState} from "../../app/store/projects/projects";
-import type {ModelCalibrateState} from "../../app/store/modelCalibrate/modelCalibrate";
-import VersionStatus from "../../app/components/projects/VersionStatus.vue";
-import type {RootState} from "../../app/root";
-import ModelCalibrate from "../../app/components/modelCalibrate/ModelCalibrate.vue";
-import {getters as rootGetters} from "../../app/store/root/getters";
+import type {SurveyAndProgramState} from "@/app/store/surveyAndProgram/surveyAndProgram";
+import {getters as surveyAndProgramGetters} from "@/app/store/surveyAndProgram/getters";
+import {mutations} from '@/app/store/baseline/mutations';
+import {mutations as surveyAndProgramMutations} from '@/app/store/surveyAndProgram/mutations';
+import {ModelRunMutation, mutations as modelRunMutations} from '@/app/store/modelRun/mutations';
+import {mutations as stepperMutations} from '@/app/store/stepper/mutations';
+import {mutations as loadMutations} from '@/app/store/load/mutations';
+import {ModelCalibrateMutation, mutations as modelCalibrateMutations} from '@/app/store/modelCalibrate/mutations';
+import {modelRunGetters, type ModelRunState} from "@/app/store/modelRun/modelRun";
+import ADRIntegration from "@/app/components/adr/ADRIntegration.vue";
+import Stepper from "@/app/components/Stepper.vue";
+import {prefetchStep} from "@/app/components/lazySteps";
+import Step from "@/app/components/Step.vue";
+import LoadingSpinner from "@/app/components/LoadingSpinner.vue";
+import {actions} from "@/app/store/stepper/actions";
+import {getters} from "@/app/store/stepper/getters";
+import type {StepperState} from "@/app/store/stepper/stepper";
+import {actions as rootActions} from "@/app/store/root/actions"
+import {mutations as rootMutations} from "@/app/store/root/mutations"
+import type {MetadataState} from "@/app/store/metadata/metadata";
+import type {ModelStatusResponse, Warning} from "@/app/generated";
+import {modelOptionsGetters, type ModelOptionsState} from "@/app/store/modelOptions/modelOptions";
+import {LoadingState, type LoadState} from "@/app/store/load/state";
+import registerTranslations from "@/app/store/translations/registerTranslations";
+import type {ProjectsState} from "@/app/store/projects/projects";
+import type {ModelCalibrateState} from "@/app/store/modelCalibrate/modelCalibrate";
+import VersionStatus from "@/app/components/projects/VersionStatus.vue";
+import type {RootState} from "@/app/root";
+import ModelCalibrate from "@/app/components/modelCalibrate/ModelCalibrate.vue";
+import {getters as rootGetters} from "@/app/store/root/getters";
 import {expectTranslated, shallowMountWithTranslate} from "../testHelpers";
-import StepperNavigation from "../../app/components/StepperNavigation.vue";
-import WarningAlert from "../../app/components/WarningAlert.vue";
-import LoadInvalidModal from "../../app/components/load/LoadInvalidModal.vue";
-import {ModelOptionsMutation} from "../../app/store/modelOptions/mutations";
-import type {ReviewInputState} from "../../app/store/reviewInput/reviewInput";
-import {ReviewInputMutation} from "../../app/store/reviewInput/mutations";
+import StepperNavigation from "@/app/components/StepperNavigation.vue";
+import WarningAlert from "@/app/components/WarningAlert.vue";
+import LoadInvalidModal from "@/app/components/load/LoadInvalidModal.vue";
+import {ModelOptionsMutation} from "@/app/store/modelOptions/mutations";
+import type {ReviewInputState} from "@/app/store/reviewInput/reviewInput";
+import {ReviewInputMutation} from "@/app/store/reviewInput/mutations";
 import {nextTick} from 'vue';
 
 // The prefetch imports a step when the browser is idle, which the tests do not need
-vi.mock("../../app/components/lazySteps", async (importOriginal) => ({
-    ...(await importOriginal<typeof import("../../app/components/lazySteps")>()),
+vi.mock("@/app/components/lazySteps", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@/app/components/lazySteps")>()),
     prefetchStep: vi.fn()
 }));
 

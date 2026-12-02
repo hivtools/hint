@@ -1,11 +1,11 @@
 import type {ActionContext, ActionTree} from 'vuex';
-import {api} from "../../apiService";
+import {api} from "@/app/apiService";
 import type {MetadataState} from "./metadata";
 import {MetadataMutations} from "./mutations";
 import { FileType } from '../surveyAndProgram/surveyAndProgram';
 import { commitPlotDefaultSelections, filtersAfterUseShapeRegions } from '../plotSelections/utils';
-import type { ReviewInputFilterMetadataResponse } from '../../generated';
-import type { RootState } from '../../root';
+import type { ReviewInputFilterMetadataResponse } from '@/app/generated';
+import type { RootState } from '@/app/root';
 import { commitInitialScaleSelections } from '../plotState/utils';
 import { ReviewInputMutation } from '../reviewInput/mutations';
 

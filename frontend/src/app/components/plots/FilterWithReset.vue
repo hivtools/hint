@@ -22,10 +22,10 @@
 <script setup lang="ts">
 import VueFeather from "vue-feather";
 import { useStore } from "vuex";
-import type { RootState } from "../../root";
+import type { RootState } from "@/app/root";
 import { computed, type PropType, ref } from "vue";
-import type { PlotName } from "../../store/plotSelections/plotSelections";
-import { getDefaultFilterSelections, type PlotSelectionActionUpdate } from "../../store/plotSelections/actions";
+import type { PlotName } from "@/app/store/plotSelections/plotSelections";
+import { getDefaultFilterSelections, type PlotSelectionActionUpdate } from "@/app/store/plotSelections/actions";
 import i18next from "i18next";
 
 const props = defineProps({

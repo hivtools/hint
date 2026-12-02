@@ -1,8 +1,8 @@
 import type { Module } from "vuex";
 import { actions } from "./actions";
 import { mutations } from "./mutations";
-import type { HintrVersionResponse } from "../../generated";
-import type {RootState} from "../../root";
+import type { HintrVersionResponse } from "@/app/generated";
+import type {RootState} from "@/app/root";
 
 export interface HintrVersionState {
     hintrVersion: HintrVersionResponse

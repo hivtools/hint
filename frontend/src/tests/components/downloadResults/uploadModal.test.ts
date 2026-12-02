@@ -1,8 +1,8 @@
 import VueFeather from 'vue-feather';
 import {mount} from "@vue/test-utils";
-import UploadModal from "../../../app/components/downloadResults/UploadModal.vue";
+import UploadModal from "@/app/components/downloadResults/UploadModal.vue";
 import Vuex from "vuex";
-import {emptyState} from "../../../app/root";
+import {emptyState} from "@/app/root";
 import {
     mockADRState,
     mockADRUploadState,
@@ -12,15 +12,15 @@ import {
     mockDownloadResultsState,
     mockError,
     mockMetadataState
-} from "../../mocks";
-import registerTranslations from "../../../app/store/translations/registerTranslations";
-import {expectTranslated, mountWithTranslate} from "../../testHelpers";
+} from "@/tests/mocks";
+import registerTranslations from "@/app/store/translations/registerTranslations";
+import {expectTranslated, mountWithTranslate} from "@/tests/testHelpers";
 import {nextTick} from 'vue';
-import type {Dict} from "../../../app/types";
-import {Language} from "../../../app/store/translations/locales";
-import type {DownloadResultsState} from "../../../app/store/downloadResults/downloadResults";
-import type {MetadataState} from "../../../app/store/metadata/metadata";
-import { DownloadType } from '../../../app/store/downloadResults/downloadConfig';
+import type {Dict} from "@/app/types";
+import {Language} from "@/app/store/translations/locales";
+import type {DownloadResultsState} from "@/app/store/downloadResults/downloadResults";
+import type {MetadataState} from "@/app/store/metadata/metadata";
+import { DownloadType } from '@/app/store/downloadResults/downloadConfig';
 
 describe(`uploadModal`, () => {
 

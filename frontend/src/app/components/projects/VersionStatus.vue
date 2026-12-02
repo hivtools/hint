@@ -11,10 +11,10 @@
 </template>
 
 <script lang="ts">
-import type {ProjectsState} from "../../store/projects/projects";
-import {mapStateProp} from "../../utils";
+import type {ProjectsState} from "@/app/store/projects/projects";
+import {mapStateProp} from "@/app/utils";
 import VueFeather from "vue-feather";
-import {localDateTimeParts, versionLabel} from "../../utils";
+import {localDateTimeParts, versionLabel} from "@/app/utils";
 import { defineComponent } from "vue";
 
 const namespace = "projects";

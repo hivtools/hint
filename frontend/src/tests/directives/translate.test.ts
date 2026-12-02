@@ -1,6 +1,6 @@
 import Vuex from "vuex";
-import registerTranslations from "../../app/store/translations/registerTranslations";
-import {Language} from "../../app/store/translations/locales";
+import registerTranslations from "@/app/store/translations/registerTranslations";
+import {Language} from "@/app/store/translations/locales";
 import {mountWithTranslate, shallowMountWithTranslate} from "../testHelpers";
 import {nextTick} from "vue";
 import type {Mock} from "vitest";

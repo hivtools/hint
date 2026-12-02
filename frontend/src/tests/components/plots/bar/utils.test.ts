@@ -4,13 +4,13 @@ import {
     getErrorLineAnnotations,
     inputComparisonPlotDataToChartData,
     plotDataToChartData
-} from "../../../../app/components/plots/bar/utils";
-import type {PlotData} from "../../../../app/store/plotData/plotData";
-import type {IndicatorMetadata, FilterOption} from "../../../../app/generated";
-import {mockIndicatorMetadata, mockInputComparisonData} from "../../../mocks";
-import {Language} from "../../../../app/store/translations/locales";
-import type {AreaProperties} from "../../../../app/store/baseline/baseline";
-import type {Dict} from "../../../../app/types";
+} from "@/app/components/plots/bar/utils";
+import type {PlotData} from "@/app/store/plotData/plotData";
+import type {IndicatorMetadata, FilterOption} from "@/app/generated";
+import {mockIndicatorMetadata, mockInputComparisonData} from "@/tests/mocks";
+import {Language} from "@/app/store/translations/locales";
+import type {AreaProperties} from "@/app/store/baseline/baseline";
+import type {Dict} from "@/app/types";
 
 describe("barchart utils work as expected", () => {
     const indicator = mockIndicatorMetadata()

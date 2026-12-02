@@ -1,11 +1,11 @@
 import Vuex from "vuex";
 import {mount, type VueWrapper} from '@vue/test-utils';
-import FileUpload from "../../../app/components/files/FileUpload.vue";
-import ResetConfirmation from "../../../app/components/resetConfirmation/ResetConfirmation.vue";
-import {mockFile, mockRootState} from "../../mocks";
-import type {RootState} from "../../../app/root";
-import registerTranslations from "../../../app/store/translations/registerTranslations";
-import {getters} from "../../../app/store/root/getters";
+import FileUpload from "@/app/components/files/FileUpload.vue";
+import ResetConfirmation from "@/app/components/resetConfirmation/ResetConfirmation.vue";
+import {mockFile, mockRootState} from "@/tests/mocks";
+import type {RootState} from "@/app/root";
+import registerTranslations from "@/app/store/translations/registerTranslations";
+import {getters} from "@/app/store/root/getters";
 import {nextTick} from "vue";
 
 describe("File upload component", () => {

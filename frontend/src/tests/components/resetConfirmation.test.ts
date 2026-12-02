@@ -1,14 +1,14 @@
-import ResetConfirmation from "../../app/components/resetConfirmation/ResetConfirmation.vue";
-import LoadingSpinner from "../../app/components/LoadingSpinner.vue";
+import ResetConfirmation from "@/app/components/resetConfirmation/ResetConfirmation.vue";
+import LoadingSpinner from "@/app/components/LoadingSpinner.vue";
 import Vuex from "vuex";
-import registerTranslations from "../../app/store/translations/registerTranslations";
-import type {RootState} from "../../app/root";
+import registerTranslations from "@/app/store/translations/registerTranslations";
+import type {RootState} from "@/app/root";
 import {mockErrorsState, mockProjectsState, mockRootState} from "../mocks";
-import {mutations as versionsMutations} from "../../app/store/projects/mutations";
-import {mutations as errorMutations} from "../../app/store/errors/mutations";
-import {getters} from "../../app/store/root/getters";
+import {mutations as versionsMutations} from "@/app/store/projects/mutations";
+import {mutations as errorMutations} from "@/app/store/errors/mutations";
+import {getters} from "@/app/store/root/getters";
 import {expectTranslated, mountWithTranslate} from "../testHelpers";
-import {Step} from "../../app/types";
+import {Step} from "@/app/types";
 import {nextTick} from "vue";
 
 const createStore = (newVersion = vi.fn(), partialRootState: Partial<RootState> = {}, partialStepperGetters = {}) => {

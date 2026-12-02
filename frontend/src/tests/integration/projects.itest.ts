@@ -1,9 +1,9 @@
-import {actions} from "../../app/store/projects/actions";
+import {actions} from "@/app/store/projects/actions";
 import {login, rootState} from "./integrationTest";
-import {ProjectsMutations} from "../../app/store/projects/mutations";
-import {RootMutation} from "../../app/store/root/mutations";
-import {initialProjectsState} from "../../app/store/projects/projects";
-import {emptyState} from "../../app/root";
+import {ProjectsMutations} from "@/app/store/projects/mutations";
+import {RootMutation} from "@/app/store/root/mutations";
+import {initialProjectsState} from "@/app/store/projects/projects";
+import {emptyState} from "@/app/root";
 
 describe("Projects actions", () => {
     beforeAll(async () => {

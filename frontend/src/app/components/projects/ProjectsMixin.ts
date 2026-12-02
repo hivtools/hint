@@ -1,6 +1,6 @@
 import { defineComponent } from "vue";
-import {mapStatePropByName} from "../../utils";
-import type {Project} from "../../types";
+import {mapStatePropByName} from "@/app/utils";
+import type {Project} from "@/app/types";
 
 export default defineComponent({
     data() {

@@ -16,9 +16,9 @@
 <script lang="ts">
 import {type PropType, computed, defineComponent} from 'vue';
 import {useStore} from "vuex";
-import type {RootState} from "../../root";
+import type {RootState} from "@/app/root";
 import Filter from "./Filter.vue";
-import type {PlotName} from "../../store/plotSelections/plotSelections";
+import type {PlotName} from "@/app/store/plotSelections/plotSelections";
 import FilterWithReset from './FilterWithReset.vue';
 
 export default defineComponent({

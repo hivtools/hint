@@ -1,8 +1,8 @@
-import WarningAlert from "../../app/components/WarningAlert.vue";
-import Warning from "../../app/components/Warning.vue";
+import WarningAlert from "@/app/components/WarningAlert.vue";
+import Warning from "@/app/components/Warning.vue";
 import Vuex from "vuex";
-import {emptyState} from "../../app/root";
-import registerTranslations from "../../app/store/translations/registerTranslations";
+import {emptyState} from "@/app/root";
+import registerTranslations from "@/app/store/translations/registerTranslations";
 import {expectTranslated, shallowMountWithTranslate} from "../testHelpers";
 
 describe("Warning alert component", () => {

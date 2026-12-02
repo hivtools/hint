@@ -8,8 +8,8 @@ import type {
     FilterTypes,
     PlotSettingsControl,
     ReviewInputFilterMetadataResponse
-} from "../../generated";
-import type {RootState} from '../../root';
+} from "@/app/generated";
+import type {RootState} from '@/app/root';
 import {getters} from "./getters";
 
 export type PlotMetadataFrame = {

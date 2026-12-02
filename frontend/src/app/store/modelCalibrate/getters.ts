@@ -1,8 +1,8 @@
 import type {ModelCalibrateState} from "./modelCalibrate";
 import {getMetadataFromPlotName} from "../plotSelections/actions";
-import type {RootState} from "../../root";
+import type {RootState} from "@/app/root";
 import type {PlotName} from "../plotSelections/plotSelections";
-import type {FilterOption, TableMetadata} from "../../generated";
+import type {FilterOption, TableMetadata} from "@/app/generated";
 import type {PlotMetadataFrame} from "../metadata/metadata";
 
 export const getters = {

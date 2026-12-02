@@ -1,9 +1,9 @@
 import type {Module} from 'vuex';
-import type {RootState} from "../../root";
+import type {RootState} from "@/app/root";
 import {mutations} from "./mutations";
 import {actions} from "./actions";
-import type {Version, Project, DatasetResource} from "../../types";
-import type {Error} from "../../generated";
+import type {Version, Project, DatasetResource} from "@/app/types";
+import type {Error} from "@/app/generated";
 
 export interface ProjectsState {
     currentProject: Project | null,

@@ -7,7 +7,7 @@
 import {test as plainTest, expect as plainExpect, type Page} from "@playwright/test";
 import {expect, test} from "./fixtures/project-page";
 import {baseURL} from "../../../playwright.config";
-import {locales} from "../../app/store/translations/locales";
+import {locales} from "@/app/store/translations/locales";
 import {translate} from "./utils/translationUtils";
 
 const TEST_USER = "test.user@example.com";

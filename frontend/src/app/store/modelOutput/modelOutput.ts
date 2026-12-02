@@ -1,6 +1,6 @@
 import type {Module} from "vuex";
-import type {RootState} from "../../root";
-import {ModelOutputTabs} from "../../types";
+import type {RootState} from "@/app/root";
+import {ModelOutputTabs} from "@/app/types";
 import {mutations} from "./mutations";
 import {type OutputPlotName, outputPlotNames} from "../plotSelections/plotSelections";
 

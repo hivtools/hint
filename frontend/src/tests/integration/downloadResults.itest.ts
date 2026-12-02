@@ -1,9 +1,9 @@
-import {actions} from "../../app/store/downloadResults/actions";
+import {actions} from "@/app/store/downloadResults/actions";
 import {closeVersion, login, openVersion, rootState} from "./integrationTest";
-import {formatToLocalISODateTime} from "../../app/utils";
-import { DownloadType } from "../../app/store/downloadResults/downloadConfig";
-import type { DownloadResultsState } from "../../app/store/downloadResults/downloadResults";
-import { DownloadResultsMutation } from "../../app/store/downloadResults/mutations";
+import {formatToLocalISODateTime} from "@/app/utils";
+import { DownloadType } from "@/app/store/downloadResults/downloadConfig";
+import type { DownloadResultsState } from "@/app/store/downloadResults/downloadResults";
+import { DownloadResultsMutation } from "@/app/store/downloadResults/mutations";
 
 describe(`download results actions integration`, () => {
     // These need a login, and work on the version that the tab sends

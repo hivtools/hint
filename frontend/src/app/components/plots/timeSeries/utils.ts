@@ -1,5 +1,5 @@
-import type { InputTimeSeriesData, InputTimeSeriesRow } from "../../../generated";
-import type { Dict } from "../../../types";
+import type { InputTimeSeriesData, InputTimeSeriesRow } from "@/app/generated";
+import type { Dict } from "@/app/types";
 import type { Annotations } from "plotly.js-basic-dist"
 import {build_missing_id_text} from "../utils";
 

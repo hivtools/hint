@@ -1,5 +1,5 @@
 import {shallowMount} from "@vue/test-utils";
-import LoadingSpinner from "../../app/components/LoadingSpinner.vue";
+import LoadingSpinner from "@/app/components/LoadingSpinner.vue";
 
 describe("Loading spinner", () => {
 

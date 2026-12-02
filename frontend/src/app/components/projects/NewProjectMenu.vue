@@ -44,15 +44,15 @@
 </template>
 <script lang="ts">
 import VueFeather from "vue-feather";
-import {getFormData} from "../../utils";
+import {getFormData} from "@/app/utils";
 import NewProjectCreate from "../load/NewProjectCreate.vue";
 import AdrRehydrate from "../adr/ADRRehydrate.vue";
 import {defineComponent, ref} from "vue";
 import {useStore} from "vuex";
-import type {CreateProjectPayload} from "../../store/projects/actions";
-import type {RootState} from "../../root";
+import type {CreateProjectPayload} from "@/app/store/projects/actions";
+import type {RootState} from "@/app/root";
 import {BDropdown, BDropdownItem} from "bootstrap-vue-next";
-import type {DatasetResource} from "../../types";
+import type {DatasetResource} from "@/app/types";
 import {useADR} from "../adr/useADR";
 
 enum NewProjectType {

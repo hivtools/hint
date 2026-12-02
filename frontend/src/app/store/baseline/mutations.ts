@@ -7,10 +7,10 @@ import type {
     PopulationResponse,
     ShapeResponse,
     ValidateBaselineResponse
-} from "../../generated";
-import type {Dataset, DatasetResourceSet, PayloadWithType, Release} from "../../types";
-import {flattenOptions} from "../../utils";
-import type {ReadyState} from "../../root";
+} from "@/app/generated";
+import type {Dataset, DatasetResourceSet, PayloadWithType, Release} from "@/app/types";
+import {flattenOptions} from "@/app/utils";
+import type {ReadyState} from "@/app/root";
 
 export enum BaselineMutation {
     PJNZUpdated = "PJNZUpdated",

@@ -1,4 +1,4 @@
-import {actions} from "../../app/store/surveyAndProgram/actions";
+import {actions} from "@/app/store/surveyAndProgram/actions";
 import {
     mockAncResponse,
     mockAxios,
@@ -13,12 +13,12 @@ import {
     mockSurveyData,
     mockSurveyResponse,
 } from "../mocks";
-import {SurveyAndProgramMutation} from "../../app/store/surveyAndProgram/mutations";
+import {SurveyAndProgramMutation} from "@/app/store/surveyAndProgram/mutations";
 import {expectEqualsFrozen} from "../testHelpers";
-import {FileType} from "../../app/store/surveyAndProgram/surveyAndProgram";
+import {FileType} from "@/app/store/surveyAndProgram/surveyAndProgram";
 import {expectValidAdrImportPayload} from "../baseline/actions.test";
 import type {Mock} from "vitest";
-import {sessionStorageManager} from "../../app/sessionStorageManager";
+import {sessionStorageManager} from "@/app/sessionStorageManager";
 
 const rootState = mockRootState();
 const mockFormData = {

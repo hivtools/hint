@@ -1,14 +1,14 @@
 import type {ActionContext, ActionTree, Commit, Dispatch} from 'vuex';
 import type {BaselineState} from "./baseline";
-import {api} from "../../apiService";
-import type {PjnzResponse, PopulationResponse, ShapeResponse, ValidateBaselineResponse} from "../../generated";
+import {api} from "@/app/apiService";
+import type {PjnzResponse, PopulationResponse, ShapeResponse, ValidateBaselineResponse} from "@/app/generated";
 import {BaselineMutation} from "./mutations";
-import {buildData, findResource, getFilenameFromImportUrl, getFilenameFromUploadFormData} from "../../utils";
-import type {DatasetResourceSet, DatasetResource, ADRSchemas, UploadImportPayload} from "../../types";
-import type {RootState} from "../../root";
+import {buildData, findResource, getFilenameFromImportUrl, getFilenameFromUploadFormData} from "@/app/utils";
+import type {DatasetResourceSet, DatasetResource, ADRSchemas, UploadImportPayload} from "@/app/types";
+import type {RootState} from "@/app/root";
 import { ReviewInputMutation } from '../reviewInput/mutations';
 import { DATASET_TYPE } from '../surveyAndProgram/actions';
-import {sessionStorageManager} from "../../sessionStorageManager";
+import {sessionStorageManager} from "@/app/sessionStorageManager";
 
 export interface BaselineActions {
     refreshDatasetMetadata: (store: ActionContext<BaselineState, RootState>) => void

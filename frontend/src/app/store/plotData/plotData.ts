@@ -5,7 +5,7 @@ import type {
     InputTimeSeriesData,
     InputTimeSeriesRow,
     PopulationResponseData
-} from "../../generated"
+} from "@/app/generated"
 import { type PlotName, plotNames } from "../plotSelections/plotSelections"
 import { mutations } from "./mutations"
 import type {InputComparisonPlotData} from "../reviewInput/reviewInput";

@@ -1,14 +1,14 @@
-import ErrorAlert from "../../../app/components/ErrorAlert.vue";
-import Tick from "../../../app/components/Tick.vue";
-import FileUpload from "../../../app/components/files/FileUpload.vue";
-import ManageFile from "../../../app/components/files/ManageFile.vue";
-import {mockError} from "../../mocks";
-import LoadingSpinner from "../../../app/components/LoadingSpinner.vue";
+import ErrorAlert from "@/app/components/ErrorAlert.vue";
+import Tick from "@/app/components/Tick.vue";
+import FileUpload from "@/app/components/files/FileUpload.vue";
+import ManageFile from "@/app/components/files/ManageFile.vue";
+import {mockError} from "@/tests/mocks";
+import LoadingSpinner from "@/app/components/LoadingSpinner.vue";
 import Vuex, {type Store} from "vuex";
-import registerTranslations from "../../../app/store/translations/registerTranslations";
-import {expectTranslated, expectTranslatedWithStoreType, shallowMountWithTranslate} from "../../testHelpers";
+import registerTranslations from "@/app/store/translations/registerTranslations";
+import {expectTranslated, expectTranslatedWithStoreType, shallowMountWithTranslate} from "@/tests/testHelpers";
 import {nextTick} from 'vue';
-import {emptyState, type RootState,} from "../../../app/root";
+import {emptyState, type RootState,} from "@/app/root";
 
 describe("Manage file component", () => {
 

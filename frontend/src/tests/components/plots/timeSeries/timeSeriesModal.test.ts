@@ -1,16 +1,16 @@
 import { mount } from '@vue/test-utils';
 import { describe, it, expect } from 'vitest';
-import TimeSeriesModal from '../../../../app/components/plots/timeSeries/TimeSeriesModal.vue';
-import Modal from '../../../../app/components/Modal.vue';
-import Plotly from '../../../../app/components/plots/timeSeries/Plotly.vue';
-import TimeSeriesLegend from '../../../../app/components/plots/timeSeries/TimeSeriesLegend.vue';
-import Equation from '../../../../app/components/common/Equation.vue';
+import TimeSeriesModal from '@/app/components/plots/timeSeries/TimeSeriesModal.vue';
+import Modal from '@/app/components/Modal.vue';
+import Plotly from '@/app/components/plots/timeSeries/Plotly.vue';
+import TimeSeriesLegend from '@/app/components/plots/timeSeries/TimeSeriesLegend.vue';
+import Equation from '@/app/components/common/Equation.vue';
 import Vuex, {type Store} from 'vuex';
-import type {RootState} from "../../../../app/root";
-import {mockMetadataState, mockReviewInputDataset, mockReviewInputMetadata, mockReviewInputState} from "../../../mocks";
-import type {PlotSelectionsState} from "../../../../app/store/plotSelections/plotSelections";
-import type {InputTimeSeriesData} from "../../../../app/generated";
-import type {ReviewInputDataColumnValue} from "../../../../app/types";
+import type {RootState} from "@/app/root";
+import {mockMetadataState, mockReviewInputDataset, mockReviewInputMetadata, mockReviewInputState} from "@/tests/mocks";
+import type {PlotSelectionsState} from "@/app/store/plotSelections/plotSelections";
+import type {InputTimeSeriesData} from "@/app/generated";
+import type {ReviewInputDataColumnValue} from "@/app/types";
 
 describe('Time series modal works as expected', () => {
     const inputData = [

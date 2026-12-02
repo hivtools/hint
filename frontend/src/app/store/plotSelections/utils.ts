@@ -1,6 +1,6 @@
 import { type OutputPlotName, PlotDataType, type PlotName, plotNameToDataType } from "./plotSelections";
 import { type PlotSelectionUpdate, PlotSelectionsMutations } from "./mutations";
-import type { RootState } from "../../root";
+import type { RootState } from "@/app/root";
 import type { PlotMetadataFrame } from "../metadata/metadata";
 import type { Commit } from "vuex";
 import type {
@@ -8,7 +8,7 @@ import type {
     FilterTypes,
     PlotSettingEffect,
     PlotSettingOption,
-} from "../../generated";
+} from "@/app/generated";
 import {
     getCalibrateFilteredDataset,
     getComparisonFilteredDataset,

@@ -1,23 +1,23 @@
 import Vuex from "vuex";
-import {emptyState} from "../../../../../app/root";
+import {emptyState} from "@/app/root";
 import {
     mockBaselineState,
     mockControlSelection,
     mockFilterSelection, mockPlotDataState,
     mockPlotSelectionsState, mockReviewInputDataset, mockReviewInputState
-} from "../../../../mocks";
-import DownloadButton from "../../../../../app/components/plots/timeSeries/downloadTimeSeries/DownloadButton.vue";
-import registerTranslations from "../../../../../app/store/translations/registerTranslations";
-import {expectTranslated, mountWithTranslate} from "../../../../testHelpers";
-import type {BaselineState} from "../../../../../app/store/baseline/baseline";
+} from "@/tests/mocks";
+import DownloadButton from "@/app/components/plots/timeSeries/downloadTimeSeries/DownloadButton.vue";
+import registerTranslations from "@/app/store/translations/registerTranslations";
+import {expectTranslated, mountWithTranslate} from "@/tests/testHelpers";
+import type {BaselineState} from "@/app/store/baseline/baseline";
 import DownloadTimeSeries
-    from "../../../../../app/components/plots/timeSeries/downloadTimeSeries/DownloadTimeSeries.vue";
-import type {InputTimeSeriesData} from "../../../../../app/generated";
-import {exportService} from "../../../../../app/dataExportService";
+    from "@/app/components/plots/timeSeries/downloadTimeSeries/DownloadTimeSeries.vue";
+import type {InputTimeSeriesData} from "@/app/generated";
+import {exportService} from "@/app/dataExportService";
 import type {Mock} from "vitest";
-import type {ReviewInputState} from "../../../../../app/store/reviewInput/reviewInput";
+import type {ReviewInputState} from "@/app/store/reviewInput/reviewInput";
 
-vi.mock("../../../../../app/dataExportService", () => ({
+vi.mock("@/app/dataExportService", () => ({
     exportService: vi.fn(() => ({
         addUnfilteredData: vi.fn().mockReturnThis(),
         addFilteredData: vi.fn().mockReturnThis(),

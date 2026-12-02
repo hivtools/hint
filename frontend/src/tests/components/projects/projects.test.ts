@@ -1,13 +1,13 @@
-import type {ProjectsState} from "../../../app/store/projects/projects";
+import type {ProjectsState} from "@/app/store/projects/projects";
 import Vuex from "vuex";
-import {mockProjectsState} from "../../mocks";
-import Projects from "../../../app/components/projects/Projects.vue";
-import LoadingSpinner from "../../../app/components/LoadingSpinner.vue";
-import ErrorAlert from "../../../app/components/ErrorAlert.vue";
-import NewProject from "../../../app/components/projects/NewProjectMenu.vue";
-import registerTranslations from "../../../app/store/translations/registerTranslations";
-import {emptyState} from "../../../app/root";
-import {expectTranslated, shallowMountWithTranslate} from "../../testHelpers";
+import {mockProjectsState} from "@/tests/mocks";
+import Projects from "@/app/components/projects/Projects.vue";
+import LoadingSpinner from "@/app/components/LoadingSpinner.vue";
+import ErrorAlert from "@/app/components/ErrorAlert.vue";
+import NewProject from "@/app/components/projects/NewProjectMenu.vue";
+import registerTranslations from "@/app/store/translations/registerTranslations";
+import {emptyState} from "@/app/root";
+import {expectTranslated, shallowMountWithTranslate} from "@/tests/testHelpers";
 
 describe("Projects component", () => {
 

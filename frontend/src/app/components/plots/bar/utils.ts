@@ -1,12 +1,12 @@
 import type {ChartData, ChartDataset, DefaultDataPoint} from "chart.js";
-import type {IndicatorMetadata, FilterOption} from "../../../generated";
+import type {IndicatorMetadata, FilterOption} from "@/app/generated";
 import type {AnnotationOptions} from "chartjs-plugin-annotation";
 import {formatOutput} from "../utils";
-import type {PlotData} from "../../../store/plotData/plotData";
-import type {Dict} from "../../../types";
+import type {PlotData} from "@/app/store/plotData/plotData";
+import type {Dict} from "@/app/types";
 import i18next from "i18next";
-import type {AreaProperties} from "../../../store/baseline/baseline";
-import type {InputComparisonPlotData} from "../../../store/reviewInput/reviewInput";
+import type {AreaProperties} from "@/app/store/baseline/baseline";
+import type {InputComparisonPlotData} from "@/app/store/reviewInput/reviewInput";
 
 type BarChartDataset<Data> = ChartDataset<"bar", Data>
 

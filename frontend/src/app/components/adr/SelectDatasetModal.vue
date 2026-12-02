@@ -68,10 +68,10 @@ import LoadingSpinner from "../LoadingSpinner.vue";
 import SelectRelease from "./SelectRelease.vue";
 import Modal from "../Modal.vue";
 import {useStore} from "vuex";
-import type {RootState} from "../../root";
+import type {RootState} from "@/app/root";
 import i18next from "i18next";
 import {computed, type PropType, ref, watch, watchEffect} from "vue";
-import {AdrDatasetType} from "../../store/adr/adr";
+import {AdrDatasetType} from "@/app/store/adr/adr";
 
 defineEmits<{
     (e: "confirmImport", datasetId: string, release: string | null): void

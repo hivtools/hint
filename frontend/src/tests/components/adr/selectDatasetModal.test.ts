@@ -1,7 +1,7 @@
-import SelectRelease from "../../../app/components/adr/SelectRelease.vue";
-import {expectHasTranslationKey} from "../../testHelpers";
-import SelectDatasetModal from "../../../app/components/adr/SelectDatasetModal.vue";
-import {AdrDatasetType, type ADRState} from "../../../app/store/adr/adr";
+import SelectRelease from "@/app/components/adr/SelectRelease.vue";
+import {expectHasTranslationKey} from "@/tests/testHelpers";
+import SelectDatasetModal from "@/app/components/adr/SelectDatasetModal.vue";
+import {AdrDatasetType, type ADRState} from "@/app/store/adr/adr";
 import {nextTick} from "vue";
 import TreeSelect from "@reside-ic/vue3-treeselect";
 import {
@@ -12,15 +12,15 @@ import {
     mockDatasetResource,
     mockError,
     mockRootState
-} from "../../mocks";
-import HintTreeSelect from "../../../app/components/HintTreeSelect.vue";
-import LoadingSpinner from "../../../app/components/LoadingSpinner.vue";
-import type {BaselineState} from "../../../app/store/baseline/baseline";
+} from "@/tests/mocks";
+import HintTreeSelect from "@/app/components/HintTreeSelect.vue";
+import LoadingSpinner from "@/app/components/LoadingSpinner.vue";
+import type {BaselineState} from "@/app/store/baseline/baseline";
 import Vuex, {type Store} from "vuex";
-import registerTranslations from "../../../app/store/translations/registerTranslations";
-import type {RootState} from "../../../app/root";
-import Modal from "../../../app/components/Modal.vue";
-import {ADRMutation} from "../../../app/store/adr/mutations";
+import registerTranslations from "@/app/store/translations/registerTranslations";
+import type {RootState} from "@/app/root";
+import Modal from "@/app/components/Modal.vue";
+import {ADRMutation} from "@/app/store/adr/mutations";
 import {mount} from "@vue/test-utils";
 
 describe("select dataset modal", () => {

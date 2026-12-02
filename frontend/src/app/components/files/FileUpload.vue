@@ -24,7 +24,7 @@
 <script lang="ts">
 import ResetConfirmation from "../resetConfirmation/ResetConfirmation.vue";
 import ResetConfirmationMixin from "../resetConfirmation/ResetConfirmationMixin"
-import {Step} from "../../types";
+import {Step} from "@/app/types";
 import { type PropType, defineComponent } from "vue";
 
 interface Data {

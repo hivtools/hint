@@ -1,5 +1,5 @@
-import type {Dict} from "../../types";
-import type {PopulationResponseData} from "../../generated";
+import type {Dict} from "@/app/types";
+import type {PopulationResponseData} from "@/app/generated";
 import type {AreaProperties} from "../baseline/baseline";
 
 export const aggregatePopulation = (data: PopulationResponseData, areaLevel: number,

@@ -1,11 +1,11 @@
 import {mount, RouterLinkStub} from "@vue/test-utils";
-import LoadInvalidModal from "../../../app/components/load/LoadInvalidModal.vue"
+import LoadInvalidModal from "@/app/components/load/LoadInvalidModal.vue"
 import Vuex from "vuex";
-import {emptyState, type RootState} from "../../../app/root";
-import {initialStepperState} from "../../../app/store/stepper/stepper";
-import {expectHasTranslationKey, expectTranslated, mountWithTranslate} from "../../testHelpers";
-import registerTranslations from "../../../app/store/translations/registerTranslations";
-import {getters as stepperGetters} from "../../../app/store/stepper/getters";
+import {emptyState, type RootState} from "@/app/root";
+import {initialStepperState} from "@/app/store/stepper/stepper";
+import {expectHasTranslationKey, expectTranslated, mountWithTranslate} from "@/tests/testHelpers";
+import registerTranslations from "@/app/store/translations/registerTranslations";
+import {getters as stepperGetters} from "@/app/store/stepper/getters";
 
 const mockRollbackInvalidState = vi.fn();
 const mockLoadVersion = vi.fn();
