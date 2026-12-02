@@ -75,9 +75,9 @@ packages (`skipLibCheck`).
 
 | What | Command | Files | Config |
 | --- | --- | --- | --- |
-| Unit tests ([Vitest](https://vitest.dev/)) | `npm run test:unit` | `src/tests/**/*.test.ts` | `vitest.config.ts` |
-| Integration tests | `npm run test:integration` | `src/tests/**/*.itest.ts` | `test-integration-configs/integration.ts` |
-| ADR integration tests | `npm run test:adr-integration` | `adr-dataset.itest.ts` | `test-integration-configs/adr-integration.ts` |
+| Unit tests ([Vitest](https://vitest.dev/)) | `npm run test:unit` | `src/tests/**/*.test.ts` | `vitest.config.ts`, project `unit` |
+| Integration tests | `npm run test:integration` | `src/tests/**/*.itest.ts` | `vitest.config.ts`, project `integration` |
+| ADR integration tests | `npm run test:adr-integration` | `adr-dataset.itest.ts` | `vitest.config.ts`, project `adr-integration` |
 | Browser tests ([Playwright](https://playwright.dev)) | `npm run test:e2e` | `src/tests/e2e/*.spec.ts` | `playwright.config.ts` |
 
 - `npm run test:unit` watches the files and runs the tests again when you change a file. To run the tests one time,
