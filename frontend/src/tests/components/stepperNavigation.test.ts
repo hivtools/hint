@@ -1,6 +1,6 @@
 import {shallowMount} from "@vue/test-utils";
-import StepperNavigation from "../../app/components/StepperNavigation.vue";
-import registerTranslations from "../../app/store/translations/registerTranslations";
+import StepperNavigation from "@/app/components/StepperNavigation.vue";
+import registerTranslations from "@/app/store/translations/registerTranslations";
 import Vuex from "vuex";
 import {mockRootState} from "../mocks";
 

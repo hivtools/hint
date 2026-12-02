@@ -1,5 +1,5 @@
 import {mount, type VueWrapper} from "@vue/test-utils";
-import HintTreeSelect from "../../app/components/HintTreeSelect.vue";
+import HintTreeSelect from "@/app/components/HintTreeSelect.vue";
 import Treeselect from "@reside-ic/vue3-treeselect";
 
 describe("Treeselect component", () => {

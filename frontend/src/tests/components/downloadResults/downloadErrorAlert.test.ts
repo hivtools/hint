@@ -1,10 +1,10 @@
 import Vuex from "vuex";
-import { emptyState } from "../../../app/root";
-import { mockDownloadResultsState } from "../../mocks";
+import { emptyState } from "@/app/root";
+import { mockDownloadResultsState } from "@/tests/mocks";
 import { mount } from "@vue/test-utils";
-import DownloadErrorAlert from "../../../app/components/downloadResults/DownloadErrorAlert.vue";
-import type { DownloadResultsState } from "../../../app/store/downloadResults/downloadResults";
-import { DownloadType } from "../../../app/store/downloadResults/downloadConfig";
+import DownloadErrorAlert from "@/app/components/downloadResults/DownloadErrorAlert.vue";
+import type { DownloadResultsState } from "@/app/store/downloadResults/downloadResults";
+import { DownloadType } from "@/app/store/downloadResults/downloadConfig";
 
 describe("Download Error Alert", () => {
     const getWrapper = (downloadState: Partial<DownloadResultsState> = {}) => {

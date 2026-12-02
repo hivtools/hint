@@ -1,8 +1,8 @@
 import type { Commit } from "vuex";
-import type { RootState } from "../../root";
+import type { RootState } from "@/app/root";
 import type { FilterSelection, OutputPlotName } from "../plotSelections/plotSelections";
 import { type PlotSelectionUpdate, PlotSelectionsMutations } from "../plotSelections/mutations";
-import { api } from "../../apiService";
+import { api } from "@/app/apiService";
 import type {
     CalibrateDataResponse,
     CalibratePlotData,
@@ -13,10 +13,10 @@ import type {
     InputTimeSeriesRow,
     PopulationResponseData,
     SurveyResponse
-} from "../../generated";
+} from "@/app/generated";
 import { PlotDataMutations, type PlotDataUpdate } from "./mutations";
 import { ReviewInputMutation } from "../reviewInput/mutations";
-import type { ReviewInputDataset } from "../../types";
+import type { ReviewInputDataset } from "@/app/types";
 import { getMetadataFromPlotName } from "../plotSelections/actions";
 import type { InputTimeSeriesKey } from "./plotData";
 import type { Dict } from "@reside-ic/vue-next-dynamic-form";

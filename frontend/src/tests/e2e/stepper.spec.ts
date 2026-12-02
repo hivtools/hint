@@ -1,10 +1,10 @@
 import {test, expect} from "./fixtures/project-page";
 import {uploadAllTestFiles} from "./utils/uploadUtils";
 import {getActiveStep} from "./utils/stepperUtils";
-import {Step} from "../../app/types";
+import {Step} from "@/app/types";
 import {setValidModelOptions} from "./utils/modelOptionsUtils";
 import {calibrateModel, fitModel} from "./utils/utils";
-import { DownloadType } from "../../app/store/downloadResults/downloadConfig";
+import { DownloadType } from "@/app/store/downloadResults/downloadConfig";
 
 test("can go through whole estimates process", async ({ projectPage }) => {
     const { page } = projectPage;

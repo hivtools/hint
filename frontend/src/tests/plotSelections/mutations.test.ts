@@ -1,4 +1,4 @@
-import {mutations} from "../../app/store/plotSelections/mutations";
+import {mutations} from "@/app/store/plotSelections/mutations";
 import {mockError} from "../mocks";
 
 describe("Plot selections mutations", () => {

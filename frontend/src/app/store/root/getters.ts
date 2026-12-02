@@ -1,9 +1,9 @@
-import type {RootState} from "../../root";
+import type {RootState} from "@/app/root";
 import type {Getter, GetterTree} from "vuex";
-import type {DownloadSubmitRequest, Error, Note, VersionInfo} from "../../generated"
-import type {Warning} from "../../generated";
-import type {Dict, StepWarnings, Version} from "../../types";
-import {extractErrors, formatToLocalISODateTime} from "../../utils";
+import type {DownloadSubmitRequest, Error, Note, VersionInfo} from "@/app/generated"
+import type {Warning} from "@/app/generated";
+import type {Dict, StepWarnings, Version} from "@/app/types";
+import {extractErrors, formatToLocalISODateTime} from "@/app/utils";
 
 interface RootGetters {
     isGuest: Getter<RootState, RootState>

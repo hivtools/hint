@@ -1,7 +1,7 @@
 import type {Mutation, MutationTree} from 'vuex';
 import {LoadingState, type LoadState, type RehydrateProjectResponse} from "./state";
-import type {PayloadWithType} from "../../types";
-import type {Error} from "../../generated";
+import type {PayloadWithType} from "@/app/types";
+import type {Error} from "@/app/generated";
 
 type LoadMutation = Mutation<LoadState>
 

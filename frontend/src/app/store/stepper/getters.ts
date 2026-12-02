@@ -1,4 +1,4 @@
-import type {RootState} from "../../root";
+import type {RootState} from "@/app/root";
 import type {Getter, GetterTree} from "vuex";
 import type {StepDescription, StepperState} from "./stepper";
 

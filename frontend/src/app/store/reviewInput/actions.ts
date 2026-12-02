@@ -1,11 +1,11 @@
 import type {ActionContext, ActionTree} from 'vuex';
-import {api} from "../../apiService";
+import {api} from "@/app/apiService";
 import type {ReviewInputState} from "./reviewInput";
 import {ReviewInputMutation} from "./mutations";
-import type {ReviewInputDataset} from "../../types";
-import type {RootState} from "../../root";
+import type {ReviewInputDataset} from "@/app/types";
+import type {RootState} from "@/app/root";
 import {commitPlotDefaultSelections, filtersAfterUseShapeRegions} from "../plotSelections/utils";
-import type {InputComparisonResponse, InputPopulationMetadataResponse} from "../../generated";
+import type {InputComparisonResponse, InputPopulationMetadataResponse} from "@/app/generated";
 
 export interface ReviewInputActions {
     getDataset: (store: ActionContext<ReviewInputState, RootState>, payload: getDatasetPayload) => void

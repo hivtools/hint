@@ -18,8 +18,8 @@ import {
     type ChartOptions,
 } from "chart.js";
 import { useStore } from "vuex";
-import type { RootState } from "../../../root";
-import type { FilterOption, IndicatorMetadata } from "../../../generated";
+import type { RootState } from "@/app/root";
+import type { FilterOption, IndicatorMetadata } from "@/app/generated";
 import { formatOutput, getIndicatorMetadata } from "../utils";
 import { buildTooltipCallback } from "../bar/utils";
 import { OutlinePlugin } from "./utils";

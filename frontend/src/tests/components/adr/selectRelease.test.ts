@@ -1,15 +1,15 @@
-import SelectRelease from "../../../app/components/adr/SelectRelease.vue";
+import SelectRelease from "@/app/components/adr/SelectRelease.vue";
 import Vuex from "vuex";
-import {ADRMutation} from "../../../app/store/adr/mutations";
-import registerTranslations from "../../../app/store/translations/registerTranslations";
-import {mockADRDatasetState, mockADRDataState, mockRootState} from "../../mocks";
-import {expectTranslated, mountWithTranslate, shallowMountWithTranslate} from "../../testHelpers";
-import {Language} from "../../../app/store/translations/locales";
-import type {Dataset} from "../../../app/types";
+import {ADRMutation} from "@/app/store/adr/mutations";
+import registerTranslations from "@/app/store/translations/registerTranslations";
+import {mockADRDatasetState, mockADRDataState, mockRootState} from "@/tests/mocks";
+import {expectTranslated, mountWithTranslate, shallowMountWithTranslate} from "@/tests/testHelpers";
+import {Language} from "@/app/store/translations/locales";
+import type {Dataset} from "@/app/types";
 import VueFeather from "vue-feather";
 import {nextTick} from "vue";
-import HintTreeSelect from "../../../app/components/HintTreeSelect.vue";
-import {AdrDatasetType} from "../../../app/store/adr/adr";
+import HintTreeSelect from "@/app/components/HintTreeSelect.vue";
+import {AdrDatasetType} from "@/app/store/adr/adr";
 
 describe("select release", () => {
 

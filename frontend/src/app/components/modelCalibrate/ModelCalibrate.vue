@@ -58,11 +58,11 @@ import {
     mapMutationByName,
     mapStateProp,
     mapStateProps,
-} from "../../utils";
-import { ModelCalibrateMutation } from "../../store/modelCalibrate/mutations";
-import type { RootState } from "../../root";
-import type { Language } from "../../store/translations/locales";
-import type { ModelCalibrateState } from "../../store/modelCalibrate/modelCalibrate";
+} from "@/app/utils";
+import { ModelCalibrateMutation } from "@/app/store/modelCalibrate/mutations";
+import type { RootState } from "@/app/root";
+import type { Language } from "@/app/store/translations/locales";
+import type { ModelCalibrateState } from "@/app/store/modelCalibrate/modelCalibrate";
 import ErrorAlert from "../ErrorAlert.vue";
 import CalibrationResults from "./CalibrationResults.vue";
 import { defineComponent } from "vue";

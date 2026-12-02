@@ -25,8 +25,8 @@
 </template>
 
 <script lang="ts">
-import {mapActionByName, mapGetterByName, mapStateProps} from "../../utils";
-import type {ProjectsState} from "../../store/projects/projects";
+import {mapActionByName, mapGetterByName, mapStateProps} from "@/app/utils";
+import type {ProjectsState} from "@/app/store/projects/projects";
 import ErrorAlert from "../ErrorAlert.vue";
 import LoadingSpinner from "../LoadingSpinner.vue";
 import ProjectHistory from "./ProjectHistory.vue";

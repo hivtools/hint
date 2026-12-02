@@ -1,10 +1,10 @@
 import type {Module} from 'vuex';
 import {actions} from './actions';
 import {mutations} from './mutations';
-import type {ReadyState, WarningsState} from "../../root";
-import type {AncResponse, ProgrammeResponse, SurveyResponse, Error, Warning} from "../../generated";
+import type {ReadyState, WarningsState} from "@/app/root";
+import type {AncResponse, ProgrammeResponse, SurveyResponse, Error, Warning} from "@/app/generated";
 import {getters} from "./getters";
-import type {RootState} from "../../root";
+import type {RootState} from "@/app/root";
 
 export enum FileType {
     ANC = "anc",

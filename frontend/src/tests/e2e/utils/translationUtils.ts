@@ -1,5 +1,5 @@
 import i18next from "i18next";
-import {Language, locales} from "../../../app/store/translations/locales";
+import {Language, locales} from "@/app/store/translations/locales";
 
 i18next.init({
     lng: Language.en,

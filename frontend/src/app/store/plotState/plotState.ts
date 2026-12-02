@@ -1,5 +1,5 @@
 import { mutations } from "./mutations";
-import type {Dict} from "../../types";
+import type {Dict} from "@/app/types";
 
 export interface PlotState {
     input: InputPlotState,

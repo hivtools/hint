@@ -1,18 +1,18 @@
 import {shallowMount} from "@vue/test-utils";
-import ModelOutput from "../../../app/components/modelOutput/ModelOutput.vue";
+import ModelOutput from "@/app/components/modelOutput/ModelOutput.vue";
 import Vuex, {type Store} from "vuex";
-import {emptyState, type RootState} from "../../../app/root";
-import {mockError, mockModelCalibrateState, mockModelOutputState} from "../../mocks";
-import ErrorAlert from "../../../app/components/ErrorAlert.vue";
-import {initialPlotSelectionsState} from "../../../app/store/plotSelections/plotSelections";
-import registerTranslations from "../../../app/store/translations/registerTranslations";
-import PlotControlSet from "../../../app/components/plots/PlotControlSet.vue";
-import FilterSet from "../../../app/components/plots/FilterSet.vue";
-import Choropleth from "../../../app/components/plots/choropleth/Choropleth.vue";
-import Bubble from "../../../app/components/plots/bubble/Bubble.vue";
-import Barchart from "../../../app/components/plots/bar/Barchart.vue";
-import Table from "../../../app/components/plots/table/Table.vue";
-import {ModelOutputMutation} from "../../../app/store/modelOutput/mutations";
+import {emptyState, type RootState} from "@/app/root";
+import {mockError, mockModelCalibrateState, mockModelOutputState} from "@/tests/mocks";
+import ErrorAlert from "@/app/components/ErrorAlert.vue";
+import {initialPlotSelectionsState} from "@/app/store/plotSelections/plotSelections";
+import registerTranslations from "@/app/store/translations/registerTranslations";
+import PlotControlSet from "@/app/components/plots/PlotControlSet.vue";
+import FilterSet from "@/app/components/plots/FilterSet.vue";
+import Choropleth from "@/app/components/plots/choropleth/Choropleth.vue";
+import Bubble from "@/app/components/plots/bubble/Bubble.vue";
+import Barchart from "@/app/components/plots/bar/Barchart.vue";
+import Table from "@/app/components/plots/table/Table.vue";
+import {ModelOutputMutation} from "@/app/store/modelOutput/mutations";
 
 describe("Model Output page", () => {
     const getWrapper = (store: Store<RootState>) => {

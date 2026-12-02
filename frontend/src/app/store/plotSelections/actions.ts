@@ -1,12 +1,12 @@
 import type {ActionContext, ActionTree} from "vuex"
 import {type ControlSelection, PlotDataType, type PlotName, plotNameToDataType, type PlotSelectionsState} from "./plotSelections"
-import type {RootState} from "../../root"
-import type {Dict, PayloadWithType} from "../../types"
-import type {FilterOption, PlotSettingEffect, PlotSettingOption,} from "../../generated"
+import type {RootState} from "@/app/root"
+import type {Dict, PayloadWithType} from "@/app/types"
+import type {FilterOption, PlotSettingEffect, PlotSettingOption,} from "@/app/generated"
 import {PlotSelectionsMutations, type PlotSelectionUpdate} from "./mutations"
 import {filtersInfoFromEffects, getPlotData} from "./utils"
 import type {PlotMetadataFrame} from "../metadata/metadata"
-import {rawDeepClone} from "../../utils"
+import {rawDeepClone} from "@/app/utils"
 
 type IdOptions = {
     id: string,

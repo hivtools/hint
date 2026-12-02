@@ -1,7 +1,7 @@
 import i18next from "i18next";
 import {Language, locales} from "./locales";
 import type {Store} from "vuex";
-import type {TranslatableState} from "../../types";
+import type {TranslatableState} from "@/app/types";
 
 export default <S extends TranslatableState>(store: Store<S>) => {
     i18next.init({

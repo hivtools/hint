@@ -1,5 +1,5 @@
 import {mount, shallowMount} from "@vue/test-utils";
-import ProgressBar from "../../app/components/progress/ProgressBar.vue";
+import ProgressBar from "@/app/components/progress/ProgressBar.vue";
 import {BProgress, BProgressBar} from "bootstrap-vue-next";
 
 describe("progress bar", () => {

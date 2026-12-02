@@ -1,18 +1,18 @@
-import type {CalibrateDataResponse, TableMetadata} from "../../../../app/generated";
+import type {CalibrateDataResponse, TableMetadata} from "@/app/generated";
 import {
     mockCalibrateDataResponse,
     mockFilterSelection,
     mockIndicatorMetadata,
     mockInputComparisonData,
-} from "../../../mocks";
+} from "@/tests/mocks";
 import {
     getColumnDefs,
     getTableValues,
     type TableHeaderDef
-} from "../../../../app/components/plots/table/utils";
-import type {FilterSelection} from "../../../../app/store/plotSelections/plotSelections";
-import {Language} from "../../../../app/store/translations/locales";
-import DifferenceColumnRenderer from "../../../../app/components/plots/table/DifferenceColumnRenderer.vue";
+} from "@/app/components/plots/table/utils";
+import type {FilterSelection} from "@/app/store/plotSelections/plotSelections";
+import {Language} from "@/app/store/translations/locales";
+import DifferenceColumnRenderer from "@/app/components/plots/table/DifferenceColumnRenderer.vue";
 
 describe("getTableValues util works as expected", () => {
 

@@ -1,9 +1,9 @@
 import type {ActionContext, ActionTree, Dispatch} from "vuex";
-import type {RootState} from "../../root";
+import type {RootState} from "@/app/root";
 import type {DownloadResultsState} from "./downloadResults";
-import {api, type ResponseWithType} from "../../apiService";
+import {api, type ResponseWithType} from "@/app/apiService";
 import {DownloadResultsMutation} from "./mutations";
-import type {ModelStatusResponse} from "../../generated";
+import type {ModelStatusResponse} from "@/app/generated";
 import { DownloadType, downloadPostConfig } from "./downloadConfig";
 
 export interface DownloadResultsActions {

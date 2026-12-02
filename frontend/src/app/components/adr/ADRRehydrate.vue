@@ -11,9 +11,9 @@
 <script setup lang="ts">
 import SelectDataset from "./SelectDatasetModal.vue";
 import {onMounted, ref} from "vue";
-import {AdrDatasetType} from "../../store/adr/adr";
+import {AdrDatasetType} from "@/app/store/adr/adr";
 import {useStore} from "vuex";
-import type {RootState} from "../../root";
+import type {RootState} from "@/app/root";
 
 defineProps({
     openModal: {

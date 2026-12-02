@@ -1,6 +1,6 @@
 import {mount} from "@vue/test-utils";
-import UploadProgress from "../../../app/components/load/UploadProgress.vue"
-import LoadingSpinner from "../../../app/components/LoadingSpinner.vue";
+import UploadProgress from "@/app/components/load/UploadProgress.vue"
+import LoadingSpinner from "@/app/components/LoadingSpinner.vue";
 
 describe('upload Progress', function () {
     const mockTranslate = vi.fn()

@@ -1,5 +1,5 @@
 import {mockMetadataState, mockReviewInputMetadata} from "../mocks";
-import {getters} from "../../app/store/metadata/getters";
+import {getters} from "@/app/store/metadata/getters";
 
 
 describe("time series getters", () => {

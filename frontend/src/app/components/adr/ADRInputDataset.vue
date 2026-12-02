@@ -48,18 +48,18 @@
 </template>
 <script lang="ts">
 import i18next from "i18next";
-import type {Language} from "../../store/translations/locales";
-import {mapActionByName, mapGetterByName, mapMutationByName, mapStateProp,} from "../../utils";
-import type {RootState} from "../../root";
-import {BaselineMutation} from "../../store/baseline/mutations";
-import type {BaselineState} from "../../store/baseline/baseline";
-import {type Dataset, type DatasetResourceSet, type Release, Step} from "../../types";
+import type {Language} from "@/app/store/translations/locales";
+import {mapActionByName, mapGetterByName, mapMutationByName, mapStateProp,} from "@/app/utils";
+import type {RootState} from "@/app/root";
+import {BaselineMutation} from "@/app/store/baseline/mutations";
+import type {BaselineState} from "@/app/store/baseline/baseline";
+import {type Dataset, type DatasetResourceSet, type Release, Step} from "@/app/types";
 import VueFeather from "vue-feather";
 import ResetConfirmation from "../resetConfirmation/ResetConfirmation.vue";
 import SelectDatasetModal from "./SelectDatasetModal.vue";
 import ResetConfirmationMixin from "../resetConfirmation/ResetConfirmationMixin";
 import {defineComponent} from "vue";
-import {AdrDatasetType} from "../../store/adr/adr";
+import {AdrDatasetType} from "@/app/store/adr/adr";
 
 interface Data {
     open: boolean;

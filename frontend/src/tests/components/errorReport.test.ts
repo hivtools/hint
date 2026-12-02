@@ -1,19 +1,19 @@
 import {mount} from '@vue/test-utils';
-import ErrorReport from "../../app/components/ErrorReport.vue";
-import Modal from "../../app/components/Modal.vue";
+import ErrorReport from "@/app/components/ErrorReport.vue";
+import Modal from "@/app/components/Modal.vue";
 import Vuex from "vuex";
 import {mockErrorsState, mockProjectsState, mockRootState, mockStepperState} from "../mocks";
-import registerTranslations from "../../app/store/translations/registerTranslations";
-import type {StepDescription, StepperState} from "../../app/store/stepper/stepper";
-import type {ProjectsState} from "../../app/store/projects/projects";
+import registerTranslations from "@/app/store/translations/registerTranslations";
+import type {StepDescription, StepperState} from "@/app/store/stepper/stepper";
+import type {ProjectsState} from "@/app/store/projects/projects";
 import {expectTranslated, mountWithTranslate, shallowMountWithTranslate} from "../testHelpers";
 import {createRouter, createWebHashHistory} from "vue-router";
-import {Language} from "../../app/store/translations/locales";
-import ErrorAlert from "../../app/components/ErrorAlert.vue";
-import type {RootState} from "../../app/root";
-import type {ErrorsState} from "../../app/store/errors/errors";
-import LoadingSpinner from "../../app/components/LoadingSpinner.vue";
-import {emailRegex, mapStateProp} from "../../app/utils";
+import {Language} from "@/app/store/translations/locales";
+import ErrorAlert from "@/app/components/ErrorAlert.vue";
+import type {RootState} from "@/app/root";
+import type {ErrorsState} from "@/app/store/errors/errors";
+import LoadingSpinner from "@/app/components/LoadingSpinner.vue";
+import {emailRegex, mapStateProp} from "@/app/utils";
 import {nextTick} from 'vue';
 
 describe("Error report component", () => {

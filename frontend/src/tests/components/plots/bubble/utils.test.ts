@@ -1,8 +1,8 @@
-import {getFeatureData, getRadius, tooltipContent} from "../../../../app/components/plots/bubble/utils";
+import {getFeatureData, getRadius, tooltipContent} from "@/app/components/plots/bubble/utils";
 import type {Feature} from "geojson";
-import {mockIndicatorMetadata} from "../../../mocks";
-import type {BubbleIndicatorValuesDict, NumericRange} from "../../../../app/types";
-import {getColour} from "../../../../app/components/plots/utils";
+import {mockIndicatorMetadata} from "@/tests/mocks";
+import type {BubbleIndicatorValuesDict, NumericRange} from "@/app/types";
+import {getColour} from "@/app/components/plots/utils";
 
 describe("Bubble plot utils", () => {
     const radiusToArea = (r: number) => {

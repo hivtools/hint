@@ -1,7 +1,7 @@
 import type {Module} from "vuex";
-import type {RootState} from "../../root";
-import type {Error} from "../../generated";
-import type {Dict, UploadFile} from "../../types";
+import type {RootState} from "@/app/root";
+import type {Error} from "@/app/generated";
+import type {Dict, UploadFile} from "@/app/types";
 import {actions} from "./actions";
 import {mutations} from "./mutations";
 

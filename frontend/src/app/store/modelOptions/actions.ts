@@ -1,10 +1,10 @@
 import type {ModelOptionsState} from "./modelOptions";
 import type {ActionContext, ActionTree} from "vuex";
 import type {DynamicFormData, DynamicFormMeta} from "@reside-ic/vue-next-dynamic-form";
-import {api} from "../../apiService";
-import type {RootState} from "../../root";
+import {api} from "@/app/apiService";
+import type {RootState} from "@/app/root";
 import {ModelOptionsMutation} from "./mutations";
-import type { ModelOptionsValidate } from "../../generated";
+import type { ModelOptionsValidate } from "@/app/generated";
 
 export interface ModelOptionsActions {
     fetchModelRunOptions: (store: ActionContext<ModelOptionsState, RootState>) => void

@@ -2,8 +2,8 @@ import type {Module} from "vuex";
 import {getters} from "./getters";
 import {actions} from "./actions";
 import {mutations} from "./mutations";
-import type {RootState} from "../../root";
-import {Step} from "../../types";
+import type {RootState} from "@/app/root";
+import {Step} from "@/app/types";
 
 export interface StepDescription {
     number: number,

@@ -7,9 +7,9 @@ import {
     mockStepperState,
     mockSurveyAndProgramState
 } from "../mocks";
-import {getters} from "../../app/store/stepper/getters";
-import type {StepperState} from "../../app/store/stepper/stepper";
-import type {RootState} from "../../app/root";
+import {getters} from "@/app/store/stepper/getters";
+import type {StepperState} from "@/app/store/stepper/stepper";
+import type {RootState} from "@/app/root";
 
 describe("stepper getters", () => {
 

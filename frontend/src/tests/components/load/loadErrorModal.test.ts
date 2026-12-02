@@ -1,10 +1,10 @@
 import {mount} from "@vue/test-utils";
-import LoadErrorModal from "../../../app/components/load/LoadErrorModal.vue"
+import LoadErrorModal from "@/app/components/load/LoadErrorModal.vue"
 import Vuex from "vuex";
-import {emptyState, type RootState} from "../../../app/root";
-import {LoadingState} from "../../../app/store/load/state";
-import {expectHasTranslationKey, expectTranslated, mountWithTranslate} from "../../testHelpers";
-import registerTranslations from "../../../app/store/translations/registerTranslations";
+import {emptyState, type RootState} from "@/app/root";
+import {LoadingState} from "@/app/store/load/state";
+import {expectHasTranslationKey, expectTranslated, mountWithTranslate} from "@/tests/testHelpers";
+import registerTranslations from "@/app/store/translations/registerTranslations";
 
 const mockClearLoadError = vi.fn();
 

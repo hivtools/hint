@@ -1,7 +1,7 @@
 import type {Module} from "vuex";
-import type {Error} from "../../generated";
+import type {Error} from "@/app/generated";
 import {mutations} from "./mutations";
-import type {RootState} from "../../root";
+import type {RootState} from "@/app/root";
 
 export interface ErrorsState {
     errors: Error[],

@@ -1,5 +1,5 @@
-import {actions} from "../../app/store/modelOptions/actions";
-import {ModelOptionsMutation} from "../../app/store/modelOptions/mutations";
+import {actions} from "@/app/store/modelOptions/actions";
+import {ModelOptionsMutation} from "@/app/store/modelOptions/mutations";
 import {mockAxios, mockError, mockFailure, mockRootState, mockSuccess} from "../mocks";
 import type {Mock} from "vitest";
 

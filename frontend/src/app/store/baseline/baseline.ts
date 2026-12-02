@@ -7,10 +7,10 @@ import type {
     PopulationResponse,
     ShapeResponse,
     Error,
-} from "../../generated";
-import type { Dataset, Release, Dict, DatasetResourceSet, DatasetResource } from "../../types";
-import type {ReadyState, RootState} from "../../root";
-import {inputResourceTypes} from "../../utils";
+} from "@/app/generated";
+import type { Dataset, Release, Dict, DatasetResourceSet, DatasetResource } from "@/app/types";
+import type {ReadyState, RootState} from "@/app/root";
+import {inputResourceTypes} from "@/app/utils";
 import {AdrDatasetType} from "../adr/adr";
 
 export interface BaselineState extends ReadyState {

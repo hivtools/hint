@@ -1,6 +1,6 @@
-import {mutations} from "../../app/store/root/mutations";
-import {initialModelRunState} from "../../app/store/modelRun/modelRun";
-import {initialModelOptionsState} from "../../app/store/modelOptions/modelOptions";
+import {mutations} from "@/app/store/root/mutations";
+import {initialModelRunState} from "@/app/store/modelRun/modelRun";
+import {initialModelOptionsState} from "@/app/store/modelOptions/modelOptions";
 
 import {
     mockADRDataState,
@@ -20,19 +20,19 @@ import {
     mockStepperState,
     mockSurveyAndProgramState
 } from "../mocks";
-import type {RootState} from "../../app/root";
-import {initialMetadataState} from "../../app/store/metadata/metadata";
-import {initialModelOutputState} from "../../app/store/modelOutput/modelOutput";
-import {initialLoadState} from "../../app/store/load/state";
-import {initialErrorsState} from "../../app/store/errors/errors";
-import {LanguageMutation} from "../../app/store/language/mutations";
-import {Language} from "../../app/store/translations/locales";
-import {router} from "../../app/router";
-import {sessionStorageManager} from "../../app/sessionStorageManager";
-import {initialModelCalibrateState} from "../../app/store/modelCalibrate/modelCalibrate";
-import {initialDownloadResultsState} from "../../app/store/downloadResults/downloadResults";
-import {outputPlotNames} from "../../app/store/plotSelections/plotSelections";
-import { DownloadType } from "../../app/store/downloadResults/downloadConfig";
+import type {RootState} from "@/app/root";
+import {initialMetadataState} from "@/app/store/metadata/metadata";
+import {initialModelOutputState} from "@/app/store/modelOutput/modelOutput";
+import {initialLoadState} from "@/app/store/load/state";
+import {initialErrorsState} from "@/app/store/errors/errors";
+import {LanguageMutation} from "@/app/store/language/mutations";
+import {Language} from "@/app/store/translations/locales";
+import {router} from "@/app/router";
+import {sessionStorageManager} from "@/app/sessionStorageManager";
+import {initialModelCalibrateState} from "@/app/store/modelCalibrate/modelCalibrate";
+import {initialDownloadResultsState} from "@/app/store/downloadResults/downloadResults";
+import {outputPlotNames} from "@/app/store/plotSelections/plotSelections";
+import { DownloadType } from "@/app/store/downloadResults/downloadConfig";
 
 describe("Root mutations", () => {
 

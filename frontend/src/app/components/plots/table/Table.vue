@@ -10,16 +10,16 @@
 
 <script lang="ts">
 import { computed, defineComponent, type PropType } from 'vue';
-import type { RootState } from '../../../root';
+import type { RootState } from '@/app/root';
 import { useStore } from 'vuex';
-import type { IndicatorMetadata } from '../../../generated';
+import type { IndicatorMetadata } from '@/app/generated';
 import TableReshapeData from './TableReshapeData.vue';
 import DownloadButton from '../timeSeries/downloadTimeSeries/DownloadButton.vue';
-import { exportService } from '../../../dataExportService';
-import { appendCurrentDateTime } from '../../../utils';
+import { exportService } from '@/app/dataExportService';
+import { appendCurrentDateTime } from '@/app/utils';
 import { formatOutput, getIndicatorMetadata} from '../utils';
-import type {TableData} from "../../../store/plotData/plotData";
-import type { PlotName } from "../../../store/plotSelections/plotSelections";
+import type {TableData} from "@/app/store/plotData/plotData";
+import type { PlotName } from "@/app/store/plotSelections/plotSelections";
 
 // defines the order of headers on the excel download
 const header = [ "area_id", "area_name", "area_level",

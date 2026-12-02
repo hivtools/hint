@@ -9,11 +9,11 @@ import {
     mockRootState,
     mockSuccess
 } from "../mocks";
-import {actions} from "../../app/store/adr/actions";
-import {ADRMutation} from "../../app/store/adr/mutations";
-import {BaselineMutation} from "../../app/store/baseline/mutations";
-import {AdrDatasetType, getAdrDatasetUrl, getAdrReleaseUrl} from "../../app/store/adr/adr";
-import {resourceTypes} from "../../app/utils";
+import {actions} from "@/app/store/adr/actions";
+import {ADRMutation} from "@/app/store/adr/mutations";
+import {BaselineMutation} from "@/app/store/baseline/mutations";
+import {AdrDatasetType, getAdrDatasetUrl, getAdrReleaseUrl} from "@/app/store/adr/adr";
+import {resourceTypes} from "@/app/utils";
 
 describe("ADR actions", () => {
     const state = mockADRState();

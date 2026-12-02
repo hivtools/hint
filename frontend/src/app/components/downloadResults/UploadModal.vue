@@ -79,17 +79,17 @@
 
 <script lang="ts">
 import Modal from "../Modal.vue";
-import type {Dict, UploadFile} from "../../types";
-import type {BaselineState} from "../../store/baseline/baseline";
-import {mapActionByName, mapStateProp, mapStateProps} from "../../utils";
-import type {ADRUploadState} from "../../store/adrUpload/adrUpload";
+import type {Dict, UploadFile} from "@/app/types";
+import type {BaselineState} from "@/app/store/baseline/baseline";
+import {mapActionByName, mapStateProp, mapStateProps} from "@/app/utils";
+import type {ADRUploadState} from "@/app/store/adrUpload/adrUpload";
 import VueFeather from "vue-feather";
 import i18next from "i18next";
-import type {Language} from "../../store/translations/locales";
-import type {RootState} from "../../root";
-import type {DownloadResultsState} from "../../store/downloadResults/downloadResults";
+import type {Language} from "@/app/store/translations/locales";
+import type {RootState} from "@/app/root";
+import type {DownloadResultsState} from "@/app/store/downloadResults/downloadResults";
 import {defineComponent} from "vue";
-import { DownloadType } from "../../store/downloadResults/downloadConfig";
+import { DownloadType } from "@/app/store/downloadResults/downloadConfig";
 
 interface Data {
     uploadFilesToAdr: string[]

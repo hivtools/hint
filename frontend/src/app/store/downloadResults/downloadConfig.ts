@@ -1,7 +1,7 @@
 import type { ActionContext } from "vuex";
 import type { DownloadResultsState } from "./downloadResults";
-import type { RootState } from "../../root";
-import { switches } from "../../featureSwitches";
+import type { RootState } from "@/app/root";
+import { switches } from "@/app/featureSwitches";
 
 export enum DownloadType {
     SPECTRUM = "Spectrum",

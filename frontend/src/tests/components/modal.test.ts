@@ -1,5 +1,5 @@
 import {shallowMount} from "@vue/test-utils";
-import Modal from "../../app/components/Modal.vue";
+import Modal from "@/app/components/Modal.vue";
 
 describe("modal", () => {
 

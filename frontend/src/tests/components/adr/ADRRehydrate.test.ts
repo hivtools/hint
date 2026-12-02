@@ -1,5 +1,5 @@
 import Vuex, {type ActionTree} from "vuex";
-import registerTranslations from "../../../app/store/translations/registerTranslations";
+import registerTranslations from "@/app/store/translations/registerTranslations";
 import {
     mockADRDatasetState,
     mockADRDataState,
@@ -8,13 +8,13 @@ import {
     mockError,
     mockProjectsState,
     mockRootState
-} from "../../mocks";
-import {shallowMountWithTranslate} from "../../testHelpers";
-import {type ADRDatasetState, AdrDatasetType, type ADRState} from "../../../app/store/adr/adr";
-import ADRRehydrate from "../../../app/components/adr/ADRRehydrate.vue";
-import SelectDatasetModal from "../../../app/components/adr/SelectDatasetModal.vue";
-import type {ADRActions} from "../../../app/store/adr/actions";
-import type {RootState} from "../../../app/root";
+} from "@/tests/mocks";
+import {shallowMountWithTranslate} from "@/tests/testHelpers";
+import {type ADRDatasetState, AdrDatasetType, type ADRState} from "@/app/store/adr/adr";
+import ADRRehydrate from "@/app/components/adr/ADRRehydrate.vue";
+import SelectDatasetModal from "@/app/components/adr/SelectDatasetModal.vue";
+import type {ADRActions} from "@/app/store/adr/actions";
+import type {RootState} from "@/app/root";
 import {nextTick} from "vue";
 
 describe("ADRRehydrate", () => {

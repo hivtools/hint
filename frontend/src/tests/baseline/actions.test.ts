@@ -13,12 +13,12 @@ import {
     mockSuccess,
     mockValidateBaselineResponse
 } from "../mocks";
-import {actions} from "../../app/store/baseline/actions";
-import {BaselineMutation} from "../../app/store/baseline/mutations";
+import {actions} from "@/app/store/baseline/actions";
+import {BaselineMutation} from "@/app/store/baseline/mutations";
 import {expectClearReviewInputCommits, expectEqualsFrozen, testUploadErrorCommitted} from "../testHelpers";
-import type {ADRSchemas} from "../../app/types";
+import type {ADRSchemas} from "@/app/types";
 import type {Mock} from "vitest";
-import {sessionStorageManager} from "../../app/sessionStorageManager";
+import {sessionStorageManager} from "@/app/sessionStorageManager";
 
 const adrSchemas: ADRSchemas = {
     baseUrl: "adr.com",

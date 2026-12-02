@@ -33,9 +33,9 @@
 
 <script lang="ts">
 import Modal from "../Modal.vue";
-import {mapMutationByName, mapStateProps} from "../../utils";
+import {mapMutationByName, mapStateProps} from "@/app/utils";
 import UploadProgress from "./UploadProgress.vue";
-import type {LoadState} from "../../store/load/state";
+import type {LoadState} from "@/app/store/load/state";
 import LoadErrorModal from "./LoadErrorModal.vue";
 import ProjectsMixin from "../projects/ProjectsMixin";
 import { type PropType, defineComponent } from "vue";

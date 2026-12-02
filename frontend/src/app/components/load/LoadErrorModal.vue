@@ -22,8 +22,8 @@
 <script lang="ts">
 import { defineComponent } from "vue";
 import Modal from "../Modal.vue";
-import {mapActionByName, mapStateProps} from "../../utils";
-import {LoadingState, type LoadState} from "../../store/load/state";
+import {mapActionByName, mapStateProps} from "@/app/utils";
+import {LoadingState, type LoadState} from "@/app/store/load/state";
 
 export default defineComponent({
     name: "LoadErrorModal",

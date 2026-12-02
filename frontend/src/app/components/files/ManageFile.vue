@@ -38,9 +38,9 @@ import LoadingSpinner from "../LoadingSpinner.vue";
 import Tick from "../Tick.vue";
 import ErrorAlert from "../ErrorAlert.vue";
 import ResetConfirmation from "../resetConfirmation/ResetConfirmation.vue";
-import type {Error} from "../../generated";
+import type {Error} from "@/app/generated";
 import ResetConfirmationMixin from "../resetConfirmation/ResetConfirmationMixin";
-import {Step} from "../../types";
+import {Step} from "@/app/types";
 import { type PropType, defineComponent } from "vue";
 
 interface Data {

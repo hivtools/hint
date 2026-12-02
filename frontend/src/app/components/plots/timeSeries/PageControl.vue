@@ -34,8 +34,8 @@ import i18next from "i18next";
 import {computed, defineComponent} from "vue";
 import VueFeather from "vue-feather";
 import { useStore } from "vuex";
-import type { RootState } from "../../../root";
-import NumberInput from "../../common/NumberInput.vue";
+import type { RootState } from "@/app/root";
+import NumberInput from "@/app/components/common/NumberInput.vue";
 
 export default defineComponent({
     emits: ["setPage"],

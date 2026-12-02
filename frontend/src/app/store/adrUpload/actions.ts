@@ -1,12 +1,12 @@
 import type {ActionContext, ActionTree} from "vuex";
-import type {RootState} from "../../root";
-import {api} from "../../apiService";
+import type {RootState} from "@/app/root";
+import {api} from "@/app/apiService";
 import qs from "qs";
 import type {ADRUploadState} from "./adrUpload";
 import {ADRUploadMutation} from "./mutations";
-import {constructUploadFile, constructUploadFileWithResourceName} from "../../utils";
-import type {Dict, UploadFile} from "../../types";
-import type {ValidateInputResponse} from "../../generated";
+import {constructUploadFile, constructUploadFileWithResourceName} from "@/app/utils";
+import type {Dict, UploadFile} from "@/app/types";
+import type {ValidateInputResponse} from "@/app/generated";
 import { DownloadType } from "../downloadResults/downloadConfig";
 
 export interface ADRUploadActions {

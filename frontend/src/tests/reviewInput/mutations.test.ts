@@ -1,4 +1,4 @@
-import {mutations} from "../../app/store/reviewInput/mutations";
+import {mutations} from "@/app/store/reviewInput/mutations";
 import {
     mockIndicatorMetadata,
     mockInputComparisonData,

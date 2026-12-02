@@ -12,10 +12,10 @@
 <script lang="ts">
 import {type PropType, computed, defineComponent} from 'vue';
 import {useStore} from "vuex";
-import type {RootState} from "../../root";
+import type {RootState} from "@/app/root";
 import PlotControl from "./PlotControl.vue";
-import type {PlotName} from "../../store/plotSelections/plotSelections";
-import {getMetadataFromPlotName} from "../../store/plotSelections/actions";
+import type {PlotName} from "@/app/store/plotSelections/plotSelections";
+import {getMetadataFromPlotName} from "@/app/store/plotSelections/actions";
 
 export default defineComponent({
     components: {
