@@ -7,9 +7,8 @@ import viteConfig from "./vite.config.ts";
 // The settings in "test" apply to each project ("extends: true"). Arrays add up: the integration projects also run
 // ./src/tests/setup.ts, before their own setup file.
 
-// vite.config.ts exports a function (the config depends on the command), so this config is a function too.
-export default defineConfig(configEnv => mergeConfig(
-    viteConfig(configEnv),
+export default mergeConfig(
+    viteConfig,
     defineConfig({
         test: {
             environment: "jsdom",
@@ -58,4 +57,4 @@ export default defineConfig(configEnv => mergeConfig(
             ]
         }
     })
-));
+);
