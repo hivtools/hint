@@ -6,12 +6,14 @@ on:
     paths:
       - "backend/**"
       - ".pre-commit-config.yaml"
+      - "dev.py"
       - ".github/workflows/backend.yml"
       - ".github/actions/setup-python-env/**"
   pull_request:
     paths:
       - "backend/**"
       - ".pre-commit-config.yaml"
+      - "dev.py"
       - ".github/workflows/backend.yml"
       - ".github/actions/setup-python-env/**"
 
@@ -34,7 +36,7 @@ jobs:
 
       - uses: ./.github/actions/setup-python-env
 
-      - run: make check
+      - run: ../dev lint backend
 
   # Developers use Linux and Windows (and possibly macOS), so the tests run on all three.
   test:
@@ -49,7 +51,8 @@ jobs:
 
       - uses: ./.github/actions/setup-python-env
 
-      - run: uv run pytest --cov --cov-report=xml
+      # ./dev on every OS (Git Bash on Windows): it is what developers run
+      - run: ../dev test backend
 
       - name: Upload coverage to Codecov
         if: matrix.os == 'ubuntu-latest'
@@ -69,7 +72,7 @@ jobs:
 
       - uses: ./.github/actions/setup-python-env
 
-      - run: make test-adr
+      - run: ../dev test adr
         env:
           ADR_TEST_KEY: ${{ secrets.ADR_TEST_KEY }}
           ADR_WAF_BYPASS_SECRET: ${{ secrets.ADR_WAF_BYPASS_SECRET }}

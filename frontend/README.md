@@ -11,27 +11,28 @@ extension (it was called Volar), or IntelliJ. The repository has IntelliJ style 
 formats a file to the lint rules. `.editorconfig` gives the basic style (for example, indent with 4 spaces) to the
 editors that read it.
 
+## Commands
+
+The commands are in `./dev` at the root of the repository (see the [main README](../README.md)). They call the npm
+scripts of `package.json`, which you can also run here.
+
 ## Install
 
-Use the Node version in `.nvmrc`.
-
-```sh
-npm install
-```
+Use the Node version in `.nvmrc`. `./dev install` runs `npm ci` here (and installs the backend).
 
 ## Dev server with hot reload
 
-Start the dev stack (`./scripts/dev.sh up` from the root, see the [main README](../README.md)), then start the
-Vite dev server:
+`./dev up` starts the Vite dev server in docker (the `frontend` container), with the rest of the dev stack. Open
+http://localhost:5173, not port 8080. The dev server sends the page of the app itself (`./index.html`, with the code
+from `./src`, and the images from `./assets`). It sends all other requests to the dev stack's Python API, with your
+cookies: the API, `GET /me`, and the login page. `./dev logs frontend` shows its output.
 
-```sh
-npm run dev
-```
+The container has its own packages (a docker volume over `./node_modules`), because npm installs some programs
+(Rolldown, Lightning CSS) only for the OS it runs on. It runs `npm ci` itself when `package-lock.json` has changed. Your
+own `./node_modules` is for your editor, the lint and the tests.
 
-Open http://localhost:5173, not port 8080. The dev server sends the page of the app itself (`./index.html`, with the
-code from `./src`). It sends all other requests to the dev stack's Python API, with your cookies: the API, `GET /me`, and
-the login page. If the API is not at http://localhost:8080, set `HINT_BACKEND_URL`, for example
-`HINT_BACKEND_URL=http://localhost:18080 npm run dev`.
+To run the dev server on your machine instead, use `./dev frontend` (or `npm run dev` here). It finds the API at
+http://localhost:8080: set `HINT_BACKEND_URL` for another address, e.g. `HINT_BACKEND_URL=http://localhost:18080`.
 
 The dev server also adds the [Vue DevTools](https://devtools.vuejs.org/) to the page. Press <kbd>alt + shift + d</kbd>
 to open them. The production build does not include them.
@@ -39,13 +40,14 @@ to open them. The production build does not include them.
 ## Production build
 
 ```sh
-npm run build       # type check and build into ./public (at the same time)
+./dev build         # type check and build into ./public (at the same time), and copy the images
 npm run build-only  # build only
-npm run type-check  # type check only (CI runs this too)
+npm run type-check  # type check only (`./dev lint frontend` runs this too)
 ```
 
-To see the production build in a browser, run `npm run build && npm run copy` with the dev stack running, and open
-http://localhost:8080. The Python API serves the new build at once.
+To see the production build in a browser, run `./dev build` with the dev stack running, and open
+http://localhost:8080. The Python API serves the new build at once. `./dev up --built` builds it when it is out of
+date and does not start the dev server.
 
 The build writes:
 
@@ -55,8 +57,8 @@ The build writes:
   nothing in it for one user: the app asks `GET /me` who the user is before it starts (`src/app/me.ts`).
 - `./public/css/app.css`: a copy of the CSS with a fixed name, for the login and 404 pages of the Python API.
 
-`npm run copy` copies the images and the favicon to `./public`. `scripts/dev.sh` and `docker/Dockerfile` run it after
-the build.
+`npm run copy` copies the images and the favicon to `./public`. `./dev build` and `docker/Dockerfile` do this after the
+build.
 
 The type check is `vue-tsc --build`. It checks the projects in `tsconfig.json`, as in a new
 [create-vue](https://github.com/vuejs/create-vue) app:
@@ -75,33 +77,33 @@ packages (`skipLibCheck`).
 
 | What | Command | Files | Config |
 | --- | --- | --- | --- |
-| Unit tests ([Vitest](https://vitest.dev/)) | `npm run test:unit` | `src/tests/**/*.test.ts` | `vitest.config.ts`, project `unit` |
-| Integration tests | `npm run test:integration` | `src/tests/**/*.itest.ts` | `vitest.config.ts`, project `integration` |
-| ADR integration tests | `npm run test:adr-integration` | `adr-dataset.itest.ts` | `vitest.config.ts`, project `adr-integration` |
-| Browser tests ([Playwright](https://playwright.dev)) | `npm run test:e2e` | `src/tests/e2e/*.spec.ts` | `playwright.config.ts` |
+| Unit tests ([Vitest](https://vitest.dev/)) | `./dev test frontend` | `src/tests/**/*.test.ts` | `vitest.config.ts`, project `unit` |
+| Integration tests | `./dev test integration` | `src/tests/**/*.itest.ts` | `vitest.config.ts`, project `integration` |
+| ADR integration tests | `./dev test adr-integration` | `adr-dataset.itest.ts` | `vitest.config.ts`, project `adr-integration` |
+| Browser tests ([Playwright](https://playwright.dev)) | `./dev test e2e` | `src/tests/e2e/*.spec.ts` | `playwright.config.ts` |
 
-- `npm run test:unit` watches the files and runs the tests again when you change a file. To run the tests one time,
-  use `npm run test:unit -- --run`. Add `--coverage` to get the coverage (CI does this).
+Anything after the name goes to the test runner, e.g. `./dev test frontend --coverage` (as CI runs them).
 
-- The integration tests need the dev stack at http://localhost:8080 (set `HINT_APP_URL` to use another address).
-  CI starts it with stand-ins for ADR and the error-report flow (`STUBS=1 ./scripts/dev.sh up` from the root), and the
-  error-report test needs them. They log in with the dev login.
+- `./dev test frontend` runs the unit tests one time. `npm run test:unit` here watches the files and runs the tests
+  again when you change a file.
+- The integration tests need the dev stack (`./dev up`). `./dev test` finds it on the ports of `PORT_OFFSET`; set
+  `HINT_APP_URL` to use another address. CI starts it with stand-ins for ADR and the error-report flow
+  (`STUBS=1 ./dev up --built`), and the error-report test needs them. They log in with the dev login.
 - The ADR integration tests call the real dev ADR through the dev stack, so start it with `ADR_TEST_KEY` set (and
   `ADR_WAF_BYPASS_SECRET` on a machine whose IP address the dev ADR does not accept), without `STUBS=1`. Some of them
   need a key with rights in the `naomi-development-team` organisation.
-- The browser tests need the dev stack at http://localhost:8080 (set `baseURL` to use another address). The first time,
-  install the browsers with `npx playwright install`.
-- Some useful Playwright options: `npm run test:e2e -- smoke.spec.ts` runs one file, and `-- --debug` opens the
-  inspector.
+- The browser tests need the dev stack with the built front end on port 8080: `./dev up --built` (set `baseURL` to use
+  another address). The first time, install the browsers with `npx playwright install`.
+- Some useful Playwright options: `./dev test e2e smoke.spec.ts` runs one file, and `--debug` opens the inspector.
 
 ## Lint
 
 ```sh
-npm run lint        # fixes what ESLint can fix, and lists the other errors
-npm run lint:check  # only lists the errors, as CI does
+./dev lint frontend          # fixes what ESLint can fix, lists the other errors, and checks the types
+./dev lint frontend --check  # only lists the errors, as CI does
 ```
 
-CI runs `lint:check` and fails if there are lint errors. The config is `eslint.config.ts`. We use the basic ESLint, TypeScript and Vue
+CI runs `--check` and fails if there are lint or type errors. The config is `eslint.config.ts`. We use the basic ESLint, TypeScript and Vue
 recommendations. ESLint checks the app, the tests and the config files. As in create-vue, the unit and integration tests
 also get the recommended rules of [`@vitest/eslint-plugin`](https://github.com/vitest-dev/eslint-plugin-vitest), and the
 Playwright tests get the recommended rules of
@@ -119,7 +121,7 @@ Our custom rules:
 ESLint checks the indentation: 4 spaces. In a `.vue` file the content of `<template>` is indented by one level and the
 content of `<script>` is not, as in the Vue docs (`vue/html-indent` with `baseIndent: 1` and `vue/script-indent` with
 `baseIndent: 0`, and `@stylistic/indent` for the other files). The IntelliJ style files use the same indentation.
-`npm run lint` corrects it.
+`./dev lint frontend` corrects it.
 
 ## Types from hintr
 

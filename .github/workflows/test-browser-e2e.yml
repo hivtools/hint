@@ -28,7 +28,7 @@ jobs:
                 ghcr-password: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Test browser e2e
-              run: npm run test:e2e --prefix=frontend -- --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+              run: ./dev test e2e --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
 
             - name: Save the logs of the dev stack
               if: ${{ failure() }}

@@ -7,8 +7,8 @@ They need two things, and both must be set:
   uses. Do not use a dataset that people work on: these tests make releases on it, and delete the release of any name
   that they use again.
 
-Nothing sets either of them for `make test`, `make test-adr` or CI. Run them by hand with
-`HINT_ADR_TEST_WRITE_DATASET=<dataset> make test-adr` after checking the dataset. They leave what they made on the
+Nothing sets either of them for `./dev test backend`, `./dev test adr` or CI. Run them by hand with
+`HINT_ADR_TEST_WRITE_DATASET=<dataset> ./dev test adr` after checking the dataset. They leave what they made on the
 dataset: a release and a resource for each run (this API cannot delete a resource, and a release can only be deleted by
 making another with the same name). The names have the time of the run, so runs do not meet.
 """
