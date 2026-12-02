@@ -15,6 +15,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, Any
@@ -98,10 +99,42 @@ def uv(*args: str) -> None:
 # ---- the stack: docker-compose.yml, with the ports and folders of this stack
 
 
-class Stack:
-    """One stack = one set of ports, folders and containers. PORT_OFFSET makes a second one."""
+# The environment variables of scripts/dev.sh that are options now
+OLD_VARIABLES = {
+    "OTEL": "--no-otel",
+    "STUBS": "--stubs",
+    "NO_PULL": "--no-pull",
+    "HINTR_VERSION": "--hintr-version",
+    "WATCH_POLLING": "--watch-polling",
+}
 
-    def __init__(self, real_model: bool = False) -> None:
+
+def warn_old_variables() -> None:
+    for name, option in OLD_VARIABLES.items():
+        if name in os.environ:
+            typer.echo(f"warning: {name} is not read any more: use {option}", err=True)
+
+
+@dataclass
+class Start:
+    """How `up` and `deps` start the stack (their options). The other commands use the defaults."""
+
+    real_model: bool = False
+    stubs: bool = False
+    otel: bool = False
+    pull: bool = True
+    hintr_version: str | None = None
+    # None: on Windows only
+    watch_polling: bool | None = None
+
+
+class Stack:
+    """One stack = one set of ports, folders and containers. PORT_OFFSET, from your shell, makes a second one: it is an
+    environment variable, not an option, because every command (up, down, logs, test, ...) must use the same stack."""
+
+    def __init__(self, start: Start | None = None) -> None:
+        start = start or Start()
+        self.start = start
         offset = int(os.environ.get("PORT_OFFSET", "0"))
         suffix = "" if offset == 0 else f"-{offset}"
         self.project = f"hint{suffix}"
@@ -109,11 +142,13 @@ class Stack:
         self.dev_dir = f"./.dev{suffix}"
         self.state = ROOT / f".dev{suffix}"
 
+        polling = start.watch_polling if start.watch_polling is not None else sys.platform == "win32"
+
         def port(name: str, default: int) -> str:
             return os.environ.get(name) or str(default + offset)
 
-        self.otel = os.environ.get("OTEL", "1") == "1"
-        self.stubs = os.environ.get("STUBS", "0") == "1"
+        self.otel = start.otel
+        self.stubs = start.stubs
         self.db_port = port("DB_PORT", 5432)
         self.hintr_port = port("HINTR_PORT", 8888)
         self.app_port = port("APP_PORT", 8080)
@@ -128,17 +163,16 @@ class Stack:
             "OTEL_UI_PORT": self.otel_ui_port,
             "OTEL_PORT": port("OTEL_PORT", 4317),
             "OTEL_HTTP_PORT": port("OTEL_HTTP_PORT", 4318),
-            "HINTR_VERSION": os.environ.get("HINTR_VERSION")
-            or (ROOT / "scripts" / "hintr_version").read_text().strip(),
+            "HINTR_VERSION": start.hintr_version or (ROOT / "scripts" / "hintr_version").read_text().strip(),
             # Docker Desktop on Windows does not tell the containers about changes to the files on C:, so the API and
             # the dev server look for them every so often instead
-            "WATCH_POLLING": os.environ.get("WATCH_POLLING") or ("true" if sys.platform == "win32" else ""),
+            "WATCH_POLLING": "true" if polling else "",
             # The Python API sends its logs and traces to the dashboard (the `otel` service), and so does hintr
             "OTEL": "1" if self.otel else "",
             "HINTR_TRACES_EXPORTER": "otlp" if self.otel else "none",
             # A change recreates the `frontend` container at the next `up`, which then installs the new packages
             "PACKAGE_LOCK_SHA256": hashlib.sha256((FRONTEND / "package-lock.json").read_bytes()).hexdigest(),
-            "USE_MOCK_MODEL": "false" if real_model else "true",
+            "USE_MOCK_MODEL": "false" if start.real_model else "true",
         }
         if self.stubs:
             self.env |= {
@@ -149,7 +183,7 @@ class Stack:
 
     @property
     def optional_profiles(self) -> list[str]:
-        """The profiles that OTEL and STUBS ask for."""
+        """The profiles that the options ask for."""
         return [name for name, on in (("otel", self.otel), ("stubs", self.stubs)) if on]
 
     def compose_cmd(self, *args: str, profiles: list[str]) -> list[str]:
@@ -175,7 +209,7 @@ class Stack:
         (FRONTEND / "node_modules").mkdir(exist_ok=True)
 
     def pull(self, profiles: list[str]) -> None:
-        if os.environ.get("NO_PULL", "0") != "1":
+        if self.start.pull:
             self.compose("pull", "-q", "--ignore-buildable", profiles=profiles)
 
 
@@ -235,7 +269,21 @@ def install() -> None:
     run(*PRE_COMMIT, "install", *PRE_COMMIT_CONFIG, cwd=BACKEND)
 
 
-REAL_MODEL_HELP = "hintr runs the real Naomi model instead of the mock one. A fit then takes minutes, not seconds."
+RealModel = Annotated[
+    bool,
+    typer.Option(
+        "--real-model", help="hintr runs the real Naomi model instead of the mock one. A fit then takes minutes."
+    ),
+]
+NoPull = Annotated[
+    bool, typer.Option("--no-pull", help="Do not pull the latest images of hintr, the database, ... first.")
+]
+HintrVersion = Annotated[
+    str | None,
+    typer.Option(
+        "--hintr-version", metavar="TAG", help="Run this hintr image (e.g. a branch), not scripts/hintr_version."
+    ),
+]
 
 
 @app.command(short_help="Start the stack, with hot reload: http://localhost:5173")
@@ -249,7 +297,27 @@ def up(
             "browser tests.",
         ),
     ] = False,
-    real_model: Annotated[bool, typer.Option("--real-model", help=REAL_MODEL_HELP)] = False,
+    real_model: RealModel = False,
+    stubs: Annotated[
+        bool,
+        typer.Option(
+            "--stubs",
+            help="Stand-ins for ADR (no datasets) and the error-report flow (scripts/stubs.py) instead of the real ones, "
+            "as in CI.",
+        ),
+    ] = False,
+    no_otel: Annotated[bool, typer.Option("--no-otel", help="No OpenTelemetry dashboard.")] = False,
+    no_pull: NoPull = False,
+    hintr_version: HintrVersion = None,
+    watch_polling: Annotated[
+        bool | None,
+        typer.Option(
+            "--watch-polling/--no-watch-polling",
+            show_default=False,
+            help="Look for changed files every half second, instead of waiting to be told. The default on Windows, "
+            "where docker is not told about changes to files on C:.",
+        ),
+    ] = None,
 ) -> None:
     """Start the whole stack: postgres (migrated, with the dev users), redis, hintr (mock model), the Python API and
     the Vite dev server. The API and the front end reload when you change their code. Run it again after a change to
@@ -257,16 +325,12 @@ def up(
 
     Browse to http://localhost:5173 (the hot-reloaded front end) and log in with a dev user button.
 
-    \b
-    These, in your shell, change the stack (also for deps, down, logs and the tests):
-      PORT_OFFSET=10000    a second, independent stack: every port and folder is shifted by the offset
-      OTEL=0               no OpenTelemetry dashboard
-      STUBS=1              stand-ins for ADR and the error-report flow (scripts/stubs.py), as in CI
-      NO_PULL=1            do not pull the latest images (up and deps pull them by default)
-      HINTR_VERSION=<tag>  this hintr image, instead of the one in scripts/hintr_version
-      WATCH_POLLING=true   look for changed files every so often (the default on Windows)
+    PORT_OFFSET=10000 in your shell gives a second, independent stack: every port and folder is shifted by the offset.
+    Set it for the other commands too (down, logs, test, ...), e.g. with `export PORT_OFFSET=10000` in that terminal.
     """
-    stack = Stack(real_model=real_model)
+    warn_old_variables()
+    start = Start(real_model, stubs, not no_otel, not no_pull, hintr_version, watch_polling)
+    stack = Stack(start)
     profiles = ["app", *([] if built else ["frontend"]), *stack.optional_profiles]
     stack.pull(profiles)
     stack.make_dirs()
@@ -287,10 +351,11 @@ def up(
 
 
 @app.command(short_help="Start only postgres, redis and hintr.")
-def deps(real_model: Annotated[bool, typer.Option("--real-model", help=REAL_MODEL_HELP)] = False) -> None:
+def deps(real_model: RealModel = False, no_pull: NoPull = False, hintr_version: HintrVersion = None) -> None:
     """Start only postgres (migrated, with the dev users), redis and hintr: e.g. for the backend tests on Postgres, or
     for `./dev backend`."""
-    stack = Stack(real_model=real_model)
+    warn_old_variables()
+    stack = Stack(Start(real_model=real_model, pull=not no_pull, hintr_version=hintr_version))
     stack.pull([])
     stack.make_dirs()
     stack.compose("up", "-d", "--wait", profiles=[])

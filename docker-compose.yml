@@ -144,13 +144,14 @@ services:
       # What the logs look like: "console" is one line for each message, "json" one object for each (for machines).
       # (Run by hand in a terminal, the API picks one itself: see HINT_LOG_FORMAT in backend/README.md.)
       HINT_LOG_FORMAT: ${HINT_LOG_FORMAT:-console}
-      # OTEL=1 starts the API with opentelemetry-instrument, which sends its logs and traces to the `otel` service below
+      # OTEL=1 (set by `./dev up`, unless --no-otel) starts the API with opentelemetry-instrument, which sends its logs and traces to the `otel` service below
       OTEL_LAUNCHER: ${OTEL:+opentelemetry-instrument}
       OTEL_SERVICE_NAME: hint
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel:18889
       OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED: "true"
       # true: `fastapi dev` looks for changed files every so often, instead of waiting to be told (Docker Desktop on
-      # Windows, with the code on C:, does not tell the container about changes). `./dev up` sets it on Windows.
+      # Windows, with the code on C:, does not tell the container about changes). `./dev up` sets it on Windows, or
+      # with --watch-polling.
       WATCHFILES_FORCE_POLLING: ${WATCH_POLLING:-}
     volumes:
       - ./backend:/app
@@ -183,7 +184,7 @@ services:
     environment:
       HINT_BACKEND_URL: http://backend:8080
       # true: look for changed files every half second (Docker Desktop on Windows, with the code on C:, does not tell the
-      # container about changes). `./dev up` sets it on Windows.
+      # container about changes). `./dev up` sets it on Windows, or with --watch-polling.
       HINT_WATCH_POLLING: ${WATCH_POLLING:-}
       # Not read: `./dev up` sets it to the hash of package-lock.json, so that a change to the packages recreates this
       # container, which then installs them (see the command below)
@@ -218,7 +219,7 @@ services:
         condition: service_started
 
   # Stand-ins for ADR (no datasets) and for the flow that error reports go to (scripts/stubs.py), for the browser and
-  # integration tests in CI, which cannot reach the dev ADR. Only started with --profile stubs: `STUBS=1 ./dev up`
+  # integration tests in CI, which cannot reach the dev ADR. Only started with --profile stubs: `./dev up --stubs`
   # starts it, and points the API at it.
   stubs:
     profiles: [stubs]
@@ -234,7 +235,7 @@ services:
 
   # Somewhere to see the logs and traces of the Python API and the traces of hintr (OpenTelemetry), with nothing to set
   # up. Not started unless asked for. `./dev up` asks for it (and for the API to send to it) unless you run it with
-  # OTEL=0. By hand: `OTEL=1 docker compose --profile app --profile otel up -d`, or `./dev backend --otel` (the API on your
+  # --no-otel. By hand: `OTEL=1 docker compose --profile app --profile otel up -d`, or `./dev backend --otel` (the API on your
   # machine). Then browse to http://localhost:18888. It keeps what it gets in memory only, and has no login,
   # so it only listens on this machine.
   otel:

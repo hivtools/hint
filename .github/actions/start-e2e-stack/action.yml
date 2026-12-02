@@ -23,13 +23,10 @@ runs:
     # The whole stack, as in development: the Python API on :8080, which serves the front end that `--built` builds
     # (frontend/public), with hintr (mock model), postgres and redis. The app
     # needs all of it: it asks the Python API who the user is (GET /me) before it starts. The app also asks ADR for
-    # datasets when it opens, and CI cannot reach the dev ADR, so ADR is a stand-in with no datasets (STUBS=1).
+    # datasets when it opens, and CI cannot reach the dev ADR, so ADR is a stand-in with no datasets (--stubs).
     - name: Start the dev stack
-      run: ./dev up --built
+      run: ./dev up --built --stubs --no-otel
       shell: bash
-      env:
-        OTEL: 0
-        STUBS: 1
 
     # Playwright itself comes from package-lock.json (make-shared-env installs it). Here we install only the browser for
     # that version. The tests run headless, so the headless shell is enough. The browser is not cached: the Playwright

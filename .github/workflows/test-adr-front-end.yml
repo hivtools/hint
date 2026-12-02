@@ -23,9 +23,8 @@ jobs:
             # The real dev ADR. The dev login has no Auth0 token, so the API calls ADR with ADR_TEST_KEY (an API token
             # of the test user), and gets past the dev ADR's firewall with ADR_WAF_BYPASS_SECRET (docker-compose.yml)
             - name: Start the dev stack
-              run: ./dev up --built
+              run: ./dev up --built --no-otel
               env:
-                OTEL: 0
                 ADR_TEST_KEY: ${{ secrets.ADR_TEST_KEY }}
                 ADR_WAF_BYPASS_SECRET: ${{ secrets.ADR_WAF_BYPASS_SECRET }}
 

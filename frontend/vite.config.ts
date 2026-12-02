@@ -228,8 +228,9 @@ export default defineConfig(({command}) => ({
         }
     },
     server: {
-        // HINT_WATCH_POLLING=true: look for changed files every half second, instead of waiting to be told. For a dev
-        // server in docker that cannot see the changes made on the host (Docker Desktop on Windows, with the code on C:)
+        // HINT_WATCH_POLLING=true (`./dev up --watch-polling`): look for changed files every half second, instead of
+        // waiting to be told. For a dev server in docker that cannot see the changes made on the host (Docker Desktop on
+        // Windows, with the code on C:)
         watch: process.env.HINT_WATCH_POLLING === "true" ? {usePolling: true, interval: 500} : undefined,
         proxy: {
             [notVitePaths]: {
