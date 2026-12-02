@@ -149,6 +149,8 @@ export default defineConfig(({command}) => ({
     ],
     resolve: {
         alias: [
+            // "@/..." is ./src, as in create-vue. tsconfig.app.json has the same path for TypeScript.
+            {find: /^@\//, replacement: fileURLToPath(new URL("./src/", import.meta.url))},
             // Use the Vue build without the template compiler. Our components are .vue files, which the build
             // compiles to render functions. Two CommonJS libraries (@reside-ic/vue3-treeselect and
             // @reside-ic/vue-next-dynamic-form) call require("vue"), which gives the full build with the
