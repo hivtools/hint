@@ -1,0 +1,3 @@
+# Check out text files with LF line endings on every OS (Windows too), as .editorconfig asks.
+# The shell scripts run in Linux containers, and a CRLF line ending breaks them.
+* text=auto eol=lf

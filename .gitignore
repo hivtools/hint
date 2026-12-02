@@ -2,12 +2,5 @@
 .vscode
 .DS_Store
 **/*/coverage
-frontend/node_modules
-frontend/public
-frontend/playwright-report/
-frontend/playwright/.cache/
-frontend/storageState.json
-frontend/test_download_indicator.xlsx
-frontend/blob-report/
 .dev
 .dev-*
