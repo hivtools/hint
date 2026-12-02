@@ -1,4 +1,4 @@
-"""Stand-ins for the services outside hint, for the browser and integration tests in CI: `STUBS=1 scripts/dev.sh up`.
+"""Stand-ins for the services outside hint, for the browser and integration tests in CI: `./dev up --stubs`.
 
 * ADR (its CKAN API, under /adr/), with no datasets: every list is empty, and every lookup of one dataset or resource
   is "Not found". The app asks ADR for datasets as soon as it opens, and CI cannot reach the dev ADR.

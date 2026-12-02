@@ -40,9 +40,9 @@ jobs:
                   ghcr-username: ${{ github.actor }}
                   ghcr-password: ${{ secrets.GITHUB_TOKEN }}
 
-            # As the e2e tests run them (npm run test:e2e), with the list reporter to see each test
+            # As the e2e tests run them (./dev test e2e), with the list reporter to see each test
             - name: Update snapshots
-              run: npm run test:e2e --prefix=frontend -- --update-snapshots --reporter=list
+              run: ./dev test e2e --update-snapshots --reporter=list
 
             - uses: stefanzweifel/git-auto-commit-action@v4
               with:
