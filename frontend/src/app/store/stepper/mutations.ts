@@ -1,6 +1,6 @@
 import type {StepperState} from "./stepper";
 import type {Mutation, MutationTree} from "vuex";
-import type {PayloadWithType} from "../../types";
+import type {PayloadWithType} from "@/app/types";
 
 type StepperMutation = Mutation<StepperState>
 

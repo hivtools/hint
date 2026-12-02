@@ -9,14 +9,14 @@ import {
     getVisibleFeatures,
     roundRange,
     roundToContext
-} from "../../../app/components/plots/utils";
+} from "@/app/components/plots/utils";
 import type {Mock} from "vitest";
 import {interpolateMagma, interpolateWarm} from "d3-scale-chromatic";
-import {type ScaleSettings, ScaleType} from "../../../app/store/plotState/plotState";
-import type {CalibrateDataResponse, IndicatorMetadata} from "../../../app/generated";
+import {type ScaleSettings, ScaleType} from "@/app/store/plotState/plotState";
+import type {CalibrateDataResponse, IndicatorMetadata} from "@/app/generated";
 import type {Store} from "vuex";
-import {mockCalibrateMetadataResponse, mockModelCalibrateState, mockRootState} from "../../mocks";
-import type {RootState} from "../../../app/root";
+import {mockCalibrateMetadataResponse, mockModelCalibrateState, mockRootState} from "@/tests/mocks";
+import type {RootState} from "@/app/root";
 import type {Feature} from "geojson";
 
 describe("plot utils", () => {

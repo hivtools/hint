@@ -1,15 +1,15 @@
 import type {Module} from "vuex";
 import {actions} from "./actions";
 import {mutations} from "./mutations";
-import type {RootState, WarningsState} from "../../root";
-import type {ReviewInputDataset} from "../../types";
+import type {RootState, WarningsState} from "@/app/root";
+import type {ReviewInputDataset} from "@/app/types";
 import type {
     Error,
     FilterOption,
     InputComparisonData,
     InputComparisonResponse,
     InputPopulationMetadataResponse
-} from "../../generated";
+} from "@/app/generated";
 
 export interface ReviewInputState extends WarningsState {
     datasets: Record<string, ReviewInputDataset>

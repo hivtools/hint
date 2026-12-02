@@ -1,6 +1,6 @@
 import {shallowMount} from '@vue/test-utils';
 import { describe, it, expect } from 'vitest';
-import NumberInput from '../../../app/components/common/NumberInput.vue';
+import NumberInput from '@/app/components/common/NumberInput.vue';
 
 describe('NumberInput.vue', () => {
     it('emits the adjusted value within min and max bounds', async () => {

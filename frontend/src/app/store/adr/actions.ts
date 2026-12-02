@@ -1,12 +1,12 @@
 import type {ActionContext, ActionTree} from "vuex";
-import {api} from "../../apiService";
+import {api} from "@/app/apiService";
 import {AdrDatasetType, type ADRState, getAdrDatasetUrl, getAdrReleaseUrl} from "./adr";
 import {ADRMutation, type DatasetTypePayload} from "./mutations";
-import {datasetFromMetadata, findResource, resourceTypes} from "../../utils";
-import type {Organization, Release} from "../../types";
+import {datasetFromMetadata, findResource, resourceTypes} from "@/app/utils";
+import type {Organization, Release} from "@/app/types";
 import {BaselineMutation} from "../baseline/mutations";
-import type {RootState} from "../../root";
-import type {Error} from "../../generated";
+import type {RootState} from "@/app/root";
+import type {Error} from "@/app/generated";
 
 export interface ADRActions {
     getDatasets: (store: ActionContext<ADRState, RootState>, type: AdrDatasetType) => void;

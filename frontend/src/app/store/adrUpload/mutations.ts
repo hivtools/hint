@@ -1,6 +1,6 @@
 import type {MutationTree} from "vuex";
-import type {Dict, PayloadWithType, UploadFile} from "../../types";
-import type {Error} from "../../generated";
+import type {Dict, PayloadWithType, UploadFile} from "@/app/types";
+import type {Error} from "@/app/generated";
 import type {ADRUploadState} from "./adrUpload";
 import i18next from "i18next";
 

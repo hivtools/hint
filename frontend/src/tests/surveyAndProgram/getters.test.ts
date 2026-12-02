@@ -1,4 +1,4 @@
-import {getters} from "../../app/store/surveyAndProgram/getters";
+import {getters} from "@/app/store/surveyAndProgram/getters";
 import {mockAncResponse, mockError, mockProgramResponse, mockSurveyAndProgramState, mockSurveyResponse} from "../mocks";
 
 describe("survey and program getters", () => {

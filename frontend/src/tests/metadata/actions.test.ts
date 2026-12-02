@@ -11,14 +11,14 @@ import {
     mockSurveyAndProgramState,
     mockSurveyResponse
 } from "../mocks";
-import {actions} from "../../app/store/metadata/actions";
+import {actions} from "@/app/store/metadata/actions";
 import type {Mock} from "vitest";
-import * as utils from "../../app/store/plotSelections/utils";
-import {FileType} from "../../app/store/surveyAndProgram/surveyAndProgram";
-import {MetadataMutations} from "../../app/store/metadata/mutations";
-import {PlotStateMutations} from "../../app/store/plotState/mutations";
-import {Scale} from "../../app/store/plotState/plotState";
-import { ReviewInputMutation } from "../../app/store/reviewInput/mutations";
+import * as utils from "@/app/store/plotSelections/utils";
+import {FileType} from "@/app/store/surveyAndProgram/surveyAndProgram";
+import {MetadataMutations} from "@/app/store/metadata/mutations";
+import {PlotStateMutations} from "@/app/store/plotState/mutations";
+import {Scale} from "@/app/store/plotState/plotState";
+import { ReviewInputMutation } from "@/app/store/reviewInput/mutations";
 
 const rootState = mockRootState({baseline: mockBaselineState({iso3: "MWI"})});
 describe("Metadata actions", () => {

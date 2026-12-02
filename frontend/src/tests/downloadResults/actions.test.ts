@@ -9,12 +9,12 @@ import {
     mockRootState,
     mockSuccess
 } from "../mocks";
-import {actions} from "../../app/store/downloadResults/actions";
-import type {DownloadStatusResponse} from "../../app/generated";
+import {actions} from "@/app/store/downloadResults/actions";
+import type {DownloadStatusResponse} from "@/app/generated";
 import {flushPromises} from "@vue/test-utils";
-import { DownloadType, downloadPostConfig } from "../../app/store/downloadResults/downloadConfig";
-import type { DownloadResultsState } from "../../app/store/downloadResults/downloadResults";
-import { DownloadResultsMutation } from "../../app/store/downloadResults/mutations";
+import { DownloadType, downloadPostConfig } from "@/app/store/downloadResults/downloadConfig";
+import type { DownloadResultsState } from "@/app/store/downloadResults/downloadResults";
+import { DownloadResultsMutation } from "@/app/store/downloadResults/mutations";
 
 const RunningStatusResponse: DownloadStatusResponse = {
     id: "db0c4957aea4b32c507ac02d63930110",

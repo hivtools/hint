@@ -1,13 +1,13 @@
 import Vuex, {type Store} from "vuex";
-import UserHeader from "../../../app/components/header/UserHeader.vue";
-import LanguageMenu from "../../../app/components/header/LanguageMenu.vue";
-import HintrVersionMenu from "../../../app/components/header/HintrVersionMenu.vue";
-import type {RootState} from "../../../app/root";
-import registerTranslations from "../../../app/store/translations/registerTranslations";
-import {getters} from "../../../app/store/root/getters";
-import {mockRootState} from "../../mocks";
-import {expectTranslated, shallowMountWithTranslate} from "../../testHelpers";
-import OnlineSupportMenu from "../../../app/components/header/OnlineSupportMenu.vue";
+import UserHeader from "@/app/components/header/UserHeader.vue";
+import LanguageMenu from "@/app/components/header/LanguageMenu.vue";
+import HintrVersionMenu from "@/app/components/header/HintrVersionMenu.vue";
+import type {RootState} from "@/app/root";
+import registerTranslations from "@/app/store/translations/registerTranslations";
+import {getters} from "@/app/store/root/getters";
+import {mockRootState} from "@/tests/mocks";
+import {expectTranslated, shallowMountWithTranslate} from "@/tests/testHelpers";
+import OnlineSupportMenu from "@/app/components/header/OnlineSupportMenu.vue";
 
 describe("user header", () => {
 

@@ -3,12 +3,12 @@ import {
     filtersAfterUseShapeRegions,
     filtersInfoFromEffects,
     getPlotData
-} from "../../app/store/plotSelections/utils";
-import {PlotSelectionsMutations} from "../../app/store/plotSelections/mutations";
-import * as filter from "../../app/store/plotData/filter";
+} from "@/app/store/plotSelections/utils";
+import {PlotSelectionsMutations} from "@/app/store/plotSelections/mutations";
+import * as filter from "@/app/store/plotData/filter";
 import {mockBaselineState, mockPlotMetadataFrame, mockRootState, mockShapeResponse} from "../mocks";
-import type {ShapeResponse} from "../../app/generated";
-import type {PlotName} from "../../app/store/plotSelections/plotSelections";
+import type {ShapeResponse} from "@/app/generated";
+import type {PlotName} from "@/app/store/plotSelections/plotSelections";
 
 describe("Plot selections utils", () => {
     beforeEach(() => {

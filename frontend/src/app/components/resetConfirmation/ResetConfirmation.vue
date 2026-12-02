@@ -50,11 +50,11 @@
 <script lang="ts">
 import {type PropType, defineComponent} from "vue";
 import Modal from "../Modal.vue";
-import {mapActionByName, mapGetterByName, mapStateProp} from "../../utils";
-import type {StepDescription} from "../../store/stepper/stepper";
+import {mapActionByName, mapGetterByName, mapStateProp} from "@/app/utils";
+import type {StepDescription} from "@/app/store/stepper/stepper";
 import LoadingSpinner from "../LoadingSpinner.vue";
-import type {ProjectsState} from "../../store/projects/projects";
-import type {ErrorsState} from "../../store/errors/errors";
+import type {ProjectsState} from "@/app/store/projects/projects";
+import type {ErrorsState} from "@/app/store/errors/errors";
 
 let uuid = 0;
 

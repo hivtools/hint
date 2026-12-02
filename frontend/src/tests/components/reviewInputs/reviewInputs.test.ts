@@ -1,11 +1,11 @@
 import Vuex, {type Store} from "vuex";
-import {emptyState, type RootState} from "../../../app/root";
-import registerTranslations from "../../../app/store/translations/registerTranslations";
-import PlotControlSet from "../../../app/components/plots/PlotControlSet.vue";
-import FilterSet from "../../../app/components/plots/FilterSet.vue";
-import Choropleth from "../../../app/components/plots/choropleth/Choropleth.vue";
-import ReviewInputs from "../../../app/components/reviewInputs/ReviewInputs.vue";
-import TimeSeries from "../../../app/components/plots/timeSeries/TimeSeries.vue";
+import {emptyState, type RootState} from "@/app/root";
+import registerTranslations from "@/app/store/translations/registerTranslations";
+import PlotControlSet from "@/app/components/plots/PlotControlSet.vue";
+import FilterSet from "@/app/components/plots/FilterSet.vue";
+import Choropleth from "@/app/components/plots/choropleth/Choropleth.vue";
+import ReviewInputs from "@/app/components/reviewInputs/ReviewInputs.vue";
+import TimeSeries from "@/app/components/plots/timeSeries/TimeSeries.vue";
 import {
     mockAncResponse,
     mockError,
@@ -13,20 +13,20 @@ import {
     mockMetadataState,
     mockSurveyAndProgramState,
     mockSurveyResponse
-} from "../../mocks";
+} from "@/tests/mocks";
 import {
     initialSurveyAndProgramState,
     type SurveyAndProgramState
-} from "../../../app/store/surveyAndProgram/surveyAndProgram";
+} from "@/app/store/surveyAndProgram/surveyAndProgram";
 import {nextTick} from "vue";
-import {shallowMountWithTranslate} from "../../testHelpers";
-import ErrorAlert from "../../../app/components/ErrorAlert.vue";
-import type {Error} from "../../../app/generated";
-import LoadingSpinner from "../../../app/components/LoadingSpinner.vue";
-import DownloadTimeSeries from "../../../app/components/plots/timeSeries/downloadTimeSeries/DownloadTimeSeries.vue";
-import Barchart from "../../../app/components/plots/bar/Barchart.vue";
-import Table from "../../../app/components/plots/table/Table.vue";
-import PopulationGrid from "../../../app/components/plots/population/PopulationGrid.vue";
+import {shallowMountWithTranslate} from "@/tests/testHelpers";
+import ErrorAlert from "@/app/components/ErrorAlert.vue";
+import type {Error} from "@/app/generated";
+import LoadingSpinner from "@/app/components/LoadingSpinner.vue";
+import DownloadTimeSeries from "@/app/components/plots/timeSeries/downloadTimeSeries/DownloadTimeSeries.vue";
+import Barchart from "@/app/components/plots/bar/Barchart.vue";
+import Table from "@/app/components/plots/table/Table.vue";
+import PopulationGrid from "@/app/components/plots/population/PopulationGrid.vue";
 
 describe("Review inputs page", () => {
     const getWrapper = (store: Store<RootState>) => {

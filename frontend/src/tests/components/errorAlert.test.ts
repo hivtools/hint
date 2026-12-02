@@ -1,8 +1,8 @@
-import ErrorAlert from "../../app/components/ErrorAlert.vue";
+import ErrorAlert from "@/app/components/ErrorAlert.vue";
 import {mockError} from "../mocks";
 import Vuex from "vuex";
-import {Language} from "../../app/store/translations/locales";
-import registerTranslations from "../../app/store/translations/registerTranslations";
+import {Language} from "@/app/store/translations/locales";
+import registerTranslations from "@/app/store/translations/registerTranslations";
 import {expectTranslated, shallowMountWithTranslate} from "../testHelpers";
 
 describe("Error alert component", () => {

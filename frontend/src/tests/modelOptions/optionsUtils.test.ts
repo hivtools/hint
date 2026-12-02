@@ -5,7 +5,7 @@ import type {
     NumberControl,
     SelectControl
 } from "@reside-ic/vue-next-dynamic-form";
-import {checkOptionsValid} from "../../app/store/modelOptions/optionsUtils";
+import {checkOptionsValid} from "@/app/store/modelOptions/optionsUtils";
 
 const fakeNumber = (value: any) => {
     return {

@@ -2,8 +2,8 @@ import type {Ref} from "vue";
 import type {Feature} from "geojson";
 import type {Layer} from "leaflet";
 import {build_missing_id_text, formatOutput} from "../utils";
-import type {IndicatorValuesDict} from "../../../types";
-import type {IndicatorMetadata} from "../../../generated";
+import type {IndicatorValuesDict} from "@/app/types";
+import type {IndicatorMetadata} from "@/app/generated";
 import type {LGeoJson} from "@vue-leaflet/vue-leaflet";
 
 export const useChoroplethTooltips = (featureData: Ref<IndicatorValuesDict>,

@@ -1,5 +1,5 @@
 import type {MutationTree} from "vuex";
-import {emptyState, type RootState} from "../../root";
+import {emptyState, type RootState} from "@/app/root";
 import {initialModelOptionsState} from "../modelOptions/modelOptions";
 import {initialModelRunState} from "../modelRun/modelRun";
 import {initialModelOutputState} from "../modelOutput/modelOutput";
@@ -8,11 +8,11 @@ import {initialMetadataState} from "../metadata/metadata";
 import {initialErrorsState} from "../errors/errors";
 import {initialBaselineState} from "../baseline/baseline";
 import {initialSurveyAndProgramState} from "../surveyAndProgram/surveyAndProgram";
-import type {PayloadWithType, PollingState, Project} from "../../types";
+import type {PayloadWithType, PollingState, Project} from "@/app/types";
 import {mutations as languageMutations} from "../language/mutations";
 import {initialProjectsState} from "../projects/projects";
-import {router} from "../../router"
-import {sessionStorageManager} from "../../sessionStorageManager";
+import {router} from "@/app/router"
+import {sessionStorageManager} from "@/app/sessionStorageManager";
 import {initialModelCalibrateState} from "../modelCalibrate/modelCalibrate";
 import {initialADRUploadState} from "../adrUpload/adrUpload";
 import {initialDownloadResultsState} from "../downloadResults/downloadResults";

@@ -3,11 +3,11 @@ import {ErrorsMutation} from "../errors/mutations";
 import {DownloadResultsMutation} from "../downloadResults/mutations";
 import type {ActionContext, ActionTree} from "vuex";
 import type {ProjectsState} from "./projects";
-import type {RootState} from "../../root";
-import {api} from "../../apiService";
+import type {RootState} from "@/app/root";
+import {api} from "@/app/apiService";
 import {ProjectsMutations} from "./mutations";
-import {serialiseState, sessionStorageManager} from "../../sessionStorageManager";
-import type {CurrentProject, Project, Version, VersionDetails, VersionIds} from "../../types";
+import {serialiseState, sessionStorageManager} from "@/app/sessionStorageManager";
+import type {CurrentProject, Project, Version, VersionDetails, VersionIds} from "@/app/types";
 import {ModelCalibrateMutation} from "../modelCalibrate/mutations";
 import {ModelRunMutation} from "../modelRun/mutations";
 

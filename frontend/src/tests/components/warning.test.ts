@@ -1,9 +1,9 @@
-import Warning from "../../app/components/Warning.vue";
+import Warning from "@/app/components/Warning.vue";
 import {nextTick} from "vue";
 import Vuex from "vuex";
 import VueFeather from "vue-feather";
-import {emptyState} from "../../app/root";
-import registerTranslations from "../../app/store/translations/registerTranslations";
+import {emptyState} from "@/app/root";
+import registerTranslations from "@/app/store/translations/registerTranslations";
 import {expectTranslated, shallowMountWithTranslate} from "../testHelpers";
 
 describe("Warning component", () => {

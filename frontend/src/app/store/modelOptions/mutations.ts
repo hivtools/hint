@@ -1,10 +1,10 @@
 import type {MutationTree} from 'vuex';
 import type {ModelOptionsState} from "./modelOptions";
 import type {DynamicFormData, DynamicFormMeta} from "@reside-ic/vue-next-dynamic-form";
-import type {PayloadWithType} from "../../types";
-import {parseAndFillForm} from "../../utils";
+import type {PayloadWithType} from "@/app/types";
+import {parseAndFillForm} from "@/app/utils";
 import {checkOptionsValid} from "./optionsUtils";
-import type {VersionInfo, Error, ModelOptionsValidate} from "../../generated";
+import type {VersionInfo, Error, ModelOptionsValidate} from "@/app/generated";
 
 
 export enum ModelOptionsMutation {

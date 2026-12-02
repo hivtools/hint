@@ -11,11 +11,11 @@ import {
     mockInputComparisonMetadata,
     mockPopulationPyramidData
 } from "../mocks";
-import {getters, PopulationColors} from "../../app/store/plotSelections/getters";
-import type {PlotName} from "../../app/store/plotSelections/plotSelections";
-import * as barUtils from "../../app/components/plots/bar/utils";
-import type {InputComparisonData} from "../../app/generated";
-import {Language} from "../../app/store/translations/locales";
+import {getters, PopulationColors} from "@/app/store/plotSelections/getters";
+import type {PlotName} from "@/app/store/plotSelections/plotSelections";
+import * as barUtils from "@/app/components/plots/bar/utils";
+import type {InputComparisonData} from "@/app/generated";
+import {Language} from "@/app/store/translations/locales";
 
 describe("plotSelections getters", () => {
     const filterSelections = [mockFilterSelection()]

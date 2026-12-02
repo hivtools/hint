@@ -1,5 +1,5 @@
 import {mockReviewInputState} from "../mocks";
-import {reviewInputGetters} from "../../app/store/reviewInput/reviewInput";
+import {reviewInputGetters} from "@/app/store/reviewInput/reviewInput";
 
 describe("review input getters", () => {
     it('ageGroupOptions returns an array of possible age group', ()=> {

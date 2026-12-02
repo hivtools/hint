@@ -1,5 +1,5 @@
 import {expectAllMutationsDefined} from "../testHelpers";
-import {ModelCalibrateMutation, mutations} from "../../app/store/modelCalibrate/mutations";
+import {ModelCalibrateMutation, mutations} from "@/app/store/modelCalibrate/mutations";
 import {
     mockCalibrateMetadataResponse,
     mockCalibratePlotResponse,
@@ -7,7 +7,7 @@ import {
     mockModelCalibrateState,
     mockWarning,
 } from "../mocks";
-import type {ComparisonPlotResponse, VersionInfo} from "../../app/generated";
+import type {ComparisonPlotResponse, VersionInfo} from "@/app/generated";
 
 describe("ModelCalibrate mutations", () => {
     afterEach(() => {

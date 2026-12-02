@@ -29,18 +29,18 @@
 </template>
 
 <script setup lang="ts">
-import Modal from "../../Modal.vue";
+import Modal from "@/app/components/Modal.vue";
 import Plotly from "./Plotly.vue";
-import type {InputTimeSeriesData} from '../../../generated';
+import type {InputTimeSeriesData} from '@/app/generated';
 import {computed, ref} from "vue";
 import {useStore} from "vuex";
-import type { RootState } from '../../../root';
-import {filterTimeSeriesData} from "../../../store/plotData/filter";
-import type {FilterSelection} from "../../../store/plotSelections/plotSelections";
+import type { RootState } from '@/app/root';
+import {filterTimeSeriesData} from "@/app/store/plotData/filter";
+import type {FilterSelection} from "@/app/store/plotSelections/plotSelections";
 import {expressionToString, type Layout, numeralJsToD3format, timeSeriesExpandedViews} from "./utils";
-import Equation from "../../common/Equation.vue";
+import Equation from "@/app/components/common/Equation.vue";
 import TimeSeriesLegend from "./TimeSeriesLegend.vue";
-import type {ReviewInputDataColumnValue} from "../../../types";
+import type {ReviewInputDataColumnValue} from "@/app/types";
 
 const props = defineProps({
     openModal: {

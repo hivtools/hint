@@ -16,14 +16,14 @@ import {
     mockSuccess,
     mockSurveyAndProgramState
 } from "../mocks";
-import {actions} from "../../app/store/adrUpload/actions";
-import {mutations} from "../../app/store/adrUpload/mutations";
-import type {UploadFile} from "../../app/types";
+import {actions} from "@/app/store/adrUpload/actions";
+import {mutations} from "@/app/store/adrUpload/mutations";
+import type {UploadFile} from "@/app/types";
 import Vuex from "vuex";
-import type {RootState} from "../../app/root";
-import {mutations as baselineMutations} from "../../app/store/baseline/mutations";
+import type {RootState} from "@/app/root";
+import {mutations as baselineMutations} from "@/app/store/baseline/mutations";
 import type {Mock} from "vitest";
-import { DownloadType } from "../../app/store/downloadResults/downloadConfig";
+import { DownloadType } from "@/app/store/downloadResults/downloadConfig";
 
 describe("ADR upload actions", () => {
     const state = mockADRUploadState();

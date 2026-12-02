@@ -6,11 +6,11 @@ import {
     mockModelCalibrateState, mockPlotSelections,
     mockRootState
 } from "../mocks";
-import {actions, type PlotSelectionActionUpdate, type Selection} from "../../app/store/plotSelections/actions";
-import type {PayloadWithType} from "../../app/types";
-import {PlotSelectionsMutations} from "../../app/store/plotSelections/mutations";
+import {actions, type PlotSelectionActionUpdate, type Selection} from "@/app/store/plotSelections/actions";
+import type {PayloadWithType} from "@/app/types";
+import {PlotSelectionsMutations} from "@/app/store/plotSelections/mutations";
 import type {Mock, MockInstance} from "vitest";
-import * as plotSelectionsUtils from "../../app/store/plotSelections/utils";
+import * as plotSelectionsUtils from "@/app/store/plotSelections/utils";
 
 describe("plotSelections itest", () => {
     beforeEach(() => {

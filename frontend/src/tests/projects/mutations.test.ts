@@ -1,8 +1,8 @@
 import {mockDatasetResource, mockProjectsState} from "../mocks";
-import {mutations, ProjectsMutations} from "../../app/store/projects/mutations";
-import {router} from "../../app/router";
+import {mutations, ProjectsMutations} from "@/app/store/projects/mutations";
+import {router} from "@/app/router";
 import type {Mock} from "vitest";
-import {sessionStorageManager} from "../../app/sessionStorageManager";
+import {sessionStorageManager} from "@/app/sessionStorageManager";
 
 describe("Projects mutations", () => {
     const testNow = Date.now();

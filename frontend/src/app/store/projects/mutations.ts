@@ -1,9 +1,9 @@
 import type {MutationTree} from "vuex";
 import type {ProjectsState} from "./projects";
-import type {CurrentProject, DatasetResource, PayloadWithType, Project, Version} from "../../types";
-import type {Error} from "../../generated";
-import {router} from "../../router";
-import {sessionStorageManager} from "../../sessionStorageManager";
+import type {CurrentProject, DatasetResource, PayloadWithType, Project, Version} from "@/app/types";
+import type {Error} from "@/app/generated";
+import {router} from "@/app/router";
+import {sessionStorageManager} from "@/app/sessionStorageManager";
 
 export enum ProjectsMutations {
     SetLoading = "SetLoading",

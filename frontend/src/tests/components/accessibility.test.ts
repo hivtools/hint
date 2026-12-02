@@ -1,12 +1,12 @@
-import {emptyState} from "../../app/root";
+import {emptyState} from "@/app/root";
 import Vuex from "vuex";
-import Accessibility from "../../app/components/Accessibility.vue"
+import Accessibility from "@/app/components/Accessibility.vue"
 
-import registerTranslations from "../../app/store/translations/registerTranslations";
+import registerTranslations from "@/app/store/translations/registerTranslations";
 import {expectTranslated, mountWithTranslate} from "../testHelpers";
-import {actions} from "../../app/store/root/actions";
-import {mutations} from "../../app/store/root/mutations";
-import {Language} from "../../app/store/translations/locales";
+import {actions} from "@/app/store/root/actions";
+import {mutations} from "@/app/store/root/mutations";
+import {Language} from "@/app/store/translations/locales";
 import {nextTick} from "vue";
 
 describe(`accessibility`, () =>{

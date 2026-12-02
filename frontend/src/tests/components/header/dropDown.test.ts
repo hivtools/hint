@@ -1,8 +1,8 @@
-import DropDown from "../../../app/components/header/DropDown.vue";
+import DropDown from "@/app/components/header/DropDown.vue";
 import Vuex from "vuex";
-import {emptyState} from "../../../app/root";
-import registerTranslations from "../../../app/store/translations/registerTranslations";
-import {shallowMountWithTranslate} from "../../testHelpers";
+import {emptyState} from "@/app/root";
+import registerTranslations from "@/app/store/translations/registerTranslations";
+import {shallowMountWithTranslate} from "@/tests/testHelpers";
 
 describe("Drop down", () => {
     const store = new Vuex.Store({

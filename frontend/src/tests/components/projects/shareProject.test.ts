@@ -1,16 +1,16 @@
 import {flushPromises} from "@vue/test-utils";
-import ShareProject from "../../../app/components/projects/ShareProject.vue";
-import Modal from "../../../app/components/Modal.vue";
+import ShareProject from "@/app/components/projects/ShareProject.vue";
+import Modal from "@/app/components/Modal.vue";
 import Vuex from "vuex";
-import {emptyState} from "../../../app/root";
-import registerTranslations from "../../../app/store/translations/registerTranslations";
-import LoadingSpinner from "../../../app/components/LoadingSpinner.vue";
-import {expectTranslated, mountWithTranslate, shallowMountWithTranslate} from "../../testHelpers";
-import type {ProjectsState} from "../../../app/store/projects/projects";
-import {mockProjectsState} from "../../mocks";
-import {mutations, ProjectsMutations} from "../../../app/store/projects/mutations";
-import ErrorAlert from "../../../app/components/ErrorAlert.vue";
-import {Language} from "../../../app/store/translations/locales";
+import {emptyState} from "@/app/root";
+import registerTranslations from "@/app/store/translations/registerTranslations";
+import LoadingSpinner from "@/app/components/LoadingSpinner.vue";
+import {expectTranslated, mountWithTranslate, shallowMountWithTranslate} from "@/tests/testHelpers";
+import type {ProjectsState} from "@/app/store/projects/projects";
+import {mockProjectsState} from "@/tests/mocks";
+import {mutations, ProjectsMutations} from "@/app/store/projects/mutations";
+import ErrorAlert from "@/app/components/ErrorAlert.vue";
+import {Language} from "@/app/store/translations/locales";
 import {nextTick} from "vue";
 
 describe("ShareProject", () => {

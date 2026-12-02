@@ -9,11 +9,11 @@ import {
     mockSuccess,
     mockWarning
 } from "../mocks";
-import {actions} from "../../app/store/modelRun/actions";
-import type {ModelStatusResponse} from "../../app/generated";
+import {actions} from "@/app/store/modelRun/actions";
+import type {ModelStatusResponse} from "@/app/generated";
 import {expectEqualsFrozen} from "../testHelpers";
-import {ModelRunMutation} from "../../app/store/modelRun/mutations";
-import {freezer} from "../../app/utils";
+import {ModelRunMutation} from "@/app/store/modelRun/mutations";
+import {freezer} from "@/app/utils";
 import type {Mock} from "vitest";
 import {flushPromises} from "@vue/test-utils";
 

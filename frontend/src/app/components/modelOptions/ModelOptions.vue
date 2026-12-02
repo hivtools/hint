@@ -34,12 +34,12 @@ import {type DynamicFormData, type DynamicFormMeta, DynamicForm} from "@reside-i
 import LoadingSpinner from "../LoadingSpinner.vue";
 import Tick from "../Tick.vue";
 
-import {mapActionByName, mapGetterByName, mapMutationByName, mapStateProp, mapStateProps} from "../../utils";
-import {ModelOptionsMutation} from "../../store/modelOptions/mutations";
-import type {ModelOptionsState} from "../../store/modelOptions/modelOptions";
+import {mapActionByName, mapGetterByName, mapMutationByName, mapStateProp, mapStateProps} from "@/app/utils";
+import {ModelOptionsMutation} from "@/app/store/modelOptions/mutations";
+import type {ModelOptionsState} from "@/app/store/modelOptions/modelOptions";
 import ResetConfirmation from "../resetConfirmation/ResetConfirmation.vue";
-import type {RootState} from "../../root";
-import type {Language} from "../../store/translations/locales";
+import type {RootState} from "@/app/root";
+import type {Language} from "@/app/store/translations/locales";
 import ErrorAlert from "../ErrorAlert.vue";
 
 const namespace = "modelOptions";

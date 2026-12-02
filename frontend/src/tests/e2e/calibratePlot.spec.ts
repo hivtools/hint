@@ -1,5 +1,5 @@
 import {expect, test} from "./fixtures/project-page";
-import {Step} from "../../app/types";
+import {Step} from "@/app/types";
 import {calibrateModel} from "./utils/utils";
 
 test("can view time series plot", async ({ projectPage }) => {

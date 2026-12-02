@@ -1,17 +1,17 @@
 import Vuex, {type ActionTree} from "vuex";
-import {mockADRState, mockBaselineState, mockDatasetResource, mockRootState} from "../../mocks";
-import type {ADRActions} from "../../../app/store/adr/actions";
-import type {RootState} from "../../../app/root";
-import registerTranslations from "../../../app/store/translations/registerTranslations";
+import {mockADRState, mockBaselineState, mockDatasetResource, mockRootState} from "@/tests/mocks";
+import type {ADRActions} from "@/app/store/adr/actions";
+import type {RootState} from "@/app/root";
+import registerTranslations from "@/app/store/translations/registerTranslations";
 import {shallowMount} from "@vue/test-utils";
-import ADRIntegration from "../../../app/components/adr/ADRIntegration.vue";
-import SelectDataset from "../../../app/components/adr/ADRInputDataset.vue";
-import {mutations} from "../../../app/store/adr/mutations";
-import {getters} from "../../../app/store/root/getters";
-import type {ADRState} from "../../../app/store/adr/adr";
-import {Language} from "../../../app/store/translations/locales";
-import {expectTranslated, shallowMountWithTranslate} from "../../testHelpers";
-import type {BaselineState} from "../../../app/store/baseline/baseline";
+import ADRIntegration from "@/app/components/adr/ADRIntegration.vue";
+import SelectDataset from "@/app/components/adr/ADRInputDataset.vue";
+import {mutations} from "@/app/store/adr/mutations";
+import {getters} from "@/app/store/root/getters";
+import type {ADRState} from "@/app/store/adr/adr";
+import {Language} from "@/app/store/translations/locales";
+import {expectTranslated, shallowMountWithTranslate} from "@/tests/testHelpers";
+import type {BaselineState} from "@/app/store/baseline/baseline";
 
 describe("adr integration", () => {
 

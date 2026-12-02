@@ -1,6 +1,6 @@
-import {actions} from "../../app/store/load/actions";
+import {actions} from "@/app/store/load/actions";
 import {login, rootState} from "./integrationTest";
-import {actions as baselineActions} from "../../app/store/baseline/actions";
+import {actions as baselineActions} from "@/app/store/baseline/actions";
 import {getFormData} from "./helpers";
 
 describe("load actions", () => {

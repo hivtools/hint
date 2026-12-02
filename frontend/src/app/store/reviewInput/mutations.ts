@@ -1,7 +1,7 @@
 import type {MutationTree} from 'vuex';
 import type {ReviewInputState} from "./reviewInput";
-import type {ReviewInputDataset, PayloadWithType} from "../../types";
-import type {Error, InputComparisonResponse, InputPopulationMetadataResponse, Warning} from "../../generated";
+import type {ReviewInputDataset, PayloadWithType} from "@/app/types";
+import type {Error, InputComparisonResponse, InputPopulationMetadataResponse, Warning} from "@/app/generated";
 
 export enum ReviewInputMutation {
     SetDataset = "SetDataset",

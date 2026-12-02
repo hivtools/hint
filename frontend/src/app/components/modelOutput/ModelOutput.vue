@@ -37,10 +37,10 @@
 import {computed, defineComponent} from "vue";
 import FilterSet from "../plots/FilterSet.vue";
 import PlotControlSet from "../plots/PlotControlSet.vue";
-import {type OutputPlotName, outputPlotNames} from "../../store/plotSelections/plotSelections";
+import {type OutputPlotName, outputPlotNames} from "@/app/store/plotSelections/plotSelections";
 import {useStore} from "vuex";
-import type {RootState} from "../../root";
-import { ModelOutputMutation } from "../../store/modelOutput/mutations";
+import type {RootState} from "@/app/root";
+import { ModelOutputMutation } from "@/app/store/modelOutput/mutations";
 import Choropleth from "../plots/choropleth/Choropleth.vue";
 import Bubble from "../plots/bubble/Bubble.vue";
 import Barchart from "../plots/bar/Barchart.vue";

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import PageControls from '../../../../app/components/plots/timeSeries/PageControl.vue';
-import NumberInput from '../../../../app/components/common/NumberInput.vue';
+import PageControls from '@/app/components/plots/timeSeries/PageControl.vue';
+import NumberInput from '@/app/components/common/NumberInput.vue';
 import Vuex from "vuex";
-import {mockRootState} from "../../../mocks";
+import {mockRootState} from "@/tests/mocks";
 import {mount} from "@vue/test-utils";
 
 describe('PageControls.vue', () => {

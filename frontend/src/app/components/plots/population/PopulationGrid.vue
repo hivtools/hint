@@ -27,13 +27,13 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import type { FilterOption } from "../../../generated";
+import type { FilterOption } from "@/app/generated";
 import Population from "./Population.vue";
 import { useStore } from "vuex";
-import type { RootState } from "../../../root";
+import type { RootState } from "@/app/root";
 import PageControl from "../timeSeries/PageControl.vue";
-import type {PlotSelectionsState, PopulationChartData} from "../../../store/plotSelections/plotSelections";
-import type {PopulationPyramidData} from "../../../store/plotData/plotData";
+import type {PlotSelectionsState, PopulationChartData} from "@/app/store/plotSelections/plotSelections";
+import type {PopulationPyramidData} from "@/app/store/plotData/plotData";
 
 const subplotsConfig = {
     columns: 3,

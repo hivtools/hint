@@ -1,6 +1,6 @@
-import {actions, getCalibrateStatus} from "../../app/store/modelCalibrate/actions";
+import {actions, getCalibrateStatus} from "@/app/store/modelCalibrate/actions";
 import {closeVersion, login, openVersion, rootState} from "./integrationTest";
-import {Language} from "../../app/store/translations/locales";
+import {Language} from "@/app/store/translations/locales";
 import {isDynamicFormMeta} from "@reside-ic/vue-next-dynamic-form";
 
 describe("model calibrate actions integration", () => {

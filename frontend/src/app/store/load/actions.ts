@@ -1,14 +1,14 @@
 import type {ActionContext, ActionTree} from "vuex";
 import {LoadingState, type LoadState, type RehydrateProjectResponse} from "./state";
-import {emptyState, type RootState} from "../../root";
-import {api} from "../../apiService";
+import {emptyState, type RootState} from "@/app/root";
+import {api} from "@/app/apiService";
 import {
     constructRehydrateProjectState,
     flatMapControlSections,
-} from "../../utils";
-import type {DatasetResource, Dict, LocalSessionFile, VersionDetails} from "../../types";
-import {sessionStorageManager} from "../../sessionStorageManager";
-import {router} from "../../router";
+} from "@/app/utils";
+import type {DatasetResource, Dict, LocalSessionFile, VersionDetails} from "@/app/types";
+import {sessionStorageManager} from "@/app/sessionStorageManager";
+import {router} from "@/app/router";
 import {initialStepperState} from "../stepper/stepper";
 import type {DynamicFormData} from "@reside-ic/vue-next-dynamic-form";
 import type {ModelCalibrateState} from "../modelCalibrate/modelCalibrate";

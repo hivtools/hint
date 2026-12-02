@@ -1,16 +1,16 @@
 import {flushPromises} from '@vue/test-utils';
 import Vuex from 'vuex';
-import ManageFile from "../../../app/components/files/ManageFile.vue";
-import type {SurveyAndProgramState} from "../../../app/store/surveyAndProgram/surveyAndProgram";
-import type {SurveyAndProgramActions} from "../../../app/store/surveyAndProgram/actions";
+import ManageFile from "@/app/components/files/ManageFile.vue";
+import type {SurveyAndProgramState} from "@/app/store/surveyAndProgram/surveyAndProgram";
+import type {SurveyAndProgramActions} from "@/app/store/surveyAndProgram/actions";
 import {
     mockBaselineState,
     mockError,
     mockMetadataState,
     mockSurveyAndProgramState
-} from "../../mocks";
-import UploadInputs from "../../../app/components/uploadInputs/UploadInputs.vue";
-import {shallowMountWithTranslate} from '../../testHelpers';
+} from "@/tests/mocks";
+import UploadInputs from "@/app/components/uploadInputs/UploadInputs.vue";
+import {shallowMountWithTranslate} from '@/tests/testHelpers';
 import type {Mocked} from 'vitest';
 
 export function testUploadComponent(name: string, position: number) {

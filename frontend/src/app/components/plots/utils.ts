@@ -1,13 +1,13 @@
-import type {IndicatorValues, NumericRange} from "../../types";
-import type {CalibrateDataResponse, IndicatorMetadata, FilterOption, InputTimeSeriesRow} from "../../generated";
+import type {IndicatorValues, NumericRange} from "@/app/types";
+import type {CalibrateDataResponse, IndicatorMetadata, FilterOption, InputTimeSeriesRow} from "@/app/generated";
 import * as d3ScaleChromatic from "d3-scale-chromatic";
-import {type ScaleSettings, ScaleType} from "../../store/plotState/plotState";
+import {type ScaleSettings, ScaleType} from "@/app/store/plotState/plotState";
 import type {Feature} from "geojson";
 import numeral from "numeral";
 import type {Store} from "vuex";
-import type {RootState} from "../../root";
-import {getMetadataFromPlotName} from "../../store/plotSelections/actions";
-import type {PlotName} from "../../store/plotSelections/plotSelections";
+import type {RootState} from "@/app/root";
+import {getMetadataFromPlotName} from "@/app/store/plotSelections/actions";
+import type {PlotName} from "@/app/store/plotSelections/plotSelections";
 import type { StyleValue } from "vue";
 import i18next from "i18next";
 

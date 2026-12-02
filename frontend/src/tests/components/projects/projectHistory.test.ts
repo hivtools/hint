@@ -1,14 +1,14 @@
-import ProjectHistory from "../../../app/components/projects/ProjectHistory.vue";
-import {formatDateTime} from "../../../app/utils";
-import registerTranslations from "../../../app/store/translations/registerTranslations";
+import ProjectHistory from "@/app/components/projects/ProjectHistory.vue";
+import {formatDateTime} from "@/app/utils";
+import registerTranslations from "@/app/store/translations/registerTranslations";
 import Vuex from "vuex";
 import {nextTick} from "vue";
-import {emptyState} from "../../../app/root";
-import type {Project} from "../../../app/types";
-import {mockProjectsState} from "../../mocks";
-import {expectTranslated, mountWithTranslate} from "../../testHelpers";
-import ShareProject from "../../../app/components/projects/ShareProject.vue";
-import {Language} from "../../../app/store/translations/locales";
+import {emptyState} from "@/app/root";
+import type {Project} from "@/app/types";
+import {mockProjectsState} from "@/tests/mocks";
+import {expectTranslated, mountWithTranslate} from "@/tests/testHelpers";
+import ShareProject from "@/app/components/projects/ShareProject.vue";
+import {Language} from "@/app/store/translations/locales";
 import VueFeather from "vue-feather";
 import {flushPromises} from "@vue/test-utils";
 

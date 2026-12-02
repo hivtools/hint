@@ -1,14 +1,14 @@
-import {actions as baselineActions} from "../../app/store/baseline/actions";
-import {actions as surveyAndProgramActions} from "../../app/store/surveyAndProgram/actions";
+import {actions as baselineActions} from "@/app/store/baseline/actions";
+import {actions as surveyAndProgramActions} from "@/app/store/surveyAndProgram/actions";
 import {login, openVersion, rootState} from "./integrationTest";
-import {BaselineMutation} from "../../app/store/baseline/mutations";
-import {actions as adrActions} from "../../app/store/adr/actions";
-import {actions as adrUploadActions} from "../../app/store/adrUpload/actions";
-import {SurveyAndProgramMutation} from "../../app/store/surveyAndProgram/mutations";
+import {BaselineMutation} from "@/app/store/baseline/mutations";
+import {actions as adrActions} from "@/app/store/adr/actions";
+import {actions as adrUploadActions} from "@/app/store/adrUpload/actions";
+import {SurveyAndProgramMutation} from "@/app/store/surveyAndProgram/mutations";
 import {getFormData} from "./helpers";
-import {ADRMutation} from "../../app/store/adr/mutations";
-import type {UploadFile} from "../../app/types";
-import {AdrDatasetType} from "../../app/store/adr/adr";
+import {ADRMutation} from "@/app/store/adr/mutations";
+import type {UploadFile} from "@/app/types";
+import {AdrDatasetType} from "@/app/store/adr/adr";
 import axios from "axios";
 import {integrationAppUrl} from "../integrationAppUrl";
 

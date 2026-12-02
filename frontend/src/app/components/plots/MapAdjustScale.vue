@@ -61,11 +61,11 @@
 <script lang="ts">
 
 import {computed, defineComponent, type PropType} from "vue";
-import {type Scale, type ScaleSettings, ScaleType} from "../../store/plotState/plotState";
+import {type Scale, type ScaleSettings, ScaleType} from "@/app/store/plotState/plotState";
 import i18next from "i18next";
-import type {IndicatorMetadata} from "../../generated";
+import type {IndicatorMetadata} from "@/app/generated";
 import {useUpdateScale} from "./useUpdateScale";
-import type { PlotName } from "../../store/plotSelections/plotSelections";
+import type { PlotName } from "@/app/store/plotSelections/plotSelections";
 
 export default defineComponent({
     props: {

@@ -1,8 +1,8 @@
 import type {ModelCalibrateState} from "./modelCalibrate";
 import type {ActionContext, ActionTree} from "vuex";
 import type {DynamicFormData, DynamicFormMeta} from "@reside-ic/vue-next-dynamic-form";
-import {api} from "../../apiService";
-import type {RootState} from "../../root";
+import {api} from "@/app/apiService";
+import type {RootState} from "@/app/root";
 import {ModelCalibrateMutation} from "./mutations";
 import type {
     CalibrateMetadataResponse,
@@ -10,7 +10,7 @@ import type {
     ComparisonPlotResponse,
     ModelStatusResponse,
     ModelSubmitResponse
-} from "../../generated";
+} from "@/app/generated";
 import {DownloadResultsMutation} from "../downloadResults/mutations";
 import {commitPlotDefaultSelections, filtersAfterUseShapeRegions} from "../plotSelections/utils";
 import {commitInitialScaleSelections} from "../plotState/utils";

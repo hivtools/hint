@@ -1,8 +1,8 @@
 import {flushPromises, mount} from "@vue/test-utils";
 import {defineComponent, h} from "vue";
-import {lazyStep, prefetchStep} from "../../app/components/lazySteps";
-import StepLoading from "../../app/components/StepLoading.vue";
-import StepLoadError from "../../app/components/StepLoadError.vue";
+import {lazyStep, prefetchStep} from "@/app/components/lazySteps";
+import StepLoading from "@/app/components/StepLoading.vue";
+import StepLoadError from "@/app/components/StepLoadError.vue";
 
 const translate = {mounted: () => {}};
 

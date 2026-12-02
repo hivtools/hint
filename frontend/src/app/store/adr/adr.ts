@@ -1,9 +1,9 @@
 import type {Module} from "vuex";
-import type {Error as ErrorType} from "../../generated";
-import type {ADRSchemas} from "../../types";
+import type {Error as ErrorType} from "@/app/generated";
+import type {ADRSchemas} from "@/app/types";
 import {actions} from "./actions";
 import {mutations} from "./mutations";
-import type {RootState} from "../../root";
+import type {RootState} from "@/app/root";
 
 export enum AdrDatasetType {
     Input = "input",

@@ -1,7 +1,7 @@
 import type {MutationTree, Payload} from "vuex";
 import type {AdrDatasetType, ADRState} from "./adr";
-import type {ADRSchemas, PayloadWithType} from "../../types";
-import type {Error} from "../../generated";
+import type {ADRSchemas, PayloadWithType} from "@/app/types";
+import type {Error} from "@/app/generated";
 
 export enum ADRMutation {
     SetADRError = "ADRError",

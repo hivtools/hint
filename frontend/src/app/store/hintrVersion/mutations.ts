@@ -1,6 +1,6 @@
 import type { MutationTree } from 'vuex';
-import type { HintrVersionResponse } from '../../generated';
-import type { PayloadWithType } from "../../types";
+import type { HintrVersionResponse } from '@/app/generated';
+import type { PayloadWithType } from "@/app/types";
 import type { HintrVersionState } from './hintrVersion';
 
 

@@ -29,7 +29,7 @@
 <script setup lang="ts">
 import {type PropType, type Ref, computed, onMounted, ref, toRefs, watch} from "vue";
 import {useStore} from "vuex";
-import type {RootState} from "../../../root";
+import type {RootState} from "@/app/root";
 import { LMap, LGeoJson, LTileLayer } from "@vue-leaflet/vue-leaflet";
 import type { Feature } from "geojson";
 import {
@@ -42,13 +42,13 @@ import {
 } from "../utils";
 import ResetMap from "../ResetMap.vue";
 import MapLegend from "../MapLegend.vue";
-import type {IndicatorValuesDict, NumericRange} from "../../../types";
-import type {CalibrateDataResponse, IndicatorMetadata} from "../../../generated";
-import type { ScaleSettings } from "../../../store/plotState/plotState";
+import type {IndicatorValuesDict, NumericRange} from "@/app/types";
+import type {CalibrateDataResponse, IndicatorMetadata} from "@/app/generated";
+import type { ScaleSettings } from "@/app/store/plotState/plotState";
 import {useChoroplethTooltips} from "./useChoroplethTooltips";
 import {getFeatureData} from "./utils";
 import MapEmptyFeature from "../MapEmptyFeature.vue";
-import type { PlotName } from "../../../store/plotSelections/plotSelections";
+import type { PlotName } from "@/app/store/plotSelections/plotSelections";
 import BaseMapCheckbox from "../BaseMapCheckbox.vue";
 
 const props = defineProps({

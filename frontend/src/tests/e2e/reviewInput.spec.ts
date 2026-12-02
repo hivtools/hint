@@ -1,6 +1,6 @@
 import {expect, test} from "./fixtures/project-page";
 import {waitForAnimations} from "./utils/utils";
-import {Step} from "../../app/types";
+import {Step} from "@/app/types";
 import type {Page} from "@playwright/test";
 
 // The ANC data is only fetched when ANC testing is selected, and it takes a while. toHaveScreenshot compares as soon

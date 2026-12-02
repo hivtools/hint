@@ -1,4 +1,4 @@
-import {getters} from "../../app/store/root/getters";
+import {getters} from "@/app/store/root/getters";
 import {
     mockADRState,
     mockADRUploadState,
@@ -19,12 +19,12 @@ import {
     mockADRDataState,
     mockADRDatasetState
 } from "../mocks";
-import type {RootState} from "../../app/root";
-import {initialDownloadResults} from "../../app/store/downloadResults/downloadResults";
-import type {Warning} from "../../app/generated";
-import {extractErrors} from "../../app/utils";
+import type {RootState} from "@/app/root";
+import {initialDownloadResults} from "@/app/store/downloadResults/downloadResults";
+import type {Warning} from "@/app/generated";
+import {extractErrors} from "@/app/utils";
 import {expectArraysEqual} from "../testHelpers";
-import { DownloadType } from "../../app/store/downloadResults/downloadConfig";
+import { DownloadType } from "@/app/store/downloadResults/downloadConfig";
 
 describe("root getters", () => {
 

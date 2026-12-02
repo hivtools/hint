@@ -1,11 +1,11 @@
 import Vuex from 'vuex';
-import VersionStatus from "../../../app/components/projects/VersionStatus.vue";
-import type {ProjectsState} from "../../../app/store/projects/projects";
-import {mockProjectsState} from "../../mocks";
+import VersionStatus from "@/app/components/projects/VersionStatus.vue";
+import type {ProjectsState} from "@/app/store/projects/projects";
+import {mockProjectsState} from "@/tests/mocks";
 import VueFeather from "vue-feather";
-import registerTranslations from "../../../app/store/translations/registerTranslations";
-import {emptyState} from "../../../app/root";
-import {expectTranslated, shallowMountWithTranslate} from "../../testHelpers";
+import registerTranslations from "@/app/store/translations/registerTranslations";
+import {emptyState} from "@/app/root";
+import {expectTranslated, shallowMountWithTranslate} from "@/tests/testHelpers";
 
 describe("Version status component", () => {
     const getWrapper = (projectsState: Partial<ProjectsState> = {}) => {

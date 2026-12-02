@@ -1,4 +1,4 @@
-import {mutations} from "../../app/store/errors/mutations";
+import {mutations} from "@/app/store/errors/mutations";
 import {mockError, mockErrorsState} from "../mocks";
 
 describe("Errors mutations", () => {

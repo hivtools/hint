@@ -4,9 +4,9 @@
 
 <script lang="ts">
 import { type PropType, computed, defineComponent, onMounted, ref, watch } from 'vue';
-import type { InputTimeSeriesData } from '../../../generated';
+import type { InputTimeSeriesData } from '@/app/generated';
 import { useStore } from 'vuex';
-import type { RootState } from '../../../root';
+import type { RootState } from '@/app/root';
 import {
     drawConfig,
     getScatterPointsFromAreaIds,

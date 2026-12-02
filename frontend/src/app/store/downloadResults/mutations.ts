@@ -1,7 +1,7 @@
 import type {MutationTree} from "vuex";
 import type {DownloadResultsState} from "./downloadResults";
-import type {PayloadWithType} from "../../types";
-import type {DownloadStatusResponse, DownloadSubmitResponse, Error} from "../../generated";
+import type {PayloadWithType} from "@/app/types";
+import type {DownloadStatusResponse, DownloadSubmitResponse, Error} from "@/app/generated";
 import { DownloadType } from "./downloadConfig";
 
 export enum DownloadResultsMutation {

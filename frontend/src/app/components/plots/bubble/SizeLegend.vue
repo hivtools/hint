@@ -32,14 +32,14 @@
 
 <script lang="ts">
 import {computed, defineComponent, type PropType, ref} from "vue";
-import type {IndicatorMetadata} from "../../../generated";
+import type {IndicatorMetadata} from "@/app/generated";
 import MapAdjustScale from "../MapAdjustScale.vue";
-import {Scale, type ScaleSettings} from "../../../store/plotState/plotState";
-import type { NumericRange } from "../../../types";
+import {Scale, type ScaleSettings} from "@/app/store/plotState/plotState";
+import type { NumericRange } from "@/app/types";
 import { formatLegend } from "../utils";
 import {getRadius} from "./utils";
 import {LControl} from "@vue-leaflet/vue-leaflet";
-import type { PlotName } from "../../../store/plotSelections/plotSelections";
+import type { PlotName } from "@/app/store/plotSelections/plotSelections";
 
 export default defineComponent({
     components: {LControl, MapAdjustScale},

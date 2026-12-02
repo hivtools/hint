@@ -6,16 +6,16 @@ import type {
     PopulationChartData,
     PopulationChartDataset
 } from "./plotSelections";
-import type {IndicatorMetadata, FilterOption, PopulationResponseData} from "../../generated";
+import type {IndicatorMetadata, FilterOption, PopulationResponseData} from "@/app/generated";
 import {
     type BarChartData,
     inputComparisonPlotDataToChartData,
     plotDataToChartData,
     sortDatasets
-} from "../../components/plots/bar/utils";
-import type {RootState} from "../../root";
+} from "@/app/components/plots/bar/utils";
+import type {RootState} from "@/app/root";
 import type {PlotData, PopulationPyramidData} from "../plotData/plotData";
-import type {Dict} from "../../types";
+import type {Dict} from "@/app/types";
 import {getMetadataFromPlotName} from "./actions";
 import type {AreaProperties} from "../baseline/baseline";
 import type {InputComparisonPlotData} from "../reviewInput/reviewInput";

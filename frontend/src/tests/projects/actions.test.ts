@@ -1,10 +1,10 @@
 import {mockAxios, mockError, mockFailure, mockProjectsState, mockRootState, mockSuccess} from "../mocks";
-import {actions} from "../../app/store/projects/actions";
-import {ProjectsMutations} from "../../app/store/projects/mutations";
-import {RootMutation} from "../../app/store/root/mutations";
-import {ErrorsMutation} from "../../app/store/errors/mutations";
-import type {Project} from "../../app/types";
-import {serialiseState, sessionStorageManager} from "../../app/sessionStorageManager";
+import {actions} from "@/app/store/projects/actions";
+import {ProjectsMutations} from "@/app/store/projects/mutations";
+import {RootMutation} from "@/app/store/root/mutations";
+import {ErrorsMutation} from "@/app/store/errors/mutations";
+import type {Project} from "@/app/types";
+import {serialiseState, sessionStorageManager} from "@/app/sessionStorageManager";
 import type {Mock} from "vitest";
 import {flushPromises} from "@vue/test-utils";
 
