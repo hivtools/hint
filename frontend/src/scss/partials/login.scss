@@ -2,11 +2,11 @@
 // style.scss, so these styles are in the app's CSS too: the app does not use these class names.
 
 // Big screens: everything on these pages is sized in rem, so a bigger root font size makes the whole page bigger.
-// 16px (the browser's default) up to a 1440px wide window, then growing with the window, to 24px at 3840 x 2160.
-// min() of the width and the height, so that a very wide but short window does not grow it. Never smaller than the
-// browser's font size (100%), so a user's own larger font setting still wins.
+// The page takes the same share of the screen as on a 1920 x 1080 screen: 16px (the browser's default) up to 1080p,
+// 2x (32px) at 3840 x 2160. min() of the width and the height, so that a very wide or very tall window does not grow
+// it. Never smaller than the browser's font size (100%), so a user's own larger font setting still wins.
 .plain-page-root {
-  font-size: clamp(100%, calc(11.2px + min(0.333vw, 0.593vh)), 150%);
+  font-size: clamp(100%, min(0.833vw, 1.481vh), 200%);
 }
 
 .plain-page {
