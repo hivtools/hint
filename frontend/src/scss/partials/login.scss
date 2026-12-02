@@ -1,34 +1,122 @@
-.login-form {
-  width: 30em;
+// The login and 404 pages of the Python API (backend/app/pages). They use css/app.css, which the build makes from
+// style.scss, so these styles are in the app's CSS too: the app does not use these class names.
+
+.plain-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  margin: 0;
+  background-color: $gray-100;
 }
 
-.large-logo {
-  width: 20em;
+// The logo and the card, in the middle of the space above the footer
+.plain-page-main {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1rem 2rem;
 }
 
-.small-logo {
-  width: 9em;
-  height: 2.5em;
+.plain-page-logo img {
+  display: block;
+  width: 14rem;
+  max-width: 70vw;
+  margin-bottom: 2rem;
 }
 
-.links {
-  width: 30em;
+.plain-page-card {
+  width: 100%;
+  max-width: 26rem;
+  padding: 2rem;
+  background-color: $white;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 3px rgba($black, 0.08), 0 8px 24px rgba($black, 0.06);
+
+  h1 {
+    // The login page fills in its title after it loads: keep its line, so that the card does not jump
+    min-height: 1.2em;
+    margin-bottom: 1.5rem;
+    font-size: 1.75rem;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .btn {
+    padding-top: 0.625rem;
+    padding-bottom: 0.625rem;
+    border-radius: 0.5rem;
+    font-weight: 500;
+  }
 }
 
+.btn-outline-red {
+  @include button-outline-variant($theme-red);
+}
+
+// "OR", with a line on each side
 .text-divider {
-  margin: 2em 0;
-  line-height: 0;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  margin: 1.5rem 0;
+  color: $gray-600;
+  font-size: 0.875rem;
+
+  &::before,
+  &::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid $gray-300;
+  }
 
   span {
-    background-color: #ffffff;
-    padding-left: 3em;
+    padding: 0 1rem;
   }
+}
 
-  :before {
-    content: " ";
+.plain-page-footer {
+  padding: 1rem 1rem 1.5rem;
+  text-align: center;
+}
+
+.partners-label {
+  margin-bottom: 1rem;
+  color: $gray-600;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.partner-logos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 1.25rem 2.5rem;
+  max-width: 60rem;
+  margin: 0 auto 2rem;
+
+  img {
     display: block;
-    border-top: 1px solid rgba(0, 0, 0, 0.125);
-    border-bottom: 1px solid rgba(0, 0, 0, 0.125);
+    height: 2.25rem;
+    max-width: 9rem;
+    object-fit: contain;
+    // Some logos have a white background, not a transparent one: this hides it on the grey page
+    mix-blend-mode: multiply;
   }
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 2rem;
+  font-size: 0.875rem;
+}
+
+.plain-page a:focus-visible {
+  outline: 2px solid $theme-red;
+  outline-offset: 2px;
 }
