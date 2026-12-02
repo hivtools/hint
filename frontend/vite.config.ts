@@ -186,7 +186,7 @@ export default defineConfig(({command}) => ({
                         {
                             name: "vendor",
                             test: packages("axios", "bootstrap-vue-next", "d3-scale-chromatic", "feather-icons",
-                                "floating-vue", "i18next", "moment", "numeral", "qs", "vue-feather",
+                                "floating-vue", "i18next", "numeral", "qs", "vue-feather",
                                 "@reside-ic/vue-nested-multiselect", "@reside-ic/vue3-treeselect"),
                             tags: ["$initial"],
                             priority: 10

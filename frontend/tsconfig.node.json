@@ -5,8 +5,7 @@
     "vite.config.*",
     "vitest.config.*",
     "playwright.config.*",
-    "eslint.config.*",
-    "test-integration-configs/*"
+    "eslint.config.*"
   ],
   "compilerOptions": {
     // Most tools use transpilation instead of Node.js's native type-stripping.
