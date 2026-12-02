@@ -101,10 +101,21 @@ reloading is slow (`./dev` then makes the containers look for changes every half
 
 #### Run up app with Auth0 authentication
 
-By default, the dev stack logs users in with a button for each dev user, without a password. On production we are
-using Auth0 to manage users and enable SSO with the ADR. To run locally with Auth0, fill in the `HINT_AUTH0_*`
-settings in `docker-compose.yml` (option B there) and comment out `HINT_DEV_USERS`. See "Login and sessions" in
-[backend/README.md](backend/README.md). Do not commit the secrets.
+By default, the dev stack logs users in with a button for each dev user, without a password. Deployed, users log in
+with Auth0 (single sign-on), and ADR is called as them. To run the stack with Auth0:
+
+```sh
+export AVENIR_ACCESS_TOKEN=<your token for the Avenir auth server>
+./dev up --auth0
+```
+
+It uses the staging app's Auth0 application, with the dev ADR: `./dev` reads its id and secret from the Avenir auth
+server (as hint-deploy-azure does), and passes them to the API. Nothing is written to a file except a key that
+encrypts the tokens in the database (`.dev/session-encryption-key`, deleted by `./dev down`). The Auth0 application must
+allow http://localhost:8080/callback/oauth2Client as a callback URL and http://localhost:8080/login as a logout URL.
+After the login, Auth0 sends you back to :8080; the login works on :5173 too. With `PORT_OFFSET` the port is different,
+so the Auth0 application would need that one too. `./dev up` without `--auth0` goes back to the dev login. See
+"Login and sessions" in [backend/README.md](backend/README.md).
 
 ### Testing
 
