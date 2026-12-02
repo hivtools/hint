@@ -42,6 +42,8 @@ const config: PlaywrightTestConfig = {
     // The tests in a file do not depend on each other: each test makes its
     // own project. Local runs stay as before: one worker for each file.
     fullyParallel: !!process.env.CI,
+    // In CI, fail if a test has test.only, which would skip the other tests. Vitest does this by itself.
+    forbidOnly: !!process.env.CI,
     // In CI, each shard writes a blob report. The workflow merges the blob
     // reports of all shards into one HTML report. "dot" keeps the progress in
     // the job log. Local runs keep the Playwright default, "list".
