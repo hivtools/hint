@@ -78,7 +78,7 @@ class Settings(BaseSettings):
 
     # The folder of the built front end (frontend/public after `./dev build`): the page of the
     # app (index.html) and the files at /public/ (see app/routers/front_end.py). The default is that folder in this
-    # repository, for `./dev api`. A container sets it to where the files are in it.
+    # repository, for `./dev backend`. A container sets it to where the files are in it.
     static_dir: str = "../frontend/public"
 
     # The address of the app, as the browser sees it, without a "/" at the end. Auth0 sends the

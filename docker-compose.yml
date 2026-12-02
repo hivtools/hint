@@ -67,7 +67,8 @@ services:
       - ${DEV_DIR:-./.dev}/results:/results
     environment:
       REDIS_URL: redis://redis:6379
-      USE_MOCK_MODEL: "true"
+      # The mock model answers in seconds. `./dev up --real-model` sets this to false: the real Naomi model
+      USE_MOCK_MODEL: ${USE_MOCK_MODEL:-true}
       # hintr's traces (a span for each request), to the `otel` service below. ./dev sets this to "otlp" when it
       # starts the dashboard. By hand: HINTR_TRACES_EXPORTER=otlp. "none" is off (an empty value is an error in otel).
       # Only a hintr image built with tracing reads these (it sets OTEL_SERVICE_NAME=hintr itself). hintr sends OTLP
@@ -184,6 +185,9 @@ services:
       # true: look for changed files every half second (Docker Desktop on Windows, with the code on C:, does not tell the
       # container about changes). `./dev up` sets it on Windows.
       HINT_WATCH_POLLING: ${WATCH_POLLING:-}
+      # Not read: `./dev up` sets it to the hash of package-lock.json, so that a change to the packages recreates this
+      # container, which then installs them (see the command below)
+      PACKAGE_LOCK_SHA256: ${PACKAGE_LOCK_SHA256:-}
     volumes:
       - ./frontend:/frontend
       # The container's own packages, not the ones in frontend/node_modules: npm installs some programs (Rolldown,
@@ -230,7 +234,7 @@ services:
 
   # Somewhere to see the logs and traces of the Python API and the traces of hintr (OpenTelemetry), with nothing to set
   # up. Not started unless asked for. `./dev up` asks for it (and for the API to send to it) unless you run it with
-  # OTEL=0. By hand: `OTEL=1 docker compose --profile app --profile otel up -d`, or `./dev api --otel` (the API on your
+  # OTEL=0. By hand: `OTEL=1 docker compose --profile app --profile otel up -d`, or `./dev backend --otel` (the API on your
   # machine). Then browse to http://localhost:18888. It keeps what it gets in memory only, and has no login,
   # so it only listens on this machine.
   otel:
