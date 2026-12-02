@@ -65,12 +65,10 @@ Less often:
 ./dev frontend                    the Vite dev server on your machine instead of in docker
 ./dev build                       build the front end into frontend/public, which the API serves on :8080
 ./dev image                       build the docker image that is deployed
-./dev completion bash|zsh         print the script for tab completion
 ```
 
-Tab completion of the commands, options, test names and containers: add the script to your shell's startup file once,
-from the root of the repository: `./dev completion bash >> ~/.bashrc` (or `./dev completion zsh >> ~/.zshrc`), and open
-a new terminal.
+For tab completion of the commands, options, test names and containers, run `./dev --install-completion` once (bash or
+zsh), and open a new terminal.
 
 `./dev` runs `uv run scripts/dev.py`; on Windows' cmd or PowerShell, `dev` runs `dev.cmd`, which does the same.
 

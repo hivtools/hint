@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# # The completion scripts come from Typer's internals (see `completion`), so the version is fixed
+# # Tab completion uses Typer's internals (see the end of this file), so the version is fixed
 # dependencies = ["typer==0.29.3"]
 # ///
 """The development commands of hint: `./dev <command>` (`dev <command>` in Windows' cmd or PowerShell).
@@ -510,40 +510,83 @@ def image(tag: Annotated[str, typer.Option(help="The tag of the image.")] = "hin
     run("docker", "build", "-f", "docker/Dockerfile", "-t", tag, ".")
 
 
-class Shell(StrEnum):
-    bash = "bash"
-    zsh = "zsh"
+# ---- tab completion
+#
+# The shell asks `./dev` for completions by running it with COMPLETE_VAR set, and Typer answers. Typer's own
+# --install-completion cannot be used: it names everything after the program, and "./dev" makes an invalid variable
+# name. So these scripts are ours. Each runs `./dev` (or `dev` on your PATH) only when it is hint's: pressing Tab after
+# another project's ./dev must not run that one.
 
-
-# What the shell sets when it asks ./dev for completions. Click would make it from the program's name, "./dev".
 COMPLETE_VAR = "_DEV_COMPLETE"
 
+BASH_SCRIPT = r"""# Tab completion for hint's ./dev (written by `./dev --install-completion`)
+_hint_dev_completion() {
+    local cmd
+    cmd=$(command -v -- "$1") || return 0
+    [ -f "$(dirname -- "$cmd")/scripts/dev.py" ] || return 0
+    local IFS=$'\n'
+    COMPREPLY=( $(env COMP_WORDS="${COMP_WORDS[*]}" COMP_CWORD="$COMP_CWORD" _DEV_COMPLETE=complete_bash "$cmd") )
+}
+complete -o default -F _hint_dev_completion ./dev dev
+"""
 
-@app.command(short_help="Print the script for tab completion in bash or zsh.")
-def completion(shell: Annotated[Shell, typer.Argument(help="Your shell.")]) -> None:
-    """Print the script that makes Tab complete ./dev's commands, options, test names and containers in bash or zsh.
-    It works for `./dev` and for `dev` (if the root of the repository is on your PATH). Add it to your shell's startup
-    file once, from the root of the repository:
+ZSH_SCRIPT = r"""# Tab completion for hint's ./dev (written by `./dev --install-completion`)
+if (( ! $+functions[compdef] )); then
+    autoload -Uz compinit && compinit
+fi
+_hint_dev_completion() {
+    local cmd
+    cmd=$(command -v -- "${words[1]}") || return 0
+    [[ -f "${cmd:h}/scripts/dev.py" ]] || return 0
+    eval $(env _TYPER_COMPLETE_ARGS="${words[1,$CURRENT]}" _DEV_COMPLETE=complete_zsh "$cmd")
+}
+compdef _hint_dev_completion ./dev dev
+"""
 
-    \b
-      ./dev completion bash >> ~/.bashrc
-      ./dev completion zsh >> ~/.zshrc
-    """
-    from typer._completion_shared import get_completion_script
+# The script, and the startup file that sources it, for each shell
+COMPLETION_FILES = {
+    "bash": (BASH_SCRIPT, ".bash_completions/hint-dev.sh", ".bashrc"),
+    "zsh": (ZSH_SCRIPT, ".zsh_completions/hint-dev.zsh", ".zshrc"),
+}
 
-    script = get_completion_script(prog_name="dev", complete_var=COMPLETE_VAR, shell=shell.value)
-    if shell == Shell.bash:
-        # bash runs the command as it was typed ($1), so one function serves both names
-        script = script.replace("_dev_completion dev", "_dev_completion dev ./dev")
-    else:
-        script = script.replace("complete_zsh dev)", "complete_zsh ${words[1]})")
-        script = script.replace("compdef _dev_completion dev", "compdef _dev_completion dev ./dev")
-    typer.echo(f"\n# Tab completion for hint's ./dev (from `./dev completion {shell.value}`)\n{script}")
+
+def install_completion(install: bool) -> None:
+    if not install:
+        return
+    shell = Path(os.environ.get("SHELL", "")).name
+    if shell not in COMPLETION_FILES:
+        fail(f"tab completion is only for bash and zsh, and your shell is {shell or 'not known ($SHELL is empty)'}.")
+    script, script_path, rc_path = COMPLETION_FILES[shell]
+    script_file = Path.home() / script_path
+    script_file.parent.mkdir(parents=True, exist_ok=True)
+    script_file.write_text(script)
+    rc_file = Path.home() / rc_path
+    line = f"source ~/{script_path}"
+    if line not in (rc_file.read_text() if rc_file.exists() else ""):
+        with rc_file.open("a") as rc:
+            rc.write(f"\n# Tab completion for hint's ./dev\n{line}\n")
+    typer.echo(f"Tab completion for {shell} is in ~/{script_path}, which ~/{rc_path} sources. Open a new terminal.")
+    raise typer.Exit()
+
+
+@app.callback()
+def main(
+    _install: Annotated[
+        bool,
+        typer.Option(
+            "--install-completion",
+            is_eager=True,
+            expose_value=False,
+            callback=install_completion,
+            help="Install tab completion of the commands, options, test names and containers (bash or zsh).",
+        ),
+    ] = False,
+) -> None:
+    pass
 
 
 if __name__ == "__main__":
-    # The answers to the shell's questions for tab completion. Typer does this only with add_completion, which would
-    # also add its --install-completion options, which do not work for a program called "./dev".
+    # The answers to the shell's questions (Typer does this itself only with add_completion, see above)
     from typer._completion_classes import completion_init
 
     completion_init()
