@@ -131,7 +131,7 @@ async def test_a_browser_that_opens_a_page_that_does_not_exist_gets_the_404_page
 
     assert r.status_code == 404
     assert r.headers["content-type"].startswith("text/html")
-    assert "<h1>Page Not Found </h1>" in r.text
+    assert "<h1>Page Not Found</h1>" in r.text
 
 
 @pytest.mark.parametrize("path", ["/no-such-page", "/sso", "/adr/key", "/metrics", "/callback/formClient"])
