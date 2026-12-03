@@ -59,9 +59,10 @@ _ROW = f"""json_object(
 
 
 def read_filtered_calibrate_data(path: Path, filter_query: FilterQuery) -> str:
-    """The rows that match every filter that is set, as the text of a JSON array. They are not in any order.
+    """The rows that match every filter that is set, as the text of a JSON array, in the order that hintr wrote them.
 
-    DuckDB writes the JSON itself, which is much quicker than making an object for each of the (up to hundreds of
+    The order matters: the table of the output plots shows the rows in the order they are sent, so without one it changed
+    from one load to the next. DuckDB writes the JSON itself, which is much quicker than making an object for each of the (up to hundreds of
     thousands of) rows to write it from Python. The call waits for the query, so run it in a thread.
     """
     conditions = []
@@ -74,7 +75,11 @@ def read_filtered_calibrate_data(path: Path, filter_query: FilterQuery) -> str:
             conditions.append(f"{column} = ANY(?)")
             parameters.append(values)
     where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
-    # json_group_array collects the row of each match into one array, but gives null, not [], when there are no matches
-    query = f"SELECT coalesce(json_group_array({_ROW}), '[]') FROM data {where}"  # noqa: S608
+    # `list` collects the row of each match into one array, and to_json writes it as compact JSON. It gives null, not [],
+    # when there are no matches. The rows must be put in order here: DuckDB reads the table in parallel threads, and
+    # an aggregate collects the rows in whichever order the threads finish. A plain SELECT keeps the order of the file, but
+    # an aggregate does not. json_group_array is a macro, so it cannot take an ORDER BY. The rowid is the order hintr
+    # wrote the rows in.
+    query = f"SELECT coalesce(to_json(list({_ROW} ORDER BY rowid)), '[]') FROM data {where}"  # noqa: S608
     with duckdb.connect(str(path), read_only=True) as connection:
         return connection.execute(query, parameters).fetchall()[0][0]
