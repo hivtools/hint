@@ -169,6 +169,20 @@ class Settings(BaseSettings):
     def _upper_case_log_level(cls, value: object) -> object:
         return value.upper() if isinstance(value, str) else value
 
+    def missing_for_production(self) -> list[str]:
+        """The variables in REQUIRED_IN_PRODUCTION that a production API was not given, or was given empty. None in
+        development."""
+        if self.environment != "production":
+            return []
+        missing = []
+        for name in REQUIRED_IN_PRODUCTION:
+            value = getattr(self, name)
+            if isinstance(value, SecretStr):
+                value = value.get_secret_value()
+            if name not in self.model_fields_set or not value:
+                missing.append(f"HINT_{name.upper()}")
+        return missing
+
     @property
     def database_url(self) -> URL:
         return URL.create(
@@ -179,6 +193,24 @@ class Settings(BaseSettings):
             port=self.db_port,
             database=self.db_name,
         )
+
+
+# The settings that every deployment sets, as the Kotlin app's entrypoint required them. Their defaults are for
+# development: without them a production API would call the dev ADR, have no single sign-on, or look for the database
+# and hintr on localhost. So a production API does not start without them (`lifespan` in app/main.py).
+REQUIRED_IN_PRODUCTION = (
+    "db_host",
+    "db_name",
+    "db_password",
+    "hintr_url",
+    "application_url",
+    "adr_url",
+    "auth0_domain",
+    "auth0_client_id",
+    "auth0_client_secret",
+    "auth0_audience",
+    "issue_report_url",
+)
 
 
 @lru_cache

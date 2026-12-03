@@ -491,13 +491,15 @@ def backend(
     """Run the Python API on this machine (not in docker) with auto reload, on :8000. Interactive API docs at /docs.
     It needs postgres, redis and hintr: `./dev deps`."""
     fastapi = ["fastapi", "dev", "app/main.py"]
+    # Development, unless your shell says otherwise: a production API does not start without the settings of a deployment
+    env = {"HINT_ENVIRONMENT": os.environ.get("HINT_ENVIRONMENT", "development")}
     if not otel:
-        run("uv", "run", *fastapi, cwd=BACKEND)
+        run("uv", "run", *fastapi, cwd=BACKEND, env=env)
         return
     stack = Stack()
     stack.compose("up", "-d", "--wait", "otel", profiles=["otel"])
     typer.echo(f"Dashboard: http://localhost:{stack.otel_ui_port}")
-    env = {
+    env |= {
         "OTEL_SERVICE_NAME": "hint",
         "OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED": "true",
         "OTEL_EXPORTER_OTLP_ENDPOINT": f"http://localhost:{stack.env['OTEL_PORT']}",

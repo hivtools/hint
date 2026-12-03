@@ -43,6 +43,9 @@ VERSION = tomllib.loads((Path(__file__).parent.parent / "pyproject.toml").read_t
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     configure_logging(get_settings())
+    if missing := get_settings().missing_for_production():
+        message = f"A production API needs these environment variables, which are not set: {', '.join(missing)}"
+        raise RuntimeError(message)
     trace_outgoing_calls()
     engine = create_engine(get_settings())
     app.state.db_session_factory = create_db_session_factory(engine)
