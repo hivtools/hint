@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-    The page of the app. The build writes it to public/index.html, with the tags of the built files, and the Python
+    The page of the app. The build writes it to dist/index.html, with the tags of the built files, and the Python
     API sends that copy for /, /projects, /accessibility and /privacy. The dev server (Vite, from `./dev up`) sends this file.
     The page has nothing in it for one user: the app asks GET /me who the user is (see src/app/index.ts).
 -->
@@ -9,7 +9,7 @@
     <meta charset="UTF-8"/>
     <!-- The app sets the title of this deployment from GET /me -->
     <title>Naomi</title>
-    <link rel="shortcut icon" href="/public/favicon.ico"/>
+    <link rel="shortcut icon" href="/favicon.ico"/>
 </head>
 <body>
 <div id="app"></div>
