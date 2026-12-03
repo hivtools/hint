@@ -1,6 +1,6 @@
 /node_modules
 # The build output (see vite.config.ts)
-/public
+/dist
 /coverage
 /.eslintcache
 # Playwright

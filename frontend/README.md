@@ -1,8 +1,9 @@
 # HINT front end
 
 A Vue 3 app with Vuex, built with [Vite](https://vite.dev). The source and the tests are in `./src`.
-The build writes to `./public`. The Python API (`backend/`) sends `./public/index.html` for the pages of the app, and
-serves the folder at `/public/`.
+The build writes to `./dist`. The Python API (`backend/`) sends `./dist/index.html` for the pages of the app, and
+serves the folder at `/public/`. The images and the favicon are in `./public` (Vite's public folder): the build copies
+them to `./dist` as they are.
 
 ## Editor
 
@@ -24,7 +25,8 @@ Use the Node version in `.nvmrc`. `./dev install` runs `npm ci` here (and instal
 
 `./dev up` starts the Vite dev server in docker (the `frontend` container), with the rest of the dev stack. Open
 http://localhost:5173, not port 8080. The dev server sends the page of the app itself (`./index.html`, with the code
-from `./src`, and the images from `./assets`). It sends all other requests to the dev stack's Python API, with your
+from `./src`). It answers everything under `/public/` itself: the code, the images and the favicon from `./public`,
+and the CSS of the login page. It sends all other requests to the dev stack's Python API, with your
 cookies: the API, `GET /me`, and the login page. `./dev logs frontend` shows its output.
 
 The container has its own packages (a docker volume over `./node_modules`), because npm installs some programs
@@ -40,7 +42,7 @@ to open them. The production build does not include them.
 ## Production build
 
 ```sh
-./dev build         # type check and build into ./public (at the same time), and copy the images
+./dev build         # type check and build into ./dist (at the same time)
 npm run build-only  # build only
 npm run type-check  # type check only (`./dev lint frontend` runs this too)
 ```
@@ -51,14 +53,12 @@ date and does not start the dev server.
 
 The build writes:
 
-- `./public/assets/`: the JavaScript and CSS files. Each name contains a hash of the content, so a browser never uses an
+- `./dist/assets/`: the JavaScript and CSS files. Each name contains a hash of the content, so a browser never uses an
   old file after a deploy. The `.map` files are the source maps.
-- `./public/index.html`: the page of the app, with the `<script>` and `<link>` tags for the current build. It has
+- `./dist/index.html`: the page of the app, with the `<script>` and `<link>` tags for the current build. It has
   nothing in it for one user: the app asks `GET /me` who the user is before it starts (`src/app/me.ts`).
-- `./public/css/app.css`: a copy of the CSS with a fixed name, for the login and 404 pages of the Python API.
-
-`npm run copy` copies the images and the favicon to `./public`. `./dev build` and `docker/Dockerfile` do this after the
-build.
+- `./dist/css/app.css`: a copy of the CSS with a fixed name, for the login and 404 pages of the Python API.
+- `./dist/favicon.ico` and `./dist/images/`: copies of `./public`.
 
 The type check is `vue-tsc --build`. It checks the projects in `tsconfig.json`, as in a new
 [create-vue](https://github.com/vuejs/create-vue) app:

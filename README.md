@@ -63,7 +63,7 @@ Less often:
 ./dev deps                        only postgres, redis and hintr
 ./dev backend [--otel]            the Python API on your machine instead of in docker, on :8000 (with ./dev deps)
 ./dev frontend                    the Vite dev server on your machine instead of in docker
-./dev build                       build the front end into frontend/public, which the API serves on :8080
+./dev build                       build the front end into frontend/dist, which the API serves on :8080
 ./dev image                       build the docker image that is deployed
 ```
 

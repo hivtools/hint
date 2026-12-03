@@ -357,7 +357,7 @@ Deployed, users log in with Auth0. In development there is no Auth0: the login p
 
 ### The page of the app
 
-The Vue app is built in `frontend/` (`./dev build`) to `frontend/public`. This API serves
+The Vue app is built in `frontend/` (`./dev build`) to `frontend/dist`. This API serves
 that folder: `index.html` for each page of the app (`/`, `/projects`, `/accessibility`, `/privacy`, see
 `app/routers/front_end.py`), and the files at `/public/`. The page is the same for everybody. The app asks `GET /me` (the
 user, and `HINT_APPLICATION_TITLE`) before it starts.
@@ -374,7 +374,7 @@ the downloads (`application/octet-stream`) and not files that are compressed alr
 
 | Setting                  | Default                     | What it is                                                         |
 |--------------------------|-----------------------------|--------------------------------------------------------------------|
-| `HINT_STATIC_DIR`        | `../frontend/public`        | The built front end. The default is right for `./dev backend`.         |
+| `HINT_STATIC_DIR`        | `../frontend/dist`          | The built front end. The default is right for `./dev backend`.         |
 | `HINT_APPLICATION_TITLE` | `Naomi`                     | The title of the app, from `GET /me`.                              |
 
 The dev stack mounts the build output in the container, so a new build is served at once. For hot reload, use the

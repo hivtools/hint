@@ -159,7 +159,7 @@ services:
       - ${DEV_DIR:-./.dev}/uploads:/uploads
       # Only read, never written
       - ${DEV_DIR:-./.dev}/results:/results:ro
-      - ./frontend/public:/static:ro
+      - ./frontend/dist:/static:ro
     # sh, so that OTEL_LAUNCHER (empty unless OTEL=1) can go in front of fastapi
     command: ["sh", "-c", "exec uv run --frozen --no-dev $${OTEL_LAUNCHER} fastapi dev app/main.py --host 0.0.0.0 --port 8080"]
     healthcheck:

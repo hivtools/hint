@@ -12,8 +12,8 @@ export default defineConfigWithVueTs(
         files: ["**/*.{vue,ts,mts,tsx}"]
     },
 
-    // ./public is the build output. The types in generated.d.ts are made by a script.
-    globalIgnores(["public/**", "coverage/**", "src/app/generated.d.ts"]),
+    // ./dist is the build output. The types in generated.d.ts are made by a script.
+    globalIgnores(["dist/**", "coverage/**", "src/app/generated.d.ts"]),
 
     // create-vue uses Oxlint for these basic rules. We use only ESLint, so we use the ESLint rules.
     js.configs.recommended,
