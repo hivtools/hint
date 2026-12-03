@@ -1,5 +1,6 @@
 import json
 
+import duckdb
 import pytest
 
 from app.core.schemas import FilterQuery
@@ -17,7 +18,7 @@ def read(results, **filters) -> list[dict]:
 
 
 def ids(rows) -> list[tuple]:
-    """Enough of each row to tell which it is. The rows come back in no particular order."""
+    """Enough of each row to tell which it is, sorted, so that a test of a filter does not depend on the order."""
     return sorted((r["indicator"], r["calendar_quarter"], r["sex"], r["area_id"]) for r in rows)
 
 
@@ -147,6 +148,24 @@ def test_a_null_number_is_null(tmp_path):
 def test_a_database_with_no_rows_gives_an_empty_array(tmp_path):
     results = write_results_database(tmp_path / "plot_data.duckdb", [])
     assert read_filtered_calibrate_data(results, FilterQuery()) == "[]"
+
+
+def test_the_rows_are_in_the_order_hintr_wrote_them(tmp_path):
+    """The table of the output plots shows the rows in the order they are sent, so it must be the same each time.
+
+    DuckDB reads a table in row groups of 122,880 rows, in parallel threads, so a table with only one row group comes back
+    in order whatever the query. This one has two.
+    """
+    results = write_results_database(tmp_path / "plot_data.duckdb", [])
+    with duckdb.connect(str(results)) as connection:
+        connection.execute(
+            """INSERT INTO data (indicator, calendar_quarter, age_group, sex, area_id, mode, mean, lower, upper, area_level)
+            SELECT 'prevalence', 'CY2020Q3', 'Y015_049', 'both', 'MWI', i, i, i, i, 0 FROM range(150000) t(i)"""
+        )
+
+    modes = [row["mode"] for row in read(results)]
+
+    assert modes == list(range(150000))
 
 
 def test_the_file_is_only_read(results):
