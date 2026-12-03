@@ -9,17 +9,20 @@
 `./dev <command> --help` says more about one.
 """
 
+import base64
 import hashlib
+import json
 import os
 import shutil
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, NoReturn
 
 import typer
 from typer.core import TyperGroup
@@ -84,7 +87,7 @@ def child_env() -> dict[str, str]:
     return env
 
 
-def fail(message: str, code: int = 1) -> None:
+def fail(message: str, code: int = 1) -> NoReturn:
     typer.echo(f"dev: {message}", err=True)
     raise typer.Exit(code)
 
@@ -106,6 +109,7 @@ class Start:
 
     real_model: bool = False
     stubs: bool = False
+    auth0: bool = False
     otel: bool = False
     pull: bool = True
     hintr_version: str | None = None
@@ -165,6 +169,8 @@ class Stack:
                 "HINT_ADR_API_KEY": "stub-key",
                 "HINT_ISSUE_REPORT_URL": "http://stubs:8080/flow",
             }
+        if start.auth0:
+            self.env |= auth0_env(self.state)
 
     @property
     def optional_profiles(self) -> list[str]:
@@ -214,6 +220,72 @@ def wait_http(label: str, url: str, seconds: int) -> None:
             time.sleep(1)
     typer.echo()
     fail(f"{label} did not answer at {url} (see `./dev logs`)")
+
+
+# ---- login with Auth0 (`up --auth0`), as the staging app does
+
+
+AVENIR_AUTH_URL = "https://api.authadmin.avenirhealth.org/v1/api/roles/fetchuserskeys"
+# The staging app's Auth0 application (hint-deploy-azure, config/environments.json): its tenant and audience are there,
+# and its id and secret are on the Avenir auth server, under these names. It goes with the dev ADR, which the stack
+# uses already.
+AUTH0_DOMAIN = "dev-udfgla0l.eu.auth0.com"
+AUTH0_AUDIENCE = "https://dev.adr.fjelltopp.org"
+AUTH0_SECRETS = {
+    "HINT_AUTH0_CLIENT_ID": "AVENIR_NM_OAUTH2_CLIENT_ID_STAGING",
+    "HINT_AUTH0_CLIENT_SECRET": "AVENIR_NM_OAUTH2_CLIENT_SECRET_STAGING",
+}
+
+
+def fetch_avenir_secrets(*names: str) -> dict[str, str]:
+    """The values of these secrets on the Avenir auth server, which gives them for the AVENIR_ACCESS_TOKEN in your
+    shell. Never print them."""
+    token = os.environ.get("AVENIR_ACCESS_TOKEN")
+    if not token:
+        fail("--auth0 reads the secrets of Auth0 from the Avenir auth server: set AVENIR_ACCESS_TOKEN in your shell.")
+    request = urllib.request.Request(
+        AVENIR_AUTH_URL,
+        data=json.dumps({"keyAccessToken": token}).encode(),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            content = json.load(response)
+    except urllib.error.HTTPError as e:
+        fail(f"the Avenir auth server answered HTTP {e.code} (is AVENIR_ACCESS_TOKEN right?)")
+    except urllib.error.URLError as e:
+        fail(f"cannot reach the Avenir auth server ({AVENIR_AUTH_URL}): {e.reason}")
+    except ValueError:
+        fail("the answer of the Avenir auth server is not JSON")
+    values = {key["name"]: key["value"] for key in content.get("keys", []) if key.get("name") in names}
+    missing = [name for name in names if not values.get(name)]
+    if missing:
+        fail(f"the Avenir auth server has no {', '.join(missing)} for your AVENIR_ACCESS_TOKEN")
+    return values
+
+
+def auth0_env(state: Path) -> dict[str, str]:
+    """The settings of the API for a login with the staging app's Auth0 application, instead of the dev login."""
+    secrets = fetch_avenir_secrets(*AUTH0_SECRETS.values())
+    return {
+        "HINT_DEV_USERS": "",
+        "HINT_AUTH0_DOMAIN": AUTH0_DOMAIN,
+        "HINT_AUTH0_AUDIENCE": AUTH0_AUDIENCE,
+        **{setting: secrets[name] for setting, name in AUTH0_SECRETS.items()},
+        "HINT_SESSION_ENCRYPTION_KEYS": session_encryption_key(state),
+    }
+
+
+def session_encryption_key(state: Path) -> str:
+    """The Fernet key that encrypts the users' Auth0 tokens in the database. Kept in the stack's folder, so that the
+    logins survive a restart of the API; `down` deletes it with the database."""
+    path = state / "session-encryption-key"
+    if not path.is_file():
+        state.mkdir(parents=True, exist_ok=True)
+        # What Fernet.generate_key() does
+        path.write_text(base64.urlsafe_b64encode(os.urandom(32)).decode())
+    return path.read_text().strip()
 
 
 # ---- the front-end build
@@ -289,6 +361,15 @@ def up(
             "as in CI.",
         ),
     ] = False,
+    auth0: Annotated[
+        bool,
+        typer.Option(
+            "--auth0",
+            help="Log in with Auth0 (single sign-on), as the staging app does, instead of the dev user buttons. ADR is "
+            "then called as you. It reads the secrets from the Avenir auth server, with AVENIR_ACCESS_TOKEN from your "
+            "shell.",
+        ),
+    ] = False,
     no_otel: Annotated[bool, typer.Option("--no-otel", help="No OpenTelemetry dashboard.")] = False,
     no_pull: NoPull = False,
     hintr_version: HintrVersion = None,
@@ -311,7 +392,9 @@ def up(
     PORT_OFFSET=10000 in your shell gives a second, independent stack: every port and folder is shifted by the offset.
     Set it for the other commands too (down, logs, test, ...), e.g. with `export PORT_OFFSET=10000` in that terminal.
     """
-    start = Start(real_model, stubs, not no_otel, not no_pull, hintr_version, watch_polling)
+    if auth0 and stubs:
+        fail("--auth0 and --stubs do not go together: the users of Auth0 are on the real ADR, not the stand-in.", 2)
+    start = Start(real_model, stubs, auth0, not no_otel, not no_pull, hintr_version, watch_polling)
     stack = Stack(start)
     profiles = ["app", *([] if built else ["frontend"]), *stack.optional_profiles]
     stack.pull(profiles)
@@ -321,11 +404,14 @@ def up(
         build_frontend()
     stack.compose("up", "-d", "--build", "--wait", profiles=profiles)
     wait_http("the Python API", f"http://127.0.0.1:{stack.app_port}/me", 60)
+    login = "log in with single sign-on" if auth0 else "log in with a dev user button"
     if built:
-        typer.echo(f"Ready: http://localhost:{stack.app_port}  (the built front end; log in with a dev user button)")
+        typer.echo(f"Ready: http://localhost:{stack.app_port}  (the built front end; {login})")
     else:
-        typer.echo(f"Ready: http://localhost:{stack.vite_port}  (hot reload; log in with a dev user button)")
+        typer.echo(f"Ready: http://localhost:{stack.vite_port}  (hot reload; {login})")
         typer.echo(f"       The API is on :{stack.app_port}, and serves the last `./dev build` there.")
+    if auth0:
+        typer.echo(f"       Auth0 sends you back to :{stack.app_port} after the login. The login works on both ports.")
     model = "the real model" if real_model else "mock model"
     typer.echo(f"       hintr :{stack.hintr_port} ({model}), postgres :{stack.db_port}")
     if stack.otel:

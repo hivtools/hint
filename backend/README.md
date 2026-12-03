@@ -342,7 +342,8 @@ session 24 hours. The Auth0 access token is encrypted in the table. `docs/login-
 flows, the cookies and the timeouts; D22 in `docs/porting-checklist.md` records how they differ from the old app.
 
 Deployed, users log in with Auth0. In development there is no Auth0: the login page has a button for each user in
-`HINT_DEV_USERS` (`POST /dev-login`), and the dev stack sets two.
+`HINT_DEV_USERS` (`POST /dev-login`), and the dev stack sets two. `./dev up --auth0` runs the dev stack with Auth0
+instead (see the main README).
 
 | Setting                     | Default                           | What it is                                                     |
 |-----------------------------|-----------------------------------|----------------------------------------------------------------|
