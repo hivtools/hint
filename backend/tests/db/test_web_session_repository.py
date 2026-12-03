@@ -1,0 +1,68 @@
+"""The queries of the sessions. A read compares `expires_at` with the time, so an expired row that is still in the
+table lets nobody in. What `expires_at` is, is decided in app/services/web_sessions_service.py
+(tests/services/test_web_sessions_service.py)."""
+
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from app.db.version_repository import VersionRepository
+from app.db.web_session_repository import WebSessionRepository
+from tests.support import USER
+
+NOW = datetime(2026, 11, 1, 9, 0, tzinfo=UTC)
+ID = b"a session"
+
+
+@pytest.fixture
+def sessions(session) -> WebSessionRepository:
+    return WebSessionRepository(session)
+
+
+async def live(sessions: WebSessionRepository, now: datetime = NOW):
+    return await sessions.get_live_session(ID, now)
+
+
+async def test_a_live_session_is_found(sessions):
+    await sessions.create_session(ID, user_id=USER, created_at=NOW, expires_at=NOW + timedelta(days=7))
+
+    row = await live(sessions)
+
+    assert row is not None
+    assert row.user_id == USER
+    assert row.expires_at == NOW + timedelta(days=7)
+    assert row.guest_version_ids == frozenset()
+
+
+async def test_an_unknown_id_is_not_found(sessions):
+    assert await live(sessions) is None
+
+
+async def test_a_session_whose_end_has_passed_is_not_found(sessions):
+    await sessions.create_session(ID, user_id=None, created_at=NOW, expires_at=NOW + timedelta(hours=24))
+
+    assert await live(sessions, NOW + timedelta(hours=23)) is not None
+    assert await live(sessions, NOW + timedelta(hours=24)) is None
+
+
+async def test_extending_a_session_moves_its_expiry(sessions):
+    await sessions.create_session(ID, user_id=None, created_at=NOW, expires_at=NOW + timedelta(hours=24))
+
+    await sessions.extend_session(ID, NOW + timedelta(hours=48))
+
+    assert (await live(sessions)).expires_at == NOW + timedelta(hours=48)
+
+
+async def test_a_guest_session_lists_its_versions_and_deleting_it_deletes_them(sessions, session):
+    await sessions.create_session(ID, user_id=None, created_at=NOW, expires_at=NOW + timedelta(hours=24))
+    g1 = (await VersionRepository(session).save_version(None)).id
+    g2 = (await VersionRepository(session).save_version(None)).id
+    await sessions.add_guest_version(ID, g1)
+    await sessions.add_guest_version(ID, g2)
+
+    assert (await live(sessions)).guest_version_ids == frozenset({g1, g2})
+
+    await sessions.delete_session(ID)
+    assert await live(sessions) is None
+    await sessions.create_session(ID, user_id=None, created_at=NOW, expires_at=NOW + timedelta(hours=24))
+    assert (await live(sessions)).guest_version_ids == frozenset()

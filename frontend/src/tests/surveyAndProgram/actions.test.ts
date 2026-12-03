@@ -1,0 +1,684 @@
+import {actions} from "@/app/store/surveyAndProgram/actions";
+import {
+    mockAncResponse,
+    mockAxios,
+    mockBaselineState,
+    mockError,
+    mockFailure,
+    mockProgramResponse,
+    mockRootState,
+    mockShapeResponse,
+    mockSuccess,
+    mockSurveyAndProgramState,
+    mockSurveyData,
+    mockSurveyResponse,
+} from "../mocks";
+import {SurveyAndProgramMutation} from "@/app/store/surveyAndProgram/mutations";
+import {expectEqualsFrozen} from "../testHelpers";
+import {FileType} from "@/app/store/surveyAndProgram/surveyAndProgram";
+import {expectValidAdrImportPayload} from "../baseline/actions.test";
+import type {Mock} from "vitest";
+import {sessionStorageManager} from "@/app/sessionStorageManager";
+
+const rootState = mockRootState();
+const mockFormData = {
+    get: (key: string) => {
+        return key == "file" ? {name: "file.txt"} : null;
+    }
+};
+
+const root = (resource: object) => {
+    return mockRootState({baseline: ({selectedDataset: {id: "1", resources: resource}} as any)})
+}
+
+describe("Survey and programme actions", () => {
+
+    beforeEach(() => {
+        // stop apiService logging to console
+        console.log = vi.fn();
+        mockAxios.reset();
+        // A tab with an open version. The requests for data use the id of this version.
+        sessionStorageManager.saveVersionId("version-1");
+    });
+
+    afterEach(() => {
+        (console.log as Mock).mockClear();
+        sessionStorageManager.saveVersionId(null);
+    });
+
+    it("asks for no survey or programme data and marks the state ready when the tab has no version open", async () => {
+        sessionStorageManager.saveVersionId(null);
+        const commit = vi.fn();
+        await actions.getSurveyAndProgramData({commit, rootState, dispatch: vi.fn()} as any);
+
+        expect(mockAxios.history["get"].length).toBe(0);
+        expect(commit).toBeCalledTimes(1);
+        expect(commit.mock.calls[0][0]).toStrictEqual({type: SurveyAndProgramMutation.Ready, payload: true});
+    });
+
+    it("sets data after surveys file upload", async () => {
+
+        mockAxios.onPost(`/disease/survey`)
+            .reply(200, mockSuccess({data: "SOME DATA", warnings: "TEST WARNINGS"}));
+
+        const commit = vi.fn();
+        const dispatch = vi.fn();
+        await actions.uploadSurvey({commit, rootState, dispatch} as any, mockFormData as any);
+
+        checkSurveyImportUpload(commit, dispatch);
+    });
+
+    it("sets data after surveys file import", async () => {
+        const url = "/adr/survey"
+        mockAxios.onPost(url)
+            .reply(200, mockSuccess({data: "SOME DATA", warnings: "TEST WARNINGS"}));
+
+        const commit = vi.fn();
+        const dispatch = vi.fn();
+        await actions.importSurvey({commit, dispatch, rootState: root({survey: {id: "123"}})} as any, "some-url");
+
+        expectValidAdrImportPayload(url)
+
+        checkSurveyImportUpload(commit, dispatch);
+    });
+
+    const checkSurveyImportUpload = (commit: Mock, dispatch: Mock) => {
+        expect(commit.mock.calls[0][0]).toStrictEqual({
+            type: SurveyAndProgramMutation.SurveyUpdated,
+            payload: null
+        });
+
+        expect(commit.mock.calls[1][0]).toStrictEqual({
+            type: SurveyAndProgramMutation.WarningsFetched,
+            payload: {type: FileType.Survey, warnings: []}
+        });
+
+        expect(commit.mock.calls[2][0]).toStrictEqual({
+            type: "WarningsFetched",
+            payload: {type: FileType.Survey, warnings: "TEST WARNINGS"}
+        });
+
+        expect(dispatch.mock.calls[0][0]).toStrictEqual("setSurveyResponse");
+        expect(dispatch.mock.calls[0][1]).toStrictEqual({data: "SOME DATA", warnings: "TEST WARNINGS"})
+    }
+
+    it("sets error message after failed surveys upload", async () => {
+
+        mockAxios.onPost(`/disease/survey`)
+            .reply(500, mockFailure("error message"));
+
+        const commit = vi.fn();
+        await actions.uploadSurvey({commit, rootState} as any, mockFormData as FormData);
+
+        checkFailedSurveyImportUpload(commit);
+    });
+
+    it("sets error message after failed surveys import", async () => {
+
+        mockAxios.onPost(`/adr/survey`)
+            .reply(500, mockFailure("error message"));
+
+        const commit = vi.fn();
+        await actions.importSurvey({commit, rootState} as any, "some-url/file.txt");
+
+        checkFailedSurveyImportUpload(commit);
+    });
+
+    const checkFailedSurveyImportUpload = (commit: Mock) => {
+        expect(commit.mock.calls.length).toBe(4);
+        expect(commit.mock.calls[0][0]).toStrictEqual({
+            type: SurveyAndProgramMutation.SurveyUpdated,
+            payload: null
+        });
+
+        expect(commit.mock.calls[1][0]).toStrictEqual({
+            type: SurveyAndProgramMutation.WarningsFetched,
+            payload: {type: FileType.Survey, warnings: []}
+        });
+
+        expect(commit.mock.calls[2][0]).toStrictEqual({
+            type: SurveyAndProgramMutation.SurveyError,
+            payload: mockError("error message")
+        });
+
+        expect(commit.mock.calls[3][0]).toStrictEqual({
+            type: SurveyAndProgramMutation.SurveyErroredFile,
+            payload: "file.txt"
+        });
+    }
+
+    it("sets data after programme file upload", async () => {
+
+        mockAxios.onPost(`/disease/programme`)
+            .reply(200, mockSuccess({data: "TEST", warnings: "TEST WARNINGS"}));
+
+        const commit = vi.fn();
+        const dispatch = vi.fn();
+        await actions.uploadProgram({commit, rootState, dispatch} as any, mockFormData as any);
+
+        checkProgrammeImportUpload(commit, dispatch)
+    });
+
+    it("sets data after programme file import", async () => {
+        const url = "/adr/programme"
+        mockAxios.onPost(url)
+            .reply(200, mockSuccess({data: "TEST", warnings: "TEST WARNINGS"}));
+
+        const commit = vi.fn();
+        const dispatch = vi.fn();
+        await actions.importProgram({commit, rootState: root({program: {id: "123"}}), dispatch} as any, "some-url");
+
+        expectValidAdrImportPayload(url)
+
+        checkProgrammeImportUpload(commit, dispatch)
+    });
+
+    it("does not call import programme if url is missing", async () => {
+        const commit = vi.fn();
+        await actions.importProgram({commit, rootState} as any, "");
+
+        expect(commit.mock.calls.length).toBe(0);
+    });
+
+    it("does not call import survey if url is missing", async () => {
+        const commit = vi.fn();
+        await actions.importSurvey({commit, rootState} as any, "");
+
+        expect(commit.mock.calls.length).toBe(0);
+    });
+
+    it("does not call import ANC if url is missing", async () => {
+        const commit = vi.fn();
+        await actions.importANC({commit, rootState} as any, "");
+
+        expect(commit.mock.calls.length).toBe(0);
+    });
+
+    const checkProgrammeImportUpload = (commit: Mock, dispatch: Mock) => {
+        expect(commit.mock.calls[0][0]).toStrictEqual({
+            type: SurveyAndProgramMutation.ProgramUpdated,
+            payload: null
+        });
+
+        expect(commit.mock.calls[1][0]).toStrictEqual({
+            type: SurveyAndProgramMutation.WarningsFetched,
+            payload: {type: FileType.Programme, warnings: []}
+        });
+
+        expect(commit.mock.calls[2][0]).toStrictEqual({
+            type: "reviewInput/ClearDataset",
+            payload: "programme"
+        });
+
+        expect(commit.mock.calls[3][0]).toStrictEqual({
+            type: "reviewInput/ClearInputComparison"
+        });
+
+        expect(commit.mock.calls[4][0]).toStrictEqual(
+            {
+                type: "WarningsFetched",
+                payload: {type: FileType.Programme, warnings: "TEST WARNINGS"}
+            });
+
+        expect(dispatch.mock.calls[0][0]).toStrictEqual("setProgramResponse");
+        expect(dispatch.mock.calls[0][1]).toStrictEqual({data: "TEST", warnings: "TEST WARNINGS"})
+    }
+
+    it("sets error message after failed programme upload", async () => {
+
+        mockAxios.onPost(`/disease/programme`)
+            .reply(500, mockFailure("error message"));
+
+        const commit = vi.fn();
+        await actions.uploadProgram({commit, rootState} as any, mockFormData as FormData);
+
+        checkFailedProgramImportUpload(commit);
+    });
+
+    it("sets error message after failed programme import", async () => {
+
+        mockAxios.onPost(`/adr/programme`)
+            .reply(500, mockFailure("error message"));
+
+        const commit = vi.fn();
+        await actions.importProgram({commit, rootState} as any, "some-url/file.txt");
+
+        checkFailedProgramImportUpload(commit);
+    });
+
+    const checkFailedProgramImportUpload = (commit: Mock) => {
+        expect(commit.mock.calls.length).toEqual(6);
+
+        expect(commit.mock.calls[0][0]).toStrictEqual({
+            type: SurveyAndProgramMutation.ProgramUpdated,
+            payload: null
+        });
+
+        expect(commit.mock.calls[1][0]).toStrictEqual({
+            type: SurveyAndProgramMutation.WarningsFetched,
+            payload: {type: FileType.Programme, warnings: []}
+        });
+
+        expect(commit.mock.calls[2][0]).toStrictEqual({
+            type: "reviewInput/ClearDataset",
+            payload: "programme"
+        });
+
+        expect(commit.mock.calls[3][0]).toStrictEqual({
+            type: "reviewInput/ClearInputComparison"
+        });
+
+        expect(commit.mock.calls[4][0]).toStrictEqual({
+            type: SurveyAndProgramMutation.ProgramError,
+            payload: mockError("error message")
+        });
+
+        expect(commit.mock.calls[5][0]).toStrictEqual({
+            type: SurveyAndProgramMutation.ProgramErroredFile,
+            payload: "file.txt"
+        });
+    }
+
+    it("sets data after anc file upload", async () => {
+
+        mockAxios.onPost(`/disease/anc`)
+            .reply(200, mockSuccess({data: "TEST", warnings: "TEST WARNINGS"}));
+
+        const commit = vi.fn();
+        const dispatch = vi.fn();
+        await actions.uploadANC({commit, rootState, dispatch} as any, mockFormData as any);
+
+        checkANCImportUpload(commit, dispatch);
+    });
+
+    it("sets data after anc file import", async () => {
+        const url = "/adr/anc"
+        mockAxios.onPost(url)
+            .reply(200, mockSuccess({data: "TEST", warnings: "TEST WARNINGS"}));
+
+        const commit = vi.fn();
+        const dispatch = vi.fn();
+
+        await actions.importANC({commit, rootState: root({anc: {id: "123"}}), dispatch} as any, "some-url");
+
+        expectValidAdrImportPayload(url)
+
+        checkANCImportUpload(commit, dispatch);
+    });
+
+    const checkANCImportUpload = (commit: Mock, dispatch: Mock) => {
+        expect(commit.mock.calls[0][0]).toStrictEqual({
+            type: SurveyAndProgramMutation.ANCUpdated,
+            payload: null
+        });
+
+        expect(commit.mock.calls[1][0]).toStrictEqual({
+            type: SurveyAndProgramMutation.WarningsFetched,
+            payload: {type: FileType.ANC, warnings: []}
+        });
+
+        expect(commit.mock.calls[2][0]).toStrictEqual({
+            type: "reviewInput/ClearDataset",
+            payload: "anc"
+        });
+
+        expect(commit.mock.calls[3][0]).toStrictEqual({
+            type: "reviewInput/ClearInputComparison"
+        });
+
+        expect(commit.mock.calls[4][0]).toStrictEqual(
+            {
+                type: "WarningsFetched",
+                payload: {type: FileType.ANC, warnings: "TEST WARNINGS"}
+            });
+
+        expect(dispatch.mock.calls[0][0]).toStrictEqual("setAncResponse");
+        expect(dispatch.mock.calls[0][1]).toStrictEqual({data: "TEST", warnings: "TEST WARNINGS"})
+    }
+
+    it("sets error message after failed anc upload", async () => {
+
+        mockAxios.onPost(`/disease/anc`)
+            .reply(500, mockFailure("error message"));
+
+        const commit = vi.fn();
+        await actions.uploadANC({commit, rootState} as any, mockFormData as any);
+
+        checkFailedANCImportUpload(commit);
+    });
+
+    it("sets error message after failed anc import", async () => {
+
+        mockAxios.onPost(`/adr/anc`)
+            .reply(500, mockFailure("error message"));
+
+        const commit = vi.fn();
+        await actions.importANC({commit, rootState} as any, "some-url/file.txt");
+
+        checkFailedANCImportUpload(commit);
+    });
+
+    const checkFailedANCImportUpload = (commit: Mock) => {
+        expect(commit.mock.calls.length).toEqual(6);
+
+        expect(commit.mock.calls[0][0]).toStrictEqual({
+            type: SurveyAndProgramMutation.ANCUpdated,
+            payload: null
+        });
+
+        expect(commit.mock.calls[1][0]).toStrictEqual({
+            type: SurveyAndProgramMutation.WarningsFetched,
+            payload: {type: FileType.ANC, warnings: []}
+        });
+
+        expect(commit.mock.calls[2][0]).toStrictEqual({
+            type: "reviewInput/ClearDataset",
+            payload: "anc"
+        });
+
+        expect(commit.mock.calls[3][0]).toStrictEqual({
+            type: "reviewInput/ClearInputComparison"
+        });
+
+        expect(commit.mock.calls[4][0]).toStrictEqual({
+            type: SurveyAndProgramMutation.ANCError,
+            payload: mockError("error message")
+        });
+
+        expect(commit.mock.calls[5][0]).toStrictEqual({
+            type: SurveyAndProgramMutation.ANCErroredFile,
+            payload: "file.txt"
+        });
+    }
+
+    it("gets data, commits it and marks state ready", async () => {
+
+        mockAxios.onGet(`/disease/survey`)
+            .reply(200, mockSuccess(mockSurveyResponse()));
+
+        mockAxios.onGet(`/disease/programme`)
+            .reply(200, mockSuccess(mockProgramResponse()));
+
+        mockAxios.onGet(`/disease/anc`)
+            .reply(200, mockSuccess(mockAncResponse()));
+
+        const commit = vi.fn();
+        const dispatch = vi.fn();
+        await actions.getSurveyAndProgramData({commit, rootState, dispatch} as any);
+
+        const commitCalls = commit.mock.calls.map((callArgs) => callArgs[0]["type"]);
+        const dispatchCalls = dispatch.mock.calls.map((callArgs) => callArgs[0]);
+        expect(dispatchCalls).toContain("setSurveyResponse");
+        expect(dispatchCalls).toContain("setProgramResponse");
+        expect(dispatchCalls).toContain("setAncResponse");
+        expect(commitCalls).toContain(SurveyAndProgramMutation.Ready);
+
+        const payloads = commit.mock.calls.map((callArgs) => callArgs[0]["payload"]);
+        // ready payload is true, which is frozen by definition
+        expect(payloads.filter(p => Object.isFrozen(p)).length).toBe(1);
+    });
+
+    it("validates, commits and marks state ready", async () => {
+
+        mockAxios.onGet(`/disease/survey`)
+            .reply(200, mockSuccess(mockSurveyResponse()));
+
+        mockAxios.onGet(`/disease/programme`)
+            .reply(200, mockSuccess(mockProgramResponse()));
+
+        mockAxios.onGet(`/disease/anc`)
+            .reply(200, mockSuccess(mockAncResponse()));
+
+        const commit = vi.fn();
+        const dispatch = vi.fn();
+        await actions.validateSurveyAndProgramData({commit, rootState, dispatch} as any);
+
+        const commitCalls = commit.mock.calls.map((callArgs) => callArgs[0]["type"]);
+        const dispatchCalls = dispatch.mock.calls.map((callArgs) => callArgs[0]);
+        expect(dispatchCalls).toContain("setSurveyResponse");
+        expect(dispatchCalls).toContain("setProgramResponse");
+        expect(dispatchCalls).toContain("setAncResponse");
+        expect(commitCalls).toContain(SurveyAndProgramMutation.Ready);
+
+        const payloads = commit.mock.calls.map((callArgs) => callArgs[0]["payload"]);
+        expect(payloads.filter(p => Object.isFrozen(p)).length).toBe(1);
+        //ready payload is true, which is frozen by definition
+    });
+
+    it("runs validation, fails one and commits correctly", async () => {
+
+        mockAxios.onGet(`/disease/survey`)
+            .reply(500, mockFailure("Error message"));
+
+        mockAxios.onGet(`/disease/programme`)
+            .reply(200, mockSuccess(mockProgramResponse()));
+
+        mockAxios.onGet(`/disease/anc`)
+            .reply(200, mockSuccess(mockAncResponse()));
+
+        const commit = vi.fn();
+        const dispatch = vi.fn();
+        await actions.validateSurveyAndProgramData({commit, rootState, dispatch} as any);
+
+        const commitCalls = commit.mock.calls.map((callArgs) => callArgs[0]["type"]);
+        const dispatchCalls = dispatch.mock.calls.map((callArgs) => callArgs[0]);
+        expect(commitCalls).toContain(SurveyAndProgramMutation.SurveyError);
+        expect(dispatchCalls).not.toContain("setSurveyResponse");
+        expect(dispatchCalls).toContain("setProgramResponse");
+        expect(dispatchCalls).toContain("setAncResponse");
+        expect(commitCalls).toContain(SurveyAndProgramMutation.Ready);
+
+        const payloads = commit.mock.calls.map((callArgs) => callArgs[0]["payload"]);
+        expect(payloads.filter(p => Object.isFrozen(p)).length).toBe(1);
+        //ready payload is true, which is frozen by definition
+    });
+
+    it("runs validation, fails all and commits correctly", async () => {
+
+        mockAxios.onGet(`/disease/survey`)
+            .reply(500, mockFailure("Failed"));
+
+        mockAxios.onGet(`/disease/programme`)
+            .reply(500, mockFailure("Failed"));
+
+        mockAxios.onGet(`/disease/anc`)
+            .reply(500, mockFailure("Failed"));
+
+        const commit = vi.fn();
+        await actions.validateSurveyAndProgramData({commit, rootState} as any);
+
+        const calls = commit.mock.calls.map((callArgs) => callArgs[0]["type"]);
+        expect(calls).toContain(SurveyAndProgramMutation.SurveyError);
+        expect(calls).toContain(SurveyAndProgramMutation.ProgramError);
+        expect(calls).toContain(SurveyAndProgramMutation.ANCError);
+        expect(calls).toContain(SurveyAndProgramMutation.Ready);
+
+        const payloads = commit.mock.calls.map((callArgs) => callArgs[0]["payload"]);
+        expect(payloads.filter(p => Object.isFrozen(p)).length).toBe(1);
+        //ready payload is true, which is frozen by definition
+    });
+
+    it("fails silently and marks state ready if getting data fails", async () => {
+
+        mockAxios.onGet(`/disease/survey`)
+            .reply(500);
+
+        mockAxios.onGet(`/disease/anc`)
+            .reply(500);
+
+        mockAxios.onGet(`/disease/programme`)
+            .reply(500);
+
+        const commit = vi.fn();
+        await actions.getSurveyAndProgramData({commit, rootState} as any);
+
+        expect(commit).toBeCalledTimes(1);
+        expect(commit.mock.calls[0][0]["type"]).toBe(SurveyAndProgramMutation.Ready);
+    });
+
+    it("deletes survey", async () => {
+        mockAxios.onDelete("/disease/survey")
+            .reply(200, mockSuccess(true));
+
+        const commit = vi.fn();
+        await actions.deleteSurvey({
+            commit, rootState,
+            state: mockSurveyAndProgramState({program: mockProgramResponse()})
+        } as any);
+        expect(commit).toBeCalledTimes(2);
+        expect(commit.mock.calls[0][0]["type"]).toBe(SurveyAndProgramMutation.SurveyUpdated);
+        expect(commit.mock.calls[1][0]).toEqual({
+            type: SurveyAndProgramMutation.WarningsFetched,
+            payload: {type: FileType.Survey, warnings: []}
+        });
+    });
+
+    it("deletes program", async () => {
+        mockAxios.onDelete("/disease/programme")
+            .reply(200, mockSuccess(true));
+
+        const commit = vi.fn();
+        await actions.deleteProgram({
+            commit,
+            rootState,
+            state: mockSurveyAndProgramState({survey: mockSurveyResponse()})
+        } as any);
+        expect(commit).toBeCalledTimes(4);
+        expect(commit.mock.calls[0][0]["type"]).toBe(SurveyAndProgramMutation.ProgramUpdated);
+        expect(commit.mock.calls[1][0]).toEqual({
+            type: "reviewInput/ClearDataset",
+            payload: "programme"
+        })
+        expect(commit.mock.calls[2][0]).toStrictEqual({
+            type: "reviewInput/ClearInputComparison"
+        });
+        expect(commit.mock.calls[3][0]).toEqual({
+            type: SurveyAndProgramMutation.WarningsFetched,
+            payload: {type: FileType.Programme, warnings: []}
+        });
+    });
+
+    it("deletes ANC and resets selected data type", async () => {
+        mockAxios.onDelete("/disease/anc")
+            .reply(200, mockSuccess(true));
+
+        const commit = vi.fn();
+        await actions.deleteANC({
+            commit,
+            rootState,
+            state: mockSurveyAndProgramState({program: mockProgramResponse()})
+        } as any);
+        expect(commit).toBeCalledTimes(4);
+        expect(commit.mock.calls[0][0]["type"]).toBe(SurveyAndProgramMutation.ANCUpdated);
+        expect(commit.mock.calls[1][0]).toEqual({
+            type: "reviewInput/ClearDataset",
+            payload: "anc"
+        });
+        expect(commit.mock.calls[2][0]).toStrictEqual({
+            type: "reviewInput/ClearInputComparison"
+        });
+        expect(commit.mock.calls[3][0]).toEqual({
+            type: SurveyAndProgramMutation.WarningsFetched,
+            payload: {type: FileType.ANC, warnings: []}
+        });
+    });
+
+    it("deletes all", async () => {
+        mockAxios.onDelete("/disease/anc")
+            .reply(200, mockSuccess(true));
+
+        mockAxios.onDelete("/disease/survey")
+            .reply(200, mockSuccess(true));
+
+        mockAxios.onDelete("/disease/programme")
+            .reply(200, mockSuccess(true));
+
+        const commit = vi.fn();
+        await actions.deleteAll({commit, rootState, state: mockSurveyAndProgramState()} as any);
+        expect(mockAxios.history["delete"].length).toBe(3);
+        expect(commit).toBeCalledTimes(10);
+        expect(commit.mock.calls.map(c => c[0]["type"])).toEqual([
+            SurveyAndProgramMutation.SurveyUpdated,
+            SurveyAndProgramMutation.WarningsFetched,
+            SurveyAndProgramMutation.ProgramUpdated,
+            "reviewInput/ClearDataset",
+            "reviewInput/ClearInputComparison",
+            SurveyAndProgramMutation.WarningsFetched,
+            SurveyAndProgramMutation.ANCUpdated,
+            "reviewInput/ClearDataset",
+            "reviewInput/ClearInputComparison",
+            SurveyAndProgramMutation.WarningsFetched
+        ]);
+    });
+
+    it("commits survey data without area level", () => {
+        const commit = vi.fn();
+        const surveyData = [mockSurveyData()];
+        const surveyResponse = mockSurveyResponse({
+            data: surveyData
+        });
+        actions.setSurveyResponse({commit, rootState} as any, surveyResponse)
+
+        expectEqualsFrozen(commit.mock.calls[0][0], {
+            type: SurveyAndProgramMutation.SurveyUpdated,
+            payload: surveyResponse
+        });
+    });
+
+    const rootStateWithShapeData = mockRootState({
+        baseline: mockBaselineState({
+            iso3: "MWI",
+            shape: mockShapeResponse({
+                data: {
+                    "type": "FeatureCollection",
+                    "features": [{
+                        properties: {
+                            area_id: "MWI",
+                            area_level: 1
+                        }
+                    }]
+                }
+            })
+        }),
+    })
+
+    it("commits survey data with area level", () => {
+        const commit = vi.fn();
+        const surveyData = [mockSurveyData()];
+        expect(surveyData[0]["area_level"]).toBeUndefined();
+        const surveyResponse = mockSurveyResponse({
+            data: surveyData
+        });
+        actions.setSurveyResponse({commit, rootState: rootStateWithShapeData} as any, surveyResponse)
+
+        expectEqualsFrozen(commit.mock.calls[0][0], {
+            type: SurveyAndProgramMutation.SurveyUpdated,
+            payload: surveyResponse
+        });
+        expect(surveyResponse.data[0]["area_level"]).toBe(1);
+    });
+
+    it("commits programme data", () => {
+        const commit = vi.fn();
+        const programResponse = mockProgramResponse();
+        actions.setProgramResponse({commit, rootState: rootStateWithShapeData} as any, programResponse)
+
+        expectEqualsFrozen(commit.mock.calls[0][0], {
+            type: SurveyAndProgramMutation.ProgramUpdated,
+            payload: programResponse
+        });
+        expect(programResponse.data).toBeNull();
+    });
+
+    it("commits ANC data", () => {
+        const commit = vi.fn();
+        const ancResponse = mockAncResponse();
+        actions.setAncResponse({commit, rootState: rootStateWithShapeData} as any, ancResponse)
+
+        expectEqualsFrozen(commit.mock.calls[0][0], {
+            type: SurveyAndProgramMutation.ANCUpdated,
+            payload: ancResponse
+        });
+        expect(ancResponse.data).toBeNull();
+    });
+});

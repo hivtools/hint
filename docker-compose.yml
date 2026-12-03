@@ -1,0 +1,265 @@
+# Everything hint needs to run in development.
+#
+#   docker compose up -d --wait                                     postgres (migrated, with users), redis, hintr
+#   docker compose --profile app up -d --wait                       ... plus the Python API on :8080
+#   docker compose --profile app --profile frontend up -d --wait    ... plus the Vite dev server on :5173
+#
+# `./dev up` wraps this (makes the uploads and results folders, pins the hintr version, can run a second stack with
+# PORT_OFFSET, see `./dev up --help`).
+#
+# The dev users, who log in with a button on the login page (no password): test.user@example.com and
+# naomi-support@imperial.ac.uk (scripts/dev-users.sql).
+
+name: hint
+
+services:
+  db:
+    image: ghcr.io/hivtools/hint-db:main
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    healthcheck:
+      # pg_isready reports ready too early for this image, see /hint-bin/wait-for-db
+      test: ["CMD-SHELL", "psql -U $$POSTGRES_USER -d $$POSTGRES_DB -c 'select 1' >/dev/null"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  db-migrate:
+    # web-session: the tag of hivtools/hint-db#26, which adds the session tables of the Python API. Back to main once
+    # that is merged.
+    image: ghcr.io/hivtools/hint-db-migrate:${HINT_DB_MIGRATE_TAG:-web-session}
+    command: ["-url=jdbc:postgresql://db/hint"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db-users:
+    # The users of the development stack (scripts/dev-users.sql), added with plain SQL
+    image: ghcr.io/hivtools/hint-db:main
+    entrypoint: ["psql", "-h", "db", "-U", "hintuser", "-d", "hint", "-v", "ON_ERROR_STOP=1", "-q", "-f", "/dev-users.sql"]
+    environment:
+      PGPASSWORD: changeme
+    configs:
+      - source: dev-users
+        target: /dev-users.sql
+    depends_on:
+      db-migrate:
+        condition: service_completed_successfully
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 1s
+      retries: 30
+
+  hintr:
+    # ./dev sets this from scripts/hintr_version
+    image: ghcr.io/hivtools/hintr:${HINTR_VERSION:-main}
+    # The API tells hintr that an uploaded file is at "/uploads/<name>", and hintr answers with paths relative to its
+    # results folder. So both containers see the same folders at the same paths. On this machine they are under .dev
+    # (./dev gives a second stack, PORT_OFFSET, folders of its own).
+    command: ["--results-dir=/results", "--inputs-dir=/uploads"]
+    ports:
+      - "${HINTR_PORT:-8888}:8888"
+    volumes:
+      - ${DEV_DIR:-./.dev}/uploads:/uploads
+      - ${DEV_DIR:-./.dev}/results:/results
+    environment:
+      REDIS_URL: redis://redis:6379
+      # The mock model answers in seconds. `./dev up --real-model` sets this to false: the real Naomi model
+      USE_MOCK_MODEL: ${USE_MOCK_MODEL:-true}
+      # hintr's traces (a span for each request), to the `otel` service below. ./dev sets this to "otlp" when it
+      # starts the dashboard. By hand: HINTR_TRACES_EXPORTER=otlp. "none" is off (an empty value is an error in otel).
+      # Only a hintr image built with tracing reads these (it sets OTEL_SERVICE_NAME=hintr itself). hintr sends OTLP
+      # over HTTP only, so it uses the dashboard's HTTP port, not the gRPC one that the Python API uses.
+      OTEL_TRACES_EXPORTER: ${HINTR_TRACES_EXPORTER:-none}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel:18890
+    depends_on:
+      redis:
+        condition: service_healthy
+      # Nothing needs the users here, but without this `up --wait` can return before they have been added
+      db-users:
+        condition: service_completed_successfully
+
+  # ---- The Python API: only started with --profile app (`./dev up`) ----
+
+  backend:
+    profiles: [app]
+    # The `dev` stage of the deployed image: only the dependencies. The code is mounted below
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: dev
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    environment:
+      HINT_DB_HOST: db
+      HINT_HINTR_URL: http://hintr:8888
+      # The address of ADR. The API calls ADR here, and gives it to the browser (GET /adr/schemas).
+      HINT_ADR_URL: ${HINT_ADR_URL:-https://dev.adr.fjelltopp.org/}
+      # This file is for development. Some settings below are only allowed in development.
+      HINT_ENVIRONMENT: development
+      # URL of the app, as the browser sees it
+      HINT_APPLICATION_URL: http://localhost:${APP_PORT:-8080}
+
+      # ---- Login: either the dev login (the default) or Auth0 (`./dev up --auth0`) ----
+      #
+      # Dev login: the login page has a button for each of these users (POST /dev-login), so that sharing a project
+      # between two users can be tried. A user who does not exist yet is made at the first login. `./dev up --auth0`
+      # sets this to empty: the API refuses to start with HINT_DEV_USERS and Auth0.
+      HINT_DEV_USERS: ${HINT_DEV_USERS-test.user@example.com,naomi-support@imperial.ac.uk}
+      # The dev users have no Auth0 access token, so the API calls ADR for all of them with one API key:
+      # HINT_ADR_API_KEY from your shell, or else ADR_TEST_KEY (the key the ADR tests use). It is the key of a user on
+      # the real ADR. A key that ADR does not know gets what anyone can see (the public datasets). Without any key, ADR
+      # is not called: "Could not find your ADR credentials". A user who logged in with Auth0 has a token, and the API
+      # calls ADR with that instead.
+      HINT_ADR_API_KEY: ${HINT_ADR_API_KEY:-${ADR_TEST_KEY:-}}
+      # The header that gets CI past the firewall of the dev ADR (the ADR_WAF_BYPASS_SECRET secret of the repository).
+      # Not needed on a machine whose IP address the dev ADR accepts.
+      HINT_ADR_WAF_BYPASS_SECRET: ${ADR_WAF_BYPASS_SECRET:-}
+      #
+      # Auth0 (single sign-on, as deployed): `./dev up --auth0` sets these, with the staging app's Auth0 application
+      # (see "Run up app with Auth0 authentication" in README.md). Empty: no Auth0.
+      HINT_AUTH0_DOMAIN: ${HINT_AUTH0_DOMAIN:-}
+      HINT_AUTH0_CLIENT_ID: ${HINT_AUTH0_CLIENT_ID:-}
+      HINT_AUTH0_CLIENT_SECRET: ${HINT_AUTH0_CLIENT_SECRET:-}
+      HINT_AUTH0_AUDIENCE: ${HINT_AUTH0_AUDIENCE:-naomi}
+      # The Fernet key that encrypts the users' ADR tokens in the database. `./dev up --auth0` makes one, and keeps it
+      # in .dev/ so that a restart keeps the logins.
+      HINT_SESSION_ENCRYPTION_KEYS: ${HINT_SESSION_ENCRYPTION_KEYS:-}
+      # ---- End of login ----
+
+      # Where error reports are sent (a Teams flow), from your shell. Without it, a report is an unexpected error.
+      HINT_ISSUE_REPORT_URL: ${HINT_ISSUE_REPORT_URL:-}
+      # The folder where this container writes the uploaded files. hintr sees the same folder at the same path.
+      HINT_UPLOAD_DIR: /uploads
+      # Where this container sees the results hintr writes. The path hintr gives for a result is relative to its own
+      # results folder, so this is mounted at the same place as in hintr
+      HINT_RESULTS_DIR: /results
+      # The built front end, which this container serves: the page of the app, and the files at /public/. It is the
+      # build output in frontend/, so a new `./dev build` is served at once.
+      HINT_STATIC_DIR: /static
+      # What the logs look like: "console" is one line for each message, "json" one object for each (for machines).
+      # (Run by hand in a terminal, the API picks one itself: see HINT_LOG_FORMAT in backend/README.md.)
+      HINT_LOG_FORMAT: ${HINT_LOG_FORMAT:-console}
+      # OTEL=1 (set by `./dev up`, unless --no-otel) starts the API with opentelemetry-instrument, which sends its logs and traces to the `otel` service below
+      OTEL_LAUNCHER: ${OTEL:+opentelemetry-instrument}
+      OTEL_SERVICE_NAME: hint
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel:18889
+      OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED: "true"
+      # true: `fastapi dev` looks for changed files every so often, instead of waiting to be told (Docker Desktop on
+      # Windows, with the code on C:, does not tell the container about changes). `./dev up` sets it on Windows, or
+      # with --watch-polling.
+      WATCHFILES_FORCE_POLLING: ${WATCH_POLLING:-}
+    volumes:
+      - ./backend:/app
+      # This container writes the uploaded files here
+      - ${DEV_DIR:-./.dev}/uploads:/uploads
+      # Only read, never written
+      - ${DEV_DIR:-./.dev}/results:/results:ro
+      - ./frontend/dist:/static:ro
+    # sh, so that OTEL_LAUNCHER (empty unless OTEL=1) can go in front of fastapi
+    command: ["sh", "-c", "exec uv run --frozen --no-dev $${OTEL_LAUNCHER} fastapi dev app/main.py --host 0.0.0.0 --port 8080"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8080), 2)"]
+      interval: 1s
+      retries: 60
+    depends_on:
+      hintr:
+        condition: service_started
+
+  # ---- The Vite dev server, with hot reload: only started with --profile frontend (`./dev up`) ----
+  #
+  # It sends the page of the app and the front-end code from frontend/ (mounted), and passes everything else to the
+  # Python API (see frontend/vite.config.ts). Browse to http://localhost:5173.
+  frontend:
+    profiles: [frontend]
+    # The Node version of frontend/.nvmrc, docker/Dockerfile and CI
+    image: node:24-slim
+    working_dir: /frontend
+    ports:
+      - "127.0.0.1:${VITE_PORT:-5173}:5173"
+    environment:
+      HINT_BACKEND_URL: http://backend:8080
+      # true: look for changed files every half second (Docker Desktop on Windows, with the code on C:, does not tell the
+      # container about changes). `./dev up` sets it on Windows, or with --watch-polling.
+      HINT_WATCH_POLLING: ${WATCH_POLLING:-}
+      # Not read: `./dev up` sets it to the hash of package-lock.json, so that a change to the packages recreates this
+      # container, which then installs them (see the command below)
+      PACKAGE_LOCK_SHA256: ${PACKAGE_LOCK_SHA256:-}
+    volumes:
+      - ./frontend:/frontend
+      # The container's own packages, not the ones in frontend/node_modules: npm installs some programs (Rolldown,
+      # Lightning CSS) only for the OS it runs on, and that is not Linux on Windows or macOS. `./dev down` keeps this
+      # volume, so the next `up` does not install them again.
+      - frontend-node-modules:/frontend/node_modules
+    # npm ci when package-lock.json has changed since the last install into the volume. Then the dev server, which
+    # listens on every address of the container, so that the port above reaches it.
+    command:
+      - sh
+      - -c
+      - |
+        lock=$$(sha256sum package-lock.json | cut -d' ' -f1)
+        if [ "$$(cat node_modules/.package-lock.sha256 2>/dev/null)" != "$$lock" ]; then
+          echo "package-lock.json has changed since the last install: npm ci"
+          npm ci --no-audit --no-fund && echo "$$lock" > node_modules/.package-lock.sha256 || exit 1
+        fi
+        exec npx vite --host 0.0.0.0 --port 5173 --strictPort
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/@vite/client').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 2s
+      retries: 30
+      # npm ci takes a while, the first time and after a change to package-lock.json
+      start_period: 10m
+      start_interval: 2s
+    depends_on:
+      backend:
+        condition: service_started
+
+  # Stand-ins for ADR (no datasets) and for the flow that error reports go to (scripts/stubs.py), for the browser and
+  # integration tests in CI, which cannot reach the dev ADR. Only started with --profile stubs: `./dev up --stubs`
+  # starts it, and points the API at it.
+  stubs:
+    profiles: [stubs]
+    image: python:3.14-slim
+    command: ["python", "/stubs.py", "8080"]
+    configs:
+      - source: stubs
+        target: /stubs.py
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8080), 2)"]
+      interval: 1s
+      retries: 30
+
+  # Somewhere to see the logs and traces of the Python API and the traces of hintr (OpenTelemetry), with nothing to set
+  # up. Not started unless asked for. `./dev up` asks for it (and for the API to send to it) unless you run it with
+  # --no-otel. By hand: `OTEL=1 docker compose --profile app --profile otel up -d`, or `./dev backend --otel` (the API on your
+  # machine). Then browse to http://localhost:18888. It keeps what it gets in memory only, and has no login,
+  # so it only listens on this machine.
+  otel:
+    profiles: [otel]
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:latest
+    ports:
+      - "127.0.0.1:${OTEL_UI_PORT:-18888}:18888"   # the web page
+      - "127.0.0.1:${OTEL_PORT:-4317}:18889"       # where an API on this machine sends (OTLP over gRPC)
+      - "127.0.0.1:${OTEL_HTTP_PORT:-4318}:18890"  # the same over HTTP, e.g. for hintr run from R on this machine
+    # It keeps everything in memory. Recent versions keep up to 100,000 logs and traces, which slows the page down until
+    # the browser stops answering. These keep the last few hours of a dev session. The oldest go first. .NET sizes its
+    # heap to the container's limit, so mem_limit makes it collect sooner rather than be killed.
+    mem_limit: 1g
+    environment:
+      DASHBOARD__FRONTEND__AUTHMODE: Unsecured
+      DASHBOARD__OTLP__AUTHMODE: Unsecured
+      DASHBOARD__TELEMETRYLIMITS__MAXTRACECOUNT: 2000
+      DASHBOARD__TELEMETRYLIMITS__MAXLOGCOUNT: 5000
+      DASHBOARD__TELEMETRYLIMITS__MAXMETRICSCOUNT: 10000
+
+volumes:
+  frontend-node-modules:
+
+configs:
+  dev-users:
+    file: ./scripts/dev-users.sql
+  stubs:
+    file: ./scripts/stubs.py

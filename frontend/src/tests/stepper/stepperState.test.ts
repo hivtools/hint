@@ -1,0 +1,14 @@
+const existingState = {
+    stepper: {
+        activeStep: 4
+    },
+    surveyAndProgram: {},
+    baseline: {}
+} as any;
+
+import {stepper, type StepperState} from "@/app/store/stepper/stepper";
+
+it("loads initial state from local storage", () => {
+    const state = stepper(existingState).state as StepperState;
+    expect(state.activeStep).toBe(4);
+});

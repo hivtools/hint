@@ -1,52 +1,56 @@
+# Makes the Playwright snapshots again, on the same stack as the e2e tests (.github/actions/start-e2e-stack), and commits
+# the changed ones to the branch.
+#
+# Two ways to start it, both of which run this file as it is on the branch:
+#
+# - add the label `update-snapshots` to a pull request (the label is taken off again at the end, so it can be added again)
+# - `gh workflow run update-playwright-snapshots.yml --ref <branch>`, or "Run workflow" in the Actions tab
+#
+# Not a `/update-snapshots` comment: GitHub runs a comment's workflow from the default branch (main), so a branch that
+# changes how the app starts (as the move to Python does) would get its snapshots from main's stack.
+
 on:
-  # Run any time any issue/PR has a new comment
-  issue_comment:
-    types: [created]
+    pull_request:
+        types: [labeled]
+    workflow_dispatch:
 
 name: Update Snapshots
 
+permissions:
+    contents: read
+    # To take the label off
+    pull-requests: write
+
 jobs:
-  update-snapshots:
-    runs-on: ubuntu-latest
-    # This job will only run if the comment was on a pull requests and matches the slash command
-    if: ${{ github.event.issue.pull_request && github.event.comment.body == '/update-snapshots'}}
-    timeout-minutes: 60
+    update-snapshots:
+        runs-on: ubuntu-latest
+        if: ${{ github.event_name == 'workflow_dispatch' || github.event.label.name == 'update-snapshots' }}
+        timeout-minutes: 60
 
-    steps:
-      - id: 'get-branch'
-        run: echo "branch=$(gh pr view $PR_NO --repo $REPO --json headRefName --jq '.headRefName')" >> $GITHUB_OUTPUT
-        env:
-          REPO: ${{ github.repository }}
-          PR_NO: ${{ github.event.issue.number }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        steps:
+            # GH_ACTION_TOKEN, not GITHUB_TOKEN, so that the commit of the snapshots starts the checks again
+            - uses: actions/checkout@v4
+              with:
+                  ref: ${{ github.head_ref || github.ref_name }}
+                  token: ${{ secrets.GH_ACTION_TOKEN }}
 
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ steps.get-branch.outputs.branch }}
-          token: ${{ secrets.GH_ACTION_TOKEN }}
+            - name: Start the stack for the e2e tests
+              uses: ./.github/actions/start-e2e-stack
+              with:
+                  ghcr-username: ${{ github.actor }}
+                  ghcr-password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Make shared env
-        uses: ./.github/actions/make-shared-env
-        with:
-          ghcr-username: ${{ github.actor }}
-          ghcr-password: ${{ secrets.GITHUB_TOKEN }}
+            # As the e2e tests run them (./dev test e2e), with the list reporter to see each test
+            - name: Update snapshots
+              run: ./dev test e2e --update-snapshots --reporter=list
 
-      - name: Run deps
-        run: scripts/run-dependencies.sh
+            - uses: stefanzweifel/git-auto-commit-action@v4
+              with:
+                  commit_message: Update Snapshots
+                  file_pattern: "*.png"
 
-      - name: Start Kotlin server
-        run: scripts/run-kotlin-server.sh
-
-      - name: Install playwright et al
-        run: npx playwright install --with-deps --only-shell --no-progress chromium
-        working-directory: src/app/static
-
-      - name: Update snapshots
-        run: |
-          cd src/app/static
-          npx playwright test --update-snapshots --reporter=list
-
-      - uses: stefanzweifel/git-auto-commit-action@v4
-        with:
-          commit_message: Update Snapshots
-          file_pattern: '*.png'
+            - name: Take the label off
+              if: ${{ always() && github.event_name == 'pull_request' }}
+              run: gh api -X DELETE "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels/update-snapshots" || true
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
