@@ -2,7 +2,7 @@ import pytest
 from cryptography.fernet import Fernet
 from pydantic import ValidationError
 
-from app.core.config import Settings
+from app.core.config import REQUIRED_IN_PRODUCTION, Settings
 
 
 def test_defaults_match_the_development_database():
@@ -127,3 +127,36 @@ def test_an_api_does_not_start_with_a_key_that_is_not_a_fernet_key():
     """It fails at the start, not at the first login."""
     with pytest.raises(ValidationError, match="Fernet key"):
         Settings(session_encryption_keys=f"{Fernet.generate_key().decode()},not-a-key")
+
+
+@pytest.fixture
+def deployment(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
+    """Every setting of a deployment, set in the environment as a deployment sets them."""
+    for name in REQUIRED_IN_PRODUCTION:
+        monkeypatch.setenv(f"HINT_{name.upper()}", "https://example.org" if name.endswith("url") else "value")
+    return monkeypatch
+
+
+def test_a_production_api_needs_every_setting_of_a_deployment():
+    """The defaults are for development: they would send a deployment's users to the dev ADR, with no login."""
+    assert Settings().missing_for_production() == [f"HINT_{name.upper()}" for name in REQUIRED_IN_PRODUCTION]
+
+
+def test_a_production_api_with_every_setting_of_a_deployment_is_missing_none(deployment):
+    assert Settings().missing_for_production() == []
+
+
+def test_a_setting_of_a_deployment_that_is_given_the_value_of_its_default_counts_as_set(deployment):
+    deployment.setenv("HINT_ADR_URL", "https://dev.adr.fjelltopp.org/")
+    deployment.setenv("HINT_AUTH0_AUDIENCE", "naomi")
+    assert Settings().missing_for_production() == []
+
+
+def test_a_setting_of_a_deployment_that_is_empty_is_missing(deployment):
+    deployment.setenv("HINT_AUTH0_DOMAIN", "")
+    deployment.setenv("HINT_AUTH0_CLIENT_SECRET", "")
+    assert Settings().missing_for_production() == ["HINT_AUTH0_DOMAIN", "HINT_AUTH0_CLIENT_SECRET"]
+
+
+def test_a_development_api_needs_none_of_the_settings_of_a_deployment():
+    assert Settings(environment="development").missing_for_production() == []

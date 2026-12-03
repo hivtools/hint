@@ -156,10 +156,29 @@ built and pushed by the GitHub actions build, as `ghcr.io/hivtools/hint:<short c
 `ghcr.io/hivtools/hint:<branch>`.
 
 The image listens on port 8080. It is configured with `HINT_*` environment variables (see
-`backend/app/core/config.py` and [backend/README.md](backend/README.md)): at least the database (`HINT_DB_HOST`,
-`HINT_DB_PASSWORD`, ...), `HINT_HINTR_URL`, `HINT_APPLICATION_URL`, Auth0 and the session encryption keys. It expects
-the uploads folder at `/uploads` and hintr's results at `/results`, shared with hintr at the same paths. The deployment
-is in [hint-deploy-azure](https://github.com/hivtools/hint-deploy-azure).
+`backend/app/core/config.py` and [backend/README.md](backend/README.md)). It expects the uploads folder at `/uploads` and
+hintr's results at `/results`, shared with hintr at the same paths. The deployment is in
+[hint-deploy-azure](https://github.com/hivtools/hint-deploy-azure).
+
+The image runs in production unless `HINT_ENVIRONMENT=development`, and in production it does not start unless every
+variable below is set and not empty (the other defaults are for development). The Kotlin app read the same settings from
+the variables in the second column:
+
+| Variable                       | The Kotlin app's variable                           |
+|--------------------------------|-----------------------------------------------------|
+| `HINT_DB_HOST`, `HINT_DB_NAME` | `DB_URL` (`jdbc:postgresql://<host>/<name>`)        |
+| `HINT_DB_PASSWORD`             | `AVENIR_NM_DB_PASSWORD`                             |
+| `HINT_HINTR_URL`               | `HINTR_URL`                                         |
+| `HINT_APPLICATION_URL`         | `APPLICATION_URL`                                   |
+| `HINT_ADR_URL`                 | `ADR_URL` and `OAUTH2_CLIENT_ADR_SERVER_URL` (one address: they are the same in every deployment) |
+| `HINT_AUTH0_DOMAIN`            | `OAUTH2_CLIENT_URL`                                 |
+| `HINT_AUTH0_CLIENT_ID`         | `AVENIR_NM_OAUTH2_CLIENT_ID`                        |
+| `HINT_AUTH0_CLIENT_SECRET`     | `AVENIR_NM_OAUTH2_CLIENT_SECRET`                    |
+| `HINT_AUTH0_AUDIENCE`          | `OAUTH2_CLIENT_AUDIENCE`                            |
+| `HINT_ISSUE_REPORT_URL`        | `AVENIR_NM_ISSUE_REPORT_URL`                        |
+
+With Auth0, `HINT_SESSION_ENCRYPTION_KEYS` must be set too (see "Login and sessions" in
+[backend/README.md](backend/README.md)).
 
 To try a built image with the dev stack's dependencies (`./dev deps`). `./dev image` builds one locally, as `hint`:
 
