@@ -35,6 +35,8 @@ jobs:
                 context: src
                 file: ./Dockerfile
                 push: true
+                labels: |
+                  org.opencontainers.image.revision=${{steps.ci-env.outputs.CI_LONG_SHA}}
                 tags: |
                   ghcr.io/${{env.TAG_GHCR}}:${{steps.ci-env.outputs.CI_SHA}}
                   ghcr.io/${{env.TAG_GHCR}}:${{steps.ci-env.outputs.CI_BRANCH}}
