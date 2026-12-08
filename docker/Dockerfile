@@ -45,4 +45,7 @@ COPY docker/entrypoint.sh /usr/local/bin/hint-entrypoint
 ENV HINT_STATIC_DIR=/static HINT_UPLOAD_DIR=/uploads HINT_RESULTS_DIR=/results
 # It runs as root, so that it can write the files that are already on the mounted shares (non-root: hivtools/hint#1257)
 EXPOSE 8080
+# The git commit of the build, which CI passes, served at GET /meta/version. Last, as it changes on every build.
+ARG GIT_SHA
+ENV HINT_BUILD_COMMIT=$GIT_SHA
 ENTRYPOINT ["/usr/local/bin/hint-entrypoint"]

@@ -160,3 +160,12 @@ def test_a_setting_of_a_deployment_that_is_empty_is_missing(deployment):
 
 def test_a_development_api_needs_none_of_the_settings_of_a_deployment():
     assert Settings(environment="development").missing_for_production() == []
+
+
+def test_the_build_commit_is_read_from_the_environment_and_blank_is_unknown(monkeypatch):
+    assert Settings().build_commit is None
+    monkeypatch.setenv("HINT_BUILD_COMMIT", "5a18156dd282867d486584f1c4300e378d66e808")
+    assert Settings().build_commit == "5a18156dd282867d486584f1c4300e378d66e808"
+    # The image sets it to "" when it was built without the build arg
+    monkeypatch.setenv("HINT_BUILD_COMMIT", "")
+    assert Settings().build_commit is None

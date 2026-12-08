@@ -35,6 +35,12 @@ class Me(BaseModel):
     title: str
 
 
+class BuildVersion(BaseModel):
+    """GET /meta/version"""
+
+    commit: str | None
+
+
 class LoginOptions(CamelModel):
     """GET /login/options: what the login page shows."""
 

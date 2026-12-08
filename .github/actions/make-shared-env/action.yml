@@ -13,6 +13,9 @@ outputs:
   CI_SHA:
     description: "Short SHA of current commit"
     value: ${{ steps.ci-env.outputs.CI_SHA }}
+  CI_LONG_SHA:
+    description: "Full SHA of current commit"
+    value: ${{ steps.ci-env.outputs.CI_LONG_SHA }}
   CI_BRANCH:
     description: "Current branch"
     value: ${{ steps.ci-env.outputs.CI_BRANCH }}
@@ -39,6 +42,7 @@ runs:
           echo "CI_BRANCH=${{ github.ref_name }}" >> $GITHUB_OUTPUT
         fi
         echo "CI_SHA=${long_sha:0:7}" >> $GITHUB_OUTPUT
+        echo "CI_LONG_SHA=${long_sha}" >> $GITHUB_OUTPUT
 
     - uses: actions/setup-node@v4
       with:

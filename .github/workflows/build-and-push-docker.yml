@@ -37,6 +37,10 @@ jobs:
                 push: true
                 cache-from: type=gha
                 cache-to: type=gha,mode=max
+                build-args: |
+                  GIT_SHA=${{steps.ci-env.outputs.CI_LONG_SHA}}
+                labels: |
+                  org.opencontainers.image.revision=${{steps.ci-env.outputs.CI_LONG_SHA}}
                 tags: |
                   ghcr.io/${{env.TAG_GHCR}}:${{steps.ci-env.outputs.CI_SHA}}
                   ghcr.io/${{env.TAG_GHCR}}:${{steps.ci-env.outputs.CI_BRANCH}}

@@ -2,7 +2,7 @@
 
 Every endpoint of the Kotlin app, in the order of the [endpoint index](endpoint-flows.md#endpoint-index). **nginx sends everything to Python now ([D23](#differences-from-kotlin)): what is not ticked answers 404.** Tick `[ ]` to `[x]` in the Ported column when the endpoint is served by Python (a `location` in [proxy/nginx.conf.template](../proxy/nginx.conf.template)) and the regression suite passes through the proxy, or the differences are written down in the Notes column and in [Differences from Kotlin](#differences-from-kotlin). See [proxy/README.md](../proxy/README.md).
 
-100 rows: 98 endpoints of Kotlin (two, `POST /guest/version` and `/internal/whoami`, were added to the list late), and `/me` and `POST /dev-login`, which are new in Python. Flows, hintr calls and Redis use for each are in [endpoint-flows.md](endpoint-flows.md).
+101 rows: 99 endpoints of Kotlin (three, `POST /guest/version`, `/internal/whoami` and `GET /meta/version`, were added to the list late), and `/me` and `POST /dev-login`, which are new in Python. Flows, hintr calls and Redis use for each are in [endpoint-flows.md](endpoint-flows.md).
 
 | Method | Path | What it does | Ported | Notes |
 | --- | --- | --- | --- | --- |
@@ -66,6 +66,7 @@ Every endpoint of the Kotlin app, in the order of the [endpoint index](endpoint-
 | GET | `/chart-data/input-population` | Chart data for the population input | [x] | [D4](#differences-from-kotlin) |
 | POST | `/meta/review-inputs/{iso3}` | Metadata (plot settings) for the review inputs page | [x] | [D3](#differences-from-kotlin), [D4](#differences-from-kotlin), [D6](#differences-from-kotlin). `types` that is not a list is 400 (Kotlin: 500) |
 | GET | `/meta/hintr/version` | hintr, naomi and hint versions (version menu) | [x] | [D5](#differences-from-kotlin) |
+| GET | `/meta/version` | The git commit hint was built from, which the deployment polls after changing the image (hivtools/hint#1270). No login | [x] | Built from `HINT_BUILD_COMMIT`, which docker/Dockerfile sets from the `GIT_SHA` build arg. Also `Cache-Control: no-store` |
 | GET | `/model/options` | Model options form definition for the uploaded files | [x] | [D4](#differences-from-kotlin) |
 | POST | `/model/validate/options` | Validates the chosen model options | [x] | [D3](#differences-from-kotlin), [D4](#differences-from-kotlin), [D6](#differences-from-kotlin) |
 | POST | `/model/run` | Queues a model fit | [x] | [D3](#differences-from-kotlin), [D4](#differences-from-kotlin), [D6](#differences-from-kotlin) |
