@@ -57,4 +57,22 @@ class HintrWakeUpFilterTest {
         // Wake up has not been called
         verify(mockAPIClient, times(2)).wakeUpWorkers()
     }
+
+    @Test
+    fun `wake up endpoint not called when the deploy checks the version`() {
+
+        val mockAPIClient = mock<HintrAPIClient>()
+        val mockProperties = mock<AppProperties> {
+            on { hintrWakeUpInterval } doReturn 1
+        }
+        val sut = HintrWakeUpFilter(mockAPIClient, mockProperties)
+
+        val mockRequest = mock<HttpServletRequest> {
+            on { requestURI } doReturn "/meta/version"
+            on { method } doReturn "GET"
+        }
+        sut.doFilter(mockRequest, mock<HttpServletResponse>(), mock<FilterChain>())
+
+        verify(mockAPIClient, times(0)).wakeUpWorkers()
+    }
 }

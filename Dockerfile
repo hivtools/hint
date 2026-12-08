@@ -18,4 +18,8 @@ RUN mkdir -p /etc/hint
 # Install jq to parse secrets from Avenir Auth server
 RUN apt-get update && apt-get install -y jq
 
+# The git commit this image is built from, served at /meta/version. Set last as it changes on every build.
+ARG GIT_SHA
+ENV GIT_SHA=$GIT_SHA
+
 ENTRYPOINT ["/entrypoint"]
