@@ -35,6 +35,8 @@ jobs:
                 context: src
                 file: ./Dockerfile
                 push: true
+                build-args: |
+                  GIT_SHA=${{steps.ci-env.outputs.CI_LONG_SHA}}
                 labels: |
                   org.opencontainers.image.revision=${{steps.ci-env.outputs.CI_LONG_SHA}}
                 tags: |

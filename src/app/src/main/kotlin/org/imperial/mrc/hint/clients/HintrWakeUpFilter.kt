@@ -25,7 +25,9 @@ class HintrWakeUpFilter(
         "/sitemap.xml",
         "/actuator",
         "/metrics",
-        "/error"
+        "/error",
+        // Polled by the deploy to check which version is running
+        "/meta/version"
     )
 
     override fun shouldNotFilter(request: HttpServletRequest): Boolean {
