@@ -3,7 +3,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
 
 from app.clients.adr_client import create_adr_http_client
@@ -11,7 +11,8 @@ from app.clients.auth0_client import create_auth0_oauth_client
 from app.clients.github_client import create_github_http_client
 from app.clients.hintr_client import create_hintr_http_client
 from app.clients.issue_reporter import create_issue_report_http_client
-from app.core.config import get_settings
+from app.core import schemas
+from app.core.config import SettingsDep, get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging_setup import configure_logging
 from app.core.telemetry import trace_outgoing_calls
@@ -95,3 +96,12 @@ app.include_router(front_end.router)
 @app.get("/version")
 async def version():
     return {"version": VERSION}
+
+
+@app.get("/meta/version")
+async def build_version(settings: SettingsDep, response: Response) -> schemas.SuccessResponse[schemas.BuildVersion]:
+    """The git commit this build was made from (null if it is not known). No login is needed: after it changes the
+    image, the deployment (hint-deploy-azure) polls this until the new commit answers, because the old container may go
+    on answering for a while. no-store, so that no cache answers with an old commit."""
+    response.headers["Cache-Control"] = "no-store"
+    return schemas.success(schemas.BuildVersion(commit=settings.build_commit))

@@ -111,6 +111,10 @@ class Settings(BaseSettings):
     # message, for machines), or "auto": "console" in a terminal and "json" if not (a container, a pipe, a file).
     log_format: LogFormat = "auto"
 
+    # The git commit this build was made from, served at GET /meta/version. The image sets it (docker/Dockerfile, from the
+    # GIT_SHA that CI passes to the build). None when it is not known, e.g. `./dev backend`.
+    build_commit: str | None = None
+
     # Shown in the message for unexpected errors
     application_title: str = "Naomi"
     # Also the user that gets a copy of the project of an error report (POST /error-report)
@@ -149,6 +153,12 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return [user.strip() for user in value.split(",") if user.strip()]
         return value
+
+    @field_validator("build_commit")
+    @classmethod
+    def _blank_build_commit_is_unknown(cls, value: str | None) -> str | None:
+        # A build without the build arg sets the variable to ""
+        return value or None
 
     @field_validator("application_url")
     @classmethod
