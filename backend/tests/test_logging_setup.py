@@ -47,7 +47,7 @@ def configure(level: LogLevel = "INFO", log_format: LogFormat = "console") -> No
 
 
 def lines(capsys) -> list[str]:
-    return [line for line in capsys.readouterr().err.splitlines() if line.strip()]
+    return [line for line in capsys.readouterr().out.splitlines() if line.strip()]
 
 
 def fields(record: logging.LogRecord) -> dict:
@@ -77,7 +77,7 @@ def test_the_traceback_of_what_a_library_logs_is_kept(capsys):
     except ValueError:
         logging.getLogger("some.library").exception("it failed")
 
-    err = capsys.readouterr().err
+    err = capsys.readouterr().out
     assert "it failed" in err
     assert "ValueError: boom" in err
 
@@ -206,7 +206,7 @@ def test_the_traceback_of_what_the_api_logs_is_kept(capsys):
     except ValueError:
         log.exception("it failed", task="t1")
 
-    err = capsys.readouterr().err
+    err = capsys.readouterr().out
     assert "it failed" in err
     assert "task=t1" in err
     assert "ValueError: boom" in err
@@ -220,12 +220,12 @@ def test_an_exception_can_be_given_to_the_call_and_none_is_no_traceback(capsys):
         error = e
 
     log.error("with", exc_info=error)
-    err = capsys.readouterr().err
+    err = capsys.readouterr().out
     assert "ValueError: boom" in err
     assert "exc_info" not in err
 
     log.error("without", exc_info=None)
-    assert "Traceback" not in capsys.readouterr().err
+    assert "Traceback" not in capsys.readouterr().out
 
 
 def test_a_message_with_braces_is_not_a_format(capsys):
@@ -233,6 +233,22 @@ def test_a_message_with_braces_is_not_a_format(capsys):
     log.error("hintr said {not a field}")
     [line] = lines(capsys)
     assert "hintr said {not a field}" in line
+
+
+# ---- The stream
+
+
+@pytest.mark.parametrize("level", ["debug", "info", "warning", "error", "critical"])
+def test_every_level_goes_to_stdout(capsys, level):
+    configure(level="DEBUG")
+
+    getattr(log, level)("hello")
+    logging.getLogger("some.library").log(logging.getLevelNamesMapping()[level.upper()], "from a library")
+
+    captured = capsys.readouterr()
+    assert "hello" in captured.out
+    assert "from a library" in captured.out
+    assert captured.err == ""
 
 
 # ---- The format
@@ -278,7 +294,7 @@ def test_json_has_the_traceback_as_text(capsys):
     assert "ValueError: boom" in json.loads(line)["exception"]
 
 
-def test_auto_is_json_when_stderr_is_not_a_terminal(capsys):
+def test_auto_is_json_when_stdout_is_not_a_terminal(capsys):
     configure(log_format="auto")
     log.info("hello")
     [line] = lines(capsys)
@@ -298,12 +314,12 @@ def test_auto_is_console_in_a_terminal(capsys, monkeypatch):
 def test_console_has_colours_in_a_terminal_and_not_otherwise(capsys, monkeypatch):
     configure()
     log.info("hello")
-    assert "\x1b[" not in capsys.readouterr().err
+    assert "\x1b[" not in capsys.readouterr().out
 
     monkeypatch.setattr("app.core.logging_setup._is_terminal", lambda: True)
     configure()
     log.info("hello")
-    assert "\x1b[" in capsys.readouterr().err
+    assert "\x1b[" in capsys.readouterr().out
 
 
 # ---- The level

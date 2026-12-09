@@ -58,18 +58,20 @@ Field values should be text, numbers, booleans or lists of those (OpenTelemetry 
 A field called `name`, `message`, `args` or another name that Python's `logging` keeps for itself gets an `_` at the
 end (`name_`). Tracebacks never show the values of variables, as they could be what users sent.
 
-`app/core/logging_setup.py` (called when the app starts, in the lifespan of `app/main.py`) sends everything to stderr in one format: what this API logs, and
+`app/core/logging_setup.py` (called when the app starts, in the lifespan of `app/main.py`) sends everything in one format: what this API logs, and
 what the libraries it uses log (uvicorn, httpx, SQLAlchemy...). structlog gives its messages to Python's `logging`, so
-there is one path for all of them, and OpenTelemetry's handler (if it is on) gets each message once.
+there is one path for all of them, and OpenTelemetry's handler (if it is on) gets each message once. Every level goes
+to stdout. Azure App Service labels every stdout line "Informational", so query the `level` of the JSON there
+(`parse_json(ResultDescription).level` in `AppServiceConsoleLogs`).
 
 | Setting           | Values                                             | Default | What it does                              |
 |-------------------|----------------------------------------------------|---------|-------------------------------------------|
 | `HINT_LOG_LEVEL`  | `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`    | `INFO`  | The lowest level that is logged           |
 | `HINT_LOG_FORMAT` | `console`, `json`, `auto`                          | `auto`  | What the logs look like (see below)       |
 
-- `console`: one line for each message, in colour if stderr is a terminal. For reading while you work.
+- `console`: one line for each message, in colour if stdout is a terminal. For reading while you work.
 - `json`: one JSON object for each message. For machines (log collectors, `jq`).
-- `auto`: `console` in a terminal, `json` when stderr is not one (in a container, a pipe or a file).
+- `auto`: `console` in a terminal, `json` when stdout is not one (in a container, a pipe or a file).
 
 ```
 ./dev backend                                  # in a terminal: coloured lines

@@ -107,7 +107,7 @@ class Settings(BaseSettings):
     # The lowest level that is logged, in any case. It applies to what this API logs and to what the libraries it uses
     # log (uvicorn, httpx, SQLAlchemy...).
     log_level: LogLevel = "INFO"
-    # What the logs look like on stderr: "console" (one line for each message, for people), "json" (one object for each
+    # What the logs look like: "console" (one line for each message, for people), "json" (one object for each
     # message, for machines), or "auto": "console" in a terminal and "json" if not (a container, a pipe, a file).
     log_format: LogFormat = "auto"
 
