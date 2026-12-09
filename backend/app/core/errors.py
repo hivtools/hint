@@ -17,13 +17,13 @@ import secrets
 import structlog
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import HTMLResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.config import get_settings
 from app.core.messages import negotiate_language, t
 from app.core.responses import DEFAULT_ERROR, HintResponse
-from app.pages import NOT_FOUND_PAGE
+from app.pages import NOT_FOUND_PAGE, page_html
 from app.utils.byte_limit import MB
 
 log = structlog.get_logger()
@@ -412,7 +412,7 @@ def register_error_handlers(app: FastAPI) -> None:
         if exc.status_code == 404 and "text/html" in request.headers.get("accept", ""):
             # A browser that opens a page that does not exist gets a page that says so. The API's
             # callers ask for JSON, and get JSON
-            return FileResponse(NOT_FOUND_PAGE, status_code=404, media_type="text/html")
+            return HTMLResponse(page_html(NOT_FOUND_PAGE, get_settings().static_dir), status_code=404)
         # Errors FastAPI raises itself (401 from logged_in_user, 404, 405...) get the same shape as all the others
         response = HintResponse.failure(exc.status_code, str(exc.detail)).response()
         response.headers.update(exc.headers or {})

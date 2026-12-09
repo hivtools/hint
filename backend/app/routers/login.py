@@ -20,7 +20,7 @@ from typing import Annotated
 
 import structlog
 from fastapi import APIRouter, Form, Request, Response
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 
 from app.clients.auth0_client import Auth0Token
 from app.core import schemas
@@ -34,7 +34,7 @@ from app.core.session_cookie import (
     set_cookie,
     set_session_cookie,
 )
-from app.pages import LOGIN_PAGE
+from app.pages import LOGIN_PAGE, page_html
 from app.services.auth0_login_service import Auth0LoginDep
 from app.services.users_service import Users, UsersService
 from app.services.web_sessions_service import WebSession, WebSessionsService
@@ -56,10 +56,10 @@ def _login_cookie(settings: Settings) -> str:
 
 
 @router.get("/login")
-async def login_page() -> FileResponse:
+async def login_page(settings: SettingsDep) -> HTMLResponse:
     # The page is the same for everyone: what changes (the buttons, an error) it gets from GET /login/options and from
     # its own address. `no-cache`, as for the page of the app: a deploy that changes it is seen at once.
-    return FileResponse(LOGIN_PAGE, media_type="text/html", headers={"Cache-Control": "no-cache"})
+    return HTMLResponse(page_html(LOGIN_PAGE, settings.static_dir), headers={"Cache-Control": "no-cache"})
 
 
 @router.get("/login/options")

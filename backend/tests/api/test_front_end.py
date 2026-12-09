@@ -5,6 +5,7 @@ from pathlib import Path
 import httpx2
 import pytest
 
+from app.core.config import Settings
 from app.routers.front_end import APP_PAGES
 
 PAGE = "<!DOCTYPE html><html><body><div id=app></div></body></html>"
@@ -141,3 +142,44 @@ async def test_an_api_call_to_a_path_that_does_not_exist_gets_json(anonymous_cli
 
     assert r.status_code == 404
     assert r.json()["status"] == "failure"
+
+
+# ---- The CSS of the login and 404 pages
+
+
+def css_link(page: str) -> str:
+    start = page.index('href="/public/css/app.css')
+    return page[start + len('href="') : page.index('"', start + len('href="'))]
+
+
+async def test_the_login_page_names_the_css_by_its_content(anonymous_client: httpx2.AsyncClient, static_dir: Path):
+    # css/app.css has a fixed name. A browser may keep it without asking again (the Kotlin app sent it with no
+    # Cache-Control too), so the link changes with the content and a new deploy's CSS is not hidden by an old copy
+    first = css_link((await anonymous_client.get("/login")).text)
+    (static_dir / "css" / "app.css").write_text("body { color: red }")
+    second = css_link((await anonymous_client.get("/login")).text)
+
+    assert first.startswith("/public/css/app.css?v=")
+    assert second.startswith("/public/css/app.css?v=")
+    assert first != second
+    assert (await anonymous_client.get(second)).text == "body { color: red }"
+
+
+async def test_without_a_build_the_login_page_links_to_the_css_as_it_is(
+    anonymous_client: httpx2.AsyncClient, settings_overrides: dict, tmp_path: Path
+):
+    settings_overrides["static_dir"] = str(tmp_path / "missing")
+
+    assert css_link((await anonymous_client.get("/login")).text) == "/public/css/app.css"
+
+
+async def test_the_404_page_names_the_css_by_its_content(
+    anonymous_client: httpx2.AsyncClient, static_dir: Path, monkeypatch: pytest.MonkeyPatch
+):
+    # The exception handler cannot use dependencies, so it reads the settings itself
+    monkeypatch.setattr("app.core.errors.get_settings", lambda: Settings(static_dir=str(static_dir)))
+
+    r = await anonymous_client.get("/no-such-page", headers={"Accept": "text/html"})
+
+    assert r.status_code == 404
+    assert css_link(r.text).startswith("/public/css/app.css?v=")
