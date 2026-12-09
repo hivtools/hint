@@ -6,6 +6,8 @@
                  :rowData="data"
                  :grid-options="gridOptions"
                  @grid-ready="onGridReady"
+                 @first-data-rendered="ensureColumnsWideEnough"
+                 @grid-size-changed="ensureColumnsWideEnough"
                  @row-data-updated="handleRowDataChange">
     </ag-grid-vue>
 </template>
@@ -128,7 +130,8 @@ export default defineComponent({
                 columns fill the screen while also being the minWidth to fit all
                 the data inside.
             */
-            event.api.autoSizeAllColumns();
+            // Skip the headers, as autoSizeStrategy does: they wrap, so the cells decide the widths
+            event.api.autoSizeAllColumns(true);
             const columns = event.api.getAllGridColumns();
             const columnLimits = columns.map(col => {
                 return { key: col.getColId(), minWidth: col.getActualWidth() };
@@ -178,6 +181,10 @@ export default defineComponent({
         };
         return {
             onGridReady,
+            // Also called when the rows are first drawn and whenever the grid changes width. At `gridReady` the rows
+            // may not be drawn yet, for example when the table opens again with the data it had: then the columns
+            // only got the width of their contents and the table was narrower than the space it has.
+            ensureColumnsWideEnough,
             handleRowDataChange,
             columnDefs,
             defaultColDef,
