@@ -248,6 +248,21 @@ test("can view input comparison table", async ({ projectPage }) => {
 
     // Table has been updated
     await expect(page.locator("#review-inputs")).toHaveScreenshot("input-comparison-table-anc.png");
+
+    // When I open the barchart and come back to the table
+    await page.getByText("Comparison barchart").click();
+    await expect(page.locator("canvas")).toBeVisible();
+    await page.getByText("Comparison table").click();
+    await expect(page.locator(".ag-root")).toBeVisible();
+
+    // Then the columns still reach the right edge of the table
+    const columnsEndAtTheEdge = () => page.evaluate(() => {
+        const cells = Array.from(document.querySelectorAll(".ag-header-cell"));
+        const lastColumnEnd = Math.max(...cells.map(cell => cell.getBoundingClientRect().right));
+        const tableEnd = document.querySelector(".ag-grid-viewport")!.getBoundingClientRect().right;
+        return lastColumnEnd >= tableEnd - 2;
+    });
+    await expect.poll(columnsEndAtTheEdge).toBe(true);
 });
 
 test("can view population pyramid chart", async ({ projectPage }) => {
