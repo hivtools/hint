@@ -57,7 +57,8 @@ The build writes:
   old file after a deploy. The `.map` files are the source maps.
 - `./dist/index.html`: the page of the app, with the `<script>` and `<link>` tags for the current build. It has
   nothing in it for one user: the app asks `GET /me` who the user is before it starts (`src/app/me.ts`).
-- `./dist/css/app.css`: a copy of the CSS with a fixed name, for the login and 404 pages of the Python API.
+- `./dist/login.html` and `./dist/404.html`: the login page and the page for an address that does not exist, from
+  `./login.html` and `./404.html`. They link `src/scss/style.scss`, so they get the same hashed CSS file as the app.
 - `./dist/favicon.ico` and `./dist/images/`: copies of `./public`.
 
 The type check is `vue-tsc --build`. It checks the projects in `tsconfig.json`, as in a new

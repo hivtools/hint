@@ -124,6 +124,8 @@ plainTest.describe("not logged in", () => {
         await plainExpect(page.locator("#continue-as-guest")).toBeVisible();
         await plainExpect(page.getByRole("button", {name: `Log in as ${TEST_USER}`})).toBeVisible();
         await plainExpect(page.locator('input[type="password"]')).toHaveCount(0);
+        // The page has its styles: the hidden single sign-on button is hidden by Bootstrap's d-none
+        await plainExpect(page.locator("#sso")).toBeHidden();
     });
 
     plainTest("the login page says when a session has expired", async ({page}) => {
@@ -177,5 +179,7 @@ plainTest.describe("not logged in", () => {
 
         plainExpect(response!.status()).toBe(404);
         await plainExpect(page.getByRole("heading", {name: "Page Not Found"})).toBeVisible();
+        // The page has its styles: Bootstrap makes the link a button
+        await plainExpect(page.getByRole("link", {name: "Go to the home page"})).toHaveCSS("display", "inline-block");
     });
 });

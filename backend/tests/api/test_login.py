@@ -67,35 +67,7 @@ async def sessions_in_db(engine: AsyncEngine) -> list[WebSession]:
         return list((await conn.execute(select(WebSession))).all())
 
 
-# ---- The login page
-
-
-async def test_the_login_page_is_one_static_page(browser):
-    r = await browser.get("/login", params={"error": "SessionExpired", "message": "<b>x</b>"})
-
-    assert r.status_code == 200
-    assert r.headers["content-type"].startswith("text/html")
-    assert r.headers["cache-control"] == "no-cache"
-    # Nothing from the query is put in the page by the server
-    assert "<b>x</b>" not in r.text
-    assert 'id="sso-login"' in r.text
-    assert 'action="/dev-login"' in r.text
-    assert "Continue as guest" in r.text
-
-
-async def test_the_login_page_puts_text_from_its_address_in_as_text_never_as_html(browser):
-    # The message of an ended session comes from the query string, so anyone can make a link with any message in it
-    page = (await browser.get("/login")).text
-
-    assert "textContent" in page
-    assert "innerHTML" not in page
-
-
-async def test_the_login_page_has_no_password_form(browser):
-    page = (await browser.get("/login")).text
-
-    assert 'type="password"' not in page
-    assert "/callback/formClient" not in page
+# ---- The options of the login page (the page itself is frontend/login.html)
 
 
 async def test_the_login_options_offer_auth0_when_it_is_set_up(browser, auth0, settings_overrides):

@@ -9,12 +9,14 @@ import https from "node:https";
 
 // How the built files get to the browser
 // --------------------------------------
-// The build writes the files with hashed names to ./dist/assets, and ./dist/index.html with the tags for them. It also
-// copies ./public (the images and the favicon) to ./dist, as it is.
-// The Python API sends ./dist/index.html for the pages of the app (/, /projects, /accessibility, /privacy), and
-// serves ./dist at /public/. The page has nothing in it for one user: the app asks GET /me.
-// The Python API makes the login and 404 pages (backend/app/pages). They use ./dist/css/app.css, which the build
-// writes with a fixed name, and the images at /public/images/.
+// The build writes the files with hashed names to ./dist/assets, and three pages with the tags for them:
+// - ./dist/index.html, the page of the app. The Python API sends it for /, /projects, /accessibility and /privacy. It
+//   has nothing in it for one user: the app asks GET /me.
+// - ./dist/login.html, the login page, for /login. Its script asks GET /login/options what to show.
+// - ./dist/404.html, for a page that does not exist.
+// It also copies ./public (the images and the favicon) to ./dist, as it is. The Python API serves ./dist at /public/.
+// A file with a hash in its name never changes, so the browser keeps it for a year. The pages name the files of their
+// build, so the browser always checks them again (Cache-Control: no-cache).
 
 // The browsers that we support. Vue CLI used this list by default, so it is the same as before.
 // Vite does not read browserslist. browserslist-to-esbuild changes the list to targets such as "chrome151",
@@ -24,12 +26,19 @@ const buildTargets = browserslistToEsbuild(packageJson.browserslist);
 
 // Where the browser finds the files: the build and the dev server both use it. The dev server answers everything under
 // /public/ itself (the code, the images and the favicon from ./public, and Vite's own paths such as /public/@vite/client),
-// and sends everything else to the back end. The login and 404 pages from the back end ask for /public/images/... and
-// /public/css/app.css, so the dev server has them too.
+// and sends everything else to the back end.
 const base = "/public/";
 
-// The pages of the app (vue-router's routes). The Python API sends index.html for each.
-const appPages = new Set(["/", "/projects", "/accessibility", "/privacy"]);
+// The page that the Python API sends for each address: the pages of the app (vue-router's routes) and the login page.
+// The dev server sends the same pages, from the source.
+const pages: Record<string, string> = {
+    "/": "index.html",
+    "/projects": "index.html",
+    "/accessibility": "index.html",
+    "/privacy": "index.html",
+    "/login": "login.html"
+};
+const sourceFile = (name: string) => fileURLToPath(new URL(`./${name}`, import.meta.url));
 
 // The URL of the back end (the Python API of the dev stack) for the dev server. `./dev up` sets it in docker.
 const backendUrl = new URL(process.env.HINT_BACKEND_URL || "http://localhost:8080");
@@ -42,41 +51,9 @@ const packages = (...names: string[]) => {
     return (id: string) => packageFile.test(id) && !/\.(css|scss)($|\?)/.test(id);
 };
 
-const sourceText = (source: string | Uint8Array) =>
-    typeof source === "string" ? source : Buffer.from(source).toString("utf-8");
-
-// Build only. Writes dist/css/app.css, for the login and 404 pages, from the CSS that index.html links to.
-// Vite puts the tags for the entry script, the preloaded chunks and the CSS into index.html.
-const loginPageCss = (): Plugin => ({
-    name: "hint:login-page-css",
-    apply: "build",
-    enforce: "post",
-    generateBundle(_options, bundle) {
-        const html = bundle["index.html"];
-        if (!html || html.type !== "asset") {
-            this.error("The build did not make index.html, so it cannot write css/app.css");
-        }
-        const tags = sourceText(html.source).match(/<script\b[^>]*><\/script>|<link\b[^>]*>/g) || [];
-        if (!tags.some(tag => tag.includes(`src="${base}assets/`))) {
-            this.error("index.html has no script tag for the built entry");
-        }
-        const cssFiles = tags
-            .filter(tag => tag.includes('rel="stylesheet"'))
-            .map(tag => /href="([^"]+)"/.exec(tag)![1].slice(base.length));
-        const css = cssFiles.map(fileName => {
-            const asset = bundle[fileName];
-            if (!asset || asset.type !== "asset") {
-                this.error(`Cannot find the CSS file ${fileName} in the build`);
-            }
-            // The source map comment has a relative URL, which is wrong in the copy.
-            return sourceText(asset.source).replace(/\/\*# sourceMappingURL=[^*]*\*\/\s*$/, "");
-        });
-        this.emitFile({type: "asset", fileName: "css/app.css", source: css.join("\n")});
-    }
-});
-
-// Gets a page from the back end with the browser's headers (and so its cookies), as it is. Only the login page
-// (from the Python API) comes this way: redirects (for example to Auth0) and errors go back to the browser as they are.
+// Gets a page from the back end with the browser's headers (and so its cookies), as it is: the addresses that redirect
+// (for example /oauth2 to Auth0) go back to the browser as they are. For a page that does not exist, the dev server
+// sends ./404.html itself: the back end's copy is the built one, whose files the dev server does not have.
 const sendBackendPage = (server: ViteDevServer, req: IncomingMessage, res: ServerResponse) => {
     const url = req.url || "/";
     const client = backendUrl.protocol === "https:" ? https : http;
@@ -84,6 +61,15 @@ const sendBackendPage = (server: ViteDevServer, req: IncomingMessage, res: Serve
         method: "GET",
         headers: req.headers
     }, backendRes => {
+        if (backendRes.statusCode === 404) {
+            backendRes.resume();
+            sendPage(server, req, res, "404.html", 404).catch(error => {
+                server.config.logger.error(`Cannot send 404.html: ${error}`);
+                res.statusCode = 404;
+                res.end();
+            });
+            return;
+        }
         res.writeHead(backendRes.statusCode || 502, backendRes.headers);
         backendRes.pipe(res);
     });
@@ -96,26 +82,20 @@ const sendBackendPage = (server: ViteDevServer, req: IncomingMessage, res: Serve
     backendReq.end();
 };
 
-// The page of the app, from ./index.html, with the dev entry, as the Python API sends the built copy
-const sendAppPage = async (server: ViteDevServer, req: IncomingMessage, res: ServerResponse) => {
-    const html = readFileSync(fileURLToPath(new URL("./index.html", import.meta.url)), "utf-8");
+// A page from the source (./index.html, ./login.html or ./404.html), with the dev entries, as the Python API sends the
+// built copy
+const sendPage = async (server: ViteDevServer, req: IncomingMessage, res: ServerResponse, name: string,
+                        statusCode = 200) => {
+    const html = readFileSync(sourceFile(name), "utf-8");
     const page = await server.transformIndexHtml(req.url || "/", html);
+    res.statusCode = statusCode;
     res.setHeader("Content-Type", "text/html");
     res.setHeader("Cache-Control", "no-cache");
     res.end(page);
 };
 
-// The login and 404 pages use /public/css/app.css. The dev server makes it from the source,
-// so that these pages have their styles before the first `npm run build`.
-const sendLoginCss = async (server: ViteDevServer, res: ServerResponse) => {
-    const css = await server.ssrLoadModule("/src/scss/style.scss?inline");
-    res.setHeader("Content-Type", "text/css");
-    res.end(css.default);
-};
-
-// Dev server only. Sends the page of the app itself (with hot reload) and /public/css/app.css, and gets the other pages
-// (login) from the back end. Vite answers the other requests under /public/, and the proxy below sends the rest to the
-// back end.
+// Dev server only. Sends the pages itself (with hot reload), and gets the other addresses that a browser opens from the
+// back end. Vite answers the other requests under /public/, and the proxy below sends the rest to the back end.
 const devPages = (): Plugin => ({
     name: "hint:dev-pages",
     apply: "serve",
@@ -124,12 +104,10 @@ const devPages = (): Plugin => ({
             const path = (req.url || "/").split("?")[0];
             if (req.method !== "GET") {
                 next();
-            } else if (path === `${base}css/app.css`) {
-                sendLoginCss(server, res).catch(next);
             } else if (path.startsWith(base)) {
                 next();
-            } else if (appPages.has(path)) {
-                sendAppPage(server, req, res).catch(next);
+            } else if (path in pages) {
+                sendPage(server, req, res, pages[path]).catch(next);
             } else if ((req.headers.accept || "").includes("text/html")) {
                 sendBackendPage(server, req, res);
             } else {
@@ -145,7 +123,6 @@ export default defineConfig({
         vue(),
         // Adds the Vue DevTools to the dev server. It does nothing in the build.
         vueDevTools(),
-        loginPageCss(),
         devPages()
     ],
     resolve: {
@@ -168,6 +145,12 @@ export default defineConfig({
         cssTarget: buildTargets,
         sourcemap: true,
         rolldownOptions: {
+            // The pages. Each is written to ./dist with the tags of its files
+            input: {
+                index: sourceFile("index.html"),
+                login: sourceFile("login.html"),
+                notFound: sourceFile("404.html")
+            },
             output: {
                 codeSplitting: {
                     // Each group puts libraries in a chunk of their own, with a fixed name and no code of ours.
