@@ -1,24 +1,26 @@
-"""The Vue app itself: its one HTML page, and the files the build makes, at /public/.
+"""The front end: its HTML pages, and the files the build makes, at /public/.
 
 The front-end build (`./dev build`) writes everything to one folder, `static_dir`:
 
-- `index.html`: the page of the app. It has nothing in it but the tags that load the built JavaScript and CSS. It is the
-  same for every user: the app asks GET /me who the user is when it starts.
+- The pages, which have the tags that load their built JavaScript and CSS. Each is the same for every user:
+  - `index.html`, the page of the app. The app asks GET /me who the user is when it starts.
+  - `login.html`, the login page. Its script asks GET /login/options what to show.
+  - `404.html`, for a page that does not exist. app/core/errors.py sends it, with the status 404.
 - `assets/`: the JavaScript and CSS, with a hash of their contents in their names (`index-B0MUkABj.js`).
-- files with fixed names: `images/`, `favicon.ico`, and `css/app.css` (the CSS of the server-side pages).
+- files with fixed names: `images/` and `favicon.ico`.
 
 Two kinds of route serve them:
 
-- `public_file`, `GET /public/{path}`: any file of the build, as it is. This is what the page's tags, and the images in
-  it, ask for.
-- `app_page`, for each route of the app (`/`, `/projects`, `/accessibility`, `/privacy`): always `index.html`. The app
-  is a single page app, and vue-router reads the address and shows the right view in the browser. `/projects` is not a
-  file, but the browser asks the server for it when the user reloads the page or opens a link or bookmark to it, so the
-  server must answer with the page.
+- `public_file`, `GET /public/{path}`: any file of the build, as it is. This is what the pages' tags, and the images in
+  them, ask for.
+- A page route for each address in `PAGES`. Each route of the app (`/`, `/projects`, `/accessibility`, `/privacy`) is
+  always `index.html`: the app is a single page app, and vue-router reads the address and shows the right view in the
+  browser. `/projects` is not a file, but the browser asks the server for it when the user reloads the page or opens a
+  link or bookmark to it, so the server must answer with the page. `/login` is `login.html`.
 
 How long the browser may keep each, without asking the server again:
 
-- The page: `no-cache`. The browser may keep it, but must ask each time whether it has changed (a 304 if not, thanks to
+- A page: `no-cache`. The browser may keep it, but must ask each time whether it has changed (a 304 if not, thanks to
   the ETag). The page names the hashed files of one build. A page kept from before a deploy would ask for files that a
   new deploy no longer has, and the app would not start.
 - `assets/`: a year, and not even on a reload (`immutable`). A new build gives a changed file a new name, so a kept
@@ -35,12 +37,14 @@ from fastapi import APIRouter, Request, Response
 from fastapi.responses import PlainTextResponse
 from starlette.staticfiles import StaticFiles
 
-from app.core.config import SettingsDep
+from app.core.config import Settings, SettingsDep
 
 router = APIRouter(tags=["pages"], include_in_schema=False)
 
 # vue-router's routes (frontend/src/app/router.ts). Add a route there, add it here
 APP_PAGES = ["/", "/projects", "/accessibility", "/privacy"]
+# The page of the build that each address gets. frontend/vite.config.ts has the same list for the dev server
+PAGES = {**dict.fromkeys(APP_PAGES, "index.html"), "/login": "login.html"}
 PAGE_CACHE_CONTROL = "no-cache"
 HASHED_ASSET_CACHE_CONTROL = "public, max-age=31536000, immutable"
 
@@ -62,19 +66,26 @@ async def public_file(path: str, request: Request, settings: SettingsDep) -> Res
     return response
 
 
-async def app_page(request: Request, settings: SettingsDep) -> Response:
-    """The page of the app, the same for every route (see the top of this file)."""
-    if not (Path(settings.static_dir) / "index.html").is_file():
+async def built_page(name: str, request: Request, settings: Settings) -> Response:
+    """A page of the build (see the top of this file)."""
+    if not (Path(settings.static_dir) / name).is_file():
         # Only in development, before the first build: a deployed image has the built files
         return PlainTextResponse(
             "The front end has not been built. Use the Vite dev server (http://localhost:5173, from `./dev up`), "
             "or run `./dev build`.",
             status_code=503,
         )
-    response = await _files(settings.static_dir).get_response("index.html", request.scope)
+    response = await _files(settings.static_dir).get_response(name, request.scope)
     response.headers["Cache-Control"] = PAGE_CACHE_CONTROL
     return response
 
 
-for page in APP_PAGES:
-    router.add_api_route(page, app_page, methods=["GET", "HEAD"])
+def _page_route(name: str):
+    async def page(request: Request, settings: SettingsDep) -> Response:
+        return await built_page(name, request, settings)
+
+    return page
+
+
+for path, page_name in PAGES.items():
+    router.add_api_route(path, _page_route(page_name), methods=["GET", "HEAD"])

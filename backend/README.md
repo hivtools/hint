@@ -26,7 +26,6 @@ app/db/              engine and session (database.py), SQLAlchemy tables (models
                      hint-db migrations (hivtools/hint-db)
 app/utils/           small helpers: the clock (in one place so the tests can move it), the encryption of the Auth0
                      access tokens, new ids, zip reading, byte limits, HTTP streams
-app/pages/           the login page and the 404 page (static files; the app's own page is the front-end build)
 app/clients/         the HTTP services this API calls: hintr, ADR, GitHub and Auth0
 app/storage/         the files on the share: the uploads this API writes, and the results hintr writes
 app/services/        the rules that combine repositories, storage and clients (e.g. taking in an input file; every step

@@ -13,17 +13,17 @@ app/db/database.py). A change to a version's files is saved at once, so it stays
 """
 
 import secrets
+from pathlib import Path
 
 import structlog
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, PlainTextResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.config import get_settings
 from app.core.messages import negotiate_language, t
 from app.core.responses import DEFAULT_ERROR, HintResponse
-from app.pages import NOT_FOUND_PAGE
 from app.utils.byte_limit import MB
 
 log = structlog.get_logger()
@@ -406,13 +406,23 @@ def unexpected_error(request: Request, status_code: int, reason: str, exc_info: 
     return HintResponse.failure(status_code, detail).response()
 
 
+def _not_found_page() -> Response:
+    """The page of the front-end build for a page that does not exist (see app/routers/front_end.py). Exception
+    handlers cannot use dependencies, so the settings are read here."""
+    page = Path(get_settings().static_dir) / "404.html"
+    if not page.is_file():
+        # Only in development, before the first build
+        return PlainTextResponse("Page not found", status_code=404)
+    return FileResponse(page, status_code=404, media_type="text/html", headers={"Cache-Control": "no-cache"})
+
+
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request: Request, exc: StarletteHTTPException) -> Response:
         if exc.status_code == 404 and "text/html" in request.headers.get("accept", ""):
             # A browser that opens a page that does not exist gets a page that says so. The API's
             # callers ask for JSON, and get JSON
-            return FileResponse(NOT_FOUND_PAGE, status_code=404, media_type="text/html")
+            return _not_found_page()
         # Errors FastAPI raises itself (401 from logged_in_user, 404, 405...) get the same shape as all the others
         response = HintResponse.failure(exc.status_code, str(exc.detail)).response()
         response.headers.update(exc.headers or {})

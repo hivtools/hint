@@ -2,13 +2,15 @@
 <html lang="en" class="plain-page-root">
 <head>
     <title>Login</title>
-    <link rel="shortcut icon" href="/public/favicon.ico"/>
+    <link rel="shortcut icon" href="/favicon.ico"/>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
-    <!-- The front-end build writes app.css (a fixed name) for this page. See frontend/vite.config.ts. -->
-    <link href="/public/css/app.css" rel="stylesheet">
+    <link href="/src/scss/style.scss" rel="stylesheet">
     <!--
-        The same file for everyone (served by app/routers/login.py). The script fills in what changes:
+        The login page. The build writes it to dist/login.html, with the link to the built CSS, and the Python API sends
+        that copy for /login (backend/app/routers/front_end.py). The dev server sends this file. Paths that start with
+        / are of ./public (/images/...) or of the source (/src/...): the build and the dev server put them under /public/.
+        It is the same file for everyone. The script fills in what changes:
         - from GET /login/options: the title, and either the single sign-on button or (in development) a button for
           each dev user;
         - from this page's address: the message of an ended session (?error=SessionExpired&message=..., sent by the
@@ -66,7 +68,7 @@
 <body class="login-page plain-page">
     <main class="plain-page-main">
         <a class="plain-page-logo" href="https://www.unaids.org" target="_blank" rel="noopener">
-            <img src="/public/images/unaids_logo.png" alt="UNAIDS"/>
+            <img src="/images/unaids_logo.png" alt="UNAIDS"/>
         </a>
         <div id="app" class="plain-page-card">
             <h1 id="app-title"></h1>
@@ -90,11 +92,11 @@
     <footer class="plain-page-footer">
         <h2 id="partners" class="partners-label">Our partners</h2>
         <div class="partner-logos">
-            <a href="https://www.fjelltopp.org" target="_blank" rel="noopener"><img src="/public/images/fjelltopp_logo.png" alt="Fjelltopp"/></a>
-            <a href="https://www.imperial.ac.uk" target="_blank" rel="noopener"><img src="/public/images/imperial_logo.png" alt="Imperial College London"/></a>
-            <a href="https://github.com/reside-ic" target="_blank" rel="noopener"><img src="/public/images/reside_logo.png" alt="RESIDE"/></a>
-            <a href="https://www.avenirhealth.org" target="_blank" rel="noopener"><img src="/public/images/avenir_logo.png" alt="Avenir Health"/></a>
-            <a href="https://www.washington.edu" target="_blank" rel="noopener"><img src="/public/images/uw_logo.png" alt="University of Washington"/></a>
+            <a href="https://www.fjelltopp.org" target="_blank" rel="noopener"><img src="/images/fjelltopp_logo.png" alt="Fjelltopp"/></a>
+            <a href="https://www.imperial.ac.uk" target="_blank" rel="noopener"><img src="/images/imperial_logo.png" alt="Imperial College London"/></a>
+            <a href="https://github.com/reside-ic" target="_blank" rel="noopener"><img src="/images/reside_logo.png" alt="RESIDE"/></a>
+            <a href="https://www.avenirhealth.org" target="_blank" rel="noopener"><img src="/images/avenir_logo.png" alt="Avenir Health"/></a>
+            <a href="https://www.washington.edu" target="_blank" rel="noopener"><img src="/images/uw_logo.png" alt="University of Washington"/></a>
         </div>
         <nav class="footer-links" aria-label="Footer">
             <ul>

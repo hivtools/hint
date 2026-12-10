@@ -1,23 +1,29 @@
-"""The page of the Vue app, and the built files at /public/ (app/routers/front_end.py)."""
+"""The pages of the front end, and the built files at /public/ (app/routers/front_end.py), and the 404 page
+(app/core/errors.py)."""
 
 from pathlib import Path
 
 import httpx2
 import pytest
 
+from app.core.config import Settings
 from app.routers.front_end import APP_PAGES
 
 PAGE = "<!DOCTYPE html><html><body><div id=app></div></body></html>"
+LOGIN_PAGE = "<!DOCTYPE html><html><body><h1 id=app-title></h1></body></html>"
+NOT_FOUND_PAGE = "<!DOCTYPE html><html><body><h1>Page Not Found</h1></body></html>"
 
 
 @pytest.fixture
 def static_dir(tmp_path: Path, settings_overrides: dict) -> Path:
     """A built front end, as `./dev build` leaves it."""
     (tmp_path / "index.html").write_text(PAGE)
+    (tmp_path / "login.html").write_text(LOGIN_PAGE)
+    (tmp_path / "404.html").write_text(NOT_FOUND_PAGE)
     (tmp_path / "assets").mkdir()
     (tmp_path / "assets" / "index-abc123.js").write_text("console.log(1)")
-    (tmp_path / "css").mkdir()
-    (tmp_path / "css" / "app.css").write_text("body {}")
+    (tmp_path / "images").mkdir()
+    (tmp_path / "images" / "logo.png").write_bytes(b"\x89PNG")
     (tmp_path / "favicon.ico").write_bytes(b"\x00\x00\x01\x00")
     settings_overrides["static_dir"] = str(tmp_path)
     return tmp_path
@@ -52,6 +58,15 @@ async def test_an_unchanged_page_is_a_304(anonymous_client: httpx2.AsyncClient, 
     assert r.headers["cache-control"] == "no-cache"
 
 
+async def test_the_login_page_is_the_built_login_page(anonymous_client: httpx2.AsyncClient, static_dir: Path):
+    r = await anonymous_client.get("/login", params={"error": "SessionExpired", "message": "<b>x</b>"})
+
+    assert r.status_code == 200
+    assert r.text == LOGIN_PAGE
+    assert r.headers["content-type"].startswith("text/html")
+    assert r.headers["cache-control"] == "no-cache"
+
+
 async def test_the_page_answers_head(anonymous_client: httpx2.AsyncClient, static_dir: Path):
     r = await anonymous_client.head("/")
 
@@ -79,7 +94,7 @@ async def test_hashed_assets_are_kept_for_a_year(anonymous_client: httpx2.AsyncC
     assert "javascript" in r.headers["content-type"]
 
 
-@pytest.mark.parametrize("path", ["/public/css/app.css", "/public/favicon.ico", "/public/index.html"])
+@pytest.mark.parametrize("path", ["/public/images/logo.png", "/public/favicon.ico", "/public/index.html"])
 async def test_files_with_fixed_names_get_no_cache_control(
     anonymous_client: httpx2.AsyncClient, static_dir: Path, path: str
 ):
@@ -121,17 +136,39 @@ async def test_the_built_files_are_gzipped(anonymous_client: httpx2.AsyncClient,
 
 
 async def test_small_files_are_not_gzipped(anonymous_client: httpx2.AsyncClient, static_dir: Path):
-    r = await anonymous_client.get("/public/css/app.css", headers={"Accept-Encoding": "gzip"})
+    r = await anonymous_client.get("/public/favicon.ico", headers={"Accept-Encoding": "gzip"})
 
     assert "content-encoding" not in r.headers
 
 
-async def test_a_browser_that_opens_a_page_that_does_not_exist_gets_the_404_page(anonymous_client: httpx2.AsyncClient):
+@pytest.fixture
+def errors_static_dir(static_dir: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The built front end, for the error handlers: they cannot use dependencies, so they read the settings
+    themselves."""
+    monkeypatch.setattr("app.core.errors.get_settings", lambda: Settings(static_dir=str(static_dir)))
+    return static_dir
+
+
+async def test_a_browser_that_opens_a_page_that_does_not_exist_gets_the_404_page(
+    anonymous_client: httpx2.AsyncClient, errors_static_dir: Path
+):
     r = await anonymous_client.get("/no-such-page", headers={"Accept": "text/html,application/xhtml+xml,*/*;q=0.8"})
 
     assert r.status_code == 404
     assert r.headers["content-type"].startswith("text/html")
-    assert "<h1>Page Not Found</h1>" in r.text
+    assert r.headers["cache-control"] == "no-cache"
+    assert r.text == NOT_FOUND_PAGE
+
+
+async def test_without_a_build_the_404_page_is_text(
+    anonymous_client: httpx2.AsyncClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr("app.core.errors.get_settings", lambda: Settings(static_dir=str(tmp_path / "missing")))
+
+    r = await anonymous_client.get("/no-such-page", headers={"Accept": "text/html"})
+
+    assert r.status_code == 404
+    assert r.text == "Page not found"
 
 
 @pytest.mark.parametrize("path", ["/no-such-page", "/sso", "/adr/key", "/metrics", "/callback/formClient"])

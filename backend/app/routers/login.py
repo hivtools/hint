@@ -1,6 +1,7 @@
 """Logging in and out: everything the browser sees of it. docs/login-and-sessions.md has diagrams of the flows.
 
-- `GET /login`: the login page, a static file (app/pages/login.html). It asks `GET /login/options` what to show:
+- `GET /login` is the login page of the front-end build (frontend/login.html, sent by app/routers/front_end.py). It
+  asks `GET /login/options` what to show:
   deployed, the Auth0 (single sign-on) button; in development, one button for each user in `HINT_DEV_USERS` instead
   (`POST /dev-login`). There is no password login (D11).
 - `GET /oauth2` and `GET /register` start a login (or sign up) with Auth0, and `GET /callback/oauth2Client` is where
@@ -20,7 +21,7 @@ from typing import Annotated
 
 import structlog
 from fastapi import APIRouter, Form, Request, Response
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import RedirectResponse
 
 from app.clients.auth0_client import Auth0Token
 from app.core import schemas
@@ -34,7 +35,6 @@ from app.core.session_cookie import (
     set_cookie,
     set_session_cookie,
 )
-from app.pages import LOGIN_PAGE
 from app.services.auth0_login_service import Auth0LoginDep
 from app.services.users_service import Users, UsersService
 from app.services.web_sessions_service import WebSession, WebSessionsService
@@ -53,13 +53,6 @@ def _login_cookie(settings: Settings) -> str:
     `/` and no `Domain`: another site under the same domain cannot set it. The dev stack is on http, which cannot have
     the prefix."""
     return "__Host-hint_login" if settings.secure_cookies else "hint_login"
-
-
-@router.get("/login")
-async def login_page() -> FileResponse:
-    # The page is the same for everyone: what changes (the buttons, an error) it gets from GET /login/options and from
-    # its own address. `no-cache`, as for the page of the app: a deploy that changes it is seen at once.
-    return FileResponse(LOGIN_PAGE, media_type="text/html", headers={"Cache-Control": "no-cache"})
 
 
 @router.get("/login/options")
