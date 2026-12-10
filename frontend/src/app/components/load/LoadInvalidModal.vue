@@ -44,6 +44,7 @@
 <script lang="ts">
 import {defineComponent} from "vue"
 import Modal from "../Modal.vue";
+import {reloadPage} from "@/app/leavePage";
 import {mapActionByName, mapGetterByName, mapStateProp, mapStateProps} from "@/app/utils";
 import type {RootState} from "@/app/root";
 import type {ProjectsState} from "@/app/store/projects/projects";
@@ -69,7 +70,7 @@ export default defineComponent({
         loadVersion: mapActionByName("projects", "loadVersion"),
         retryLoad() {
             if (this.isGuest) {
-                location.reload();
+                reloadPage();
             } else {
                 const versionId = this.currentVersion!.id;
                 const projectId = this.currentProject!.id;
