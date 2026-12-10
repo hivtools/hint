@@ -48,6 +48,7 @@ from app.core.errors import (
 )
 from app.core.messages import negotiate_language, t
 from app.core.responses import HintResponse
+from app.core.telemetry import redact_url
 from app.utils.byte_limit import MB, TooMuchData, within_limit_async
 from app.utils.http_streams import read_in_thread
 
@@ -143,20 +144,20 @@ def adr_authorization(settings: Settings, access_token: str | None) -> SecretStr
     return None
 
 
-def _not_json(status_code: int, body: bytes, language: str) -> HintResponse:
+def _not_json(status_code: int, body: bytes, language: str, logger: Any) -> HintResponse:
     text = body.decode("utf-8", errors="replace")
     # A gateway that cannot reach ADR answers with an HTML page. The page says what went wrong.
     if "504 Gateway Time-out" in text:
-        log.error("ADR request timed out")
+        logger.error("ADR request timed out")
         return HintResponse.failure(504, t("adrTimeout", language))
     if "502 Bad Gateway" in text:
-        log.error("ADR gateway failed")
+        logger.error("ADR gateway failed")
         return HintResponse.failure(502, t("adrBadGateway", language))
-    log.error("ADR answered with something that is not JSON", status=status_code)
+    logger.error("ADR answered with something that is not JSON", status=status_code)
     return HintResponse.failure(500, t("unparseableResponse", language))
 
 
-def adr_answer(status_code: int, body: bytes, language: str = "en") -> HintResponse:
+def adr_answer(status_code: int, body: bytes, language: str = "en", **context: str) -> HintResponse:
     """Turns the answer of ADR into an answer in the format of this API.
 
     - If the body is in the format of CKAN (it has `success`), a success gives the `result`. A failure gives status 500,
@@ -165,10 +166,13 @@ def adr_answer(status_code: int, body: bytes, language: str = "en") -> HintRespo
       a failure that has the JSON as its message.
     - If the body is not JSON, it is a failure. A gateway that is down gives an HTML page. For a 504 and a 502, the
       failure has its own message.
+
+    A failure is logged with `context`: which call it was (`action`, `url`), so that the log says what failed.
     """
+    logger = log.bind(**context)
     is_json, parsed = parse_json(body)
     if not is_json:
-        return _not_json(status_code, body, language)
+        return _not_json(status_code, body, language, logger)
 
     status = hint_status(status_code)
     if isinstance(parsed, dict) and "status" in parsed:
@@ -178,13 +182,14 @@ def adr_answer(status_code: int, body: bytes, language: str = "en") -> HintRespo
             return HintResponse.success(parsed.get("result"))
         # A failure with no message (a KeyError here) is an error that this API does not expect, so it is a 500.
         message = parsed["error"]["message"]
-        # Do not log the message. It can have the name of a person in it (see "Personal data" in the README).
-        log.error("ADR failed", status=status_code)
+        # Do not log the message. It can have the name of a person in it (see "Personal data" in the README). Its type
+        # ("Not Found Error", "Authorization Error"...) is CKAN's name for the kind of failure.
+        logger.error("ADR failed", status=status_code, error_type=parsed["error"].get("__type"))
         return HintResponse.failure(500, str(message), "ADR_ERROR")
     if status < 400:
         return HintResponse.success(parsed)
     message = parsed if isinstance(parsed, str) else json.dumps(parsed)
-    log.error("ADR failed", status=status_code)
+    logger.error("ADR failed", status=status_code)
     return HintResponse.failure(status, message)
 
 
@@ -424,7 +429,8 @@ class AdrClient:
             # The log has the message of the library. It has the address and has no headers.
             log.exception("No response from ADR", action=action)
             return HintResponse.failure(500, t("noResponse", self._language))
-        return adr_answer(r.status_code, r.content, self._language)
+        # The address as httpx logs it, with its secrets redacted. It has ids, and nothing that a user typed
+        return adr_answer(r.status_code, r.content, self._language, action=action, url=redact_url(str(request.url)))
 
     def _authorization_header(self) -> dict[str, str]:
         """The header that makes a call as the user. Raises `NoAdrCredentialsError` if there is no credential, so that

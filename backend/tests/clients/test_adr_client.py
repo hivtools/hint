@@ -192,6 +192,31 @@ async def test_a_call_that_gets_no_answer_is_a_failure_and_does_not_log_the_cred
     assert [r.getMessage() for r in caplog.records if r.levelno == logging.ERROR] == ["No response from ADR"]
 
 
+async def test_a_failure_of_ckan_is_logged_with_the_call_and_the_type_of_error_but_not_the_message(client, adr, caplog):
+    # The message of CKAN can have the name of a person in it, so it is not logged
+    adr.fail("package_show", ckan_error(404, "Not found: Jane Doe", "Not Found Error"))
+
+    await client.dataset("d-gone")
+
+    [record] = [r for r in caplog.records if r.levelno == logging.ERROR]
+    assert record.getMessage() == "ADR failed"
+    assert record.action == "package_show"
+    assert record.status == 404
+    assert record.error_type == "Not Found Error"
+    assert record.url.endswith("/api/3/action/package_show?id=d-gone")
+    assert "Jane Doe" not in caplog.text
+
+
+async def test_an_answer_that_is_not_json_is_logged_with_the_call(client, adr, caplog):
+    adr.fail("package_show", httpx2.Response(502, text="<html>Bad gateway</html>"))
+
+    await client.dataset("d")
+
+    [record] = [r for r in caplog.records if r.levelno == logging.ERROR]
+    assert record.action == "package_show"
+    assert record.url.endswith("package_show?id=d")
+
+
 async def test_the_failure_is_in_the_language_of_the_request(adr):
     adr.fail_to_connect("package_show", httpx2.ConnectError("connection refused"))
 
