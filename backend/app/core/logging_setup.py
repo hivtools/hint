@@ -7,12 +7,6 @@ module. The libraries that the API uses (uvicorn, httpx, SQLAlchemy) also use `l
                 +--> root logger --+--> our handler --> stdout (console or JSON)
     library ----+                  \\--> OpenTelemetry handler (if it is on)
 
-Stream
-------
-Every message goes to stdout, whatever its level, as a container's event stream usually does. Azure App Service keeps
-each line with the level of its stream (stdout is "Informational", stderr "Error"), so there the real level is the
-`level` of the JSON of the line. stderr is left for what Python itself writes when it fails, outside of the logging.
-
 Format
 ------
 `HINT_LOG_FORMAT` selects what our handler writes:

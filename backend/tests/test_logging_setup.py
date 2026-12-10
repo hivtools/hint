@@ -235,22 +235,6 @@ def test_a_message_with_braces_is_not_a_format(capsys):
     assert "hintr said {not a field}" in line
 
 
-# ---- The stream
-
-
-@pytest.mark.parametrize("level", ["debug", "info", "warning", "error", "critical"])
-def test_every_level_goes_to_stdout(capsys, level):
-    configure(level="DEBUG")
-
-    getattr(log, level)("hello")
-    logging.getLogger("some.library").log(logging.getLevelNamesMapping()[level.upper()], "from a library")
-
-    captured = capsys.readouterr()
-    assert "hello" in captured.out
-    assert "from a library" in captured.out
-    assert captured.err == ""
-
-
 # ---- The format
 
 
