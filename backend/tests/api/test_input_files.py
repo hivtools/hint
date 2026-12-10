@@ -767,6 +767,22 @@ async def test_a_file_from_adr_keeps_its_url(on_a_version, engine, version_id):
     assert (await version_files(engine, version_id))["pjnz"] == ("pjnz123", "renamed.PJNZ", True, "http://x/y")
 
 
+async def test_a_file_sent_with_only_its_hash_and_name_is_not_from_adr(on_a_version, engine, version_id):
+    # After loading a project from an output zip, the Vue app sends each file with only its hash and name
+    # (constructRehydrateProjectState in frontend/src/app/utils.ts)
+    await add_files(engine, version_id, "pjnz")
+    r = await on_a_version.post("/session/files", json={"pjnz": {"hash": "pjnz123", "filename": "pjnz.pjnz"}})
+
+    assert r.status_code == 200
+    assert r.json()["data"]["pjnz"] == {
+        "hash": "pjnz123",
+        "filename": "pjnz.pjnz",
+        "fromAdr": False,
+        "resource_url": None,
+    }
+    assert (await version_files(engine, version_id))["pjnz"] == ("pjnz123", "pjnz.pjnz", False, None)
+
+
 async def test_an_empty_map_removes_all_the_files(on_a_version, engine, version_id):
     await add_files(engine, version_id, "pjnz", "shape")
     r = await on_a_version.post("/session/files", json={})

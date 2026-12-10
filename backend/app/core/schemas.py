@@ -110,7 +110,8 @@ class FileType(StrEnum):
 class VersionFile(CamelModel):
     hash: str
     filename: str
-    from_adr: bool
+    # The Vue app leaves it out for the files of a project loaded from an output zip: they are on the share, not from ADR
+    from_adr: bool = False
     resource_url: str | None = Field(default=None, alias="resource_url")
 
 
