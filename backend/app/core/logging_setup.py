@@ -4,16 +4,16 @@ The API logs with structlog (`log = structlog.get_logger()`). structlog gives ea
 module. The libraries that the API uses (uvicorn, httpx, SQLAlchemy) also use `logging`. So all messages follow one path:
 
     structlog --+
-                +--> root logger --+--> our handler --> stderr (console or JSON)
+                +--> root logger --+--> our handler --> stdout (console or JSON)
     library ----+                  \\--> OpenTelemetry handler (if it is on)
 
 Format
 ------
-`HINT_LOG_FORMAT` selects what our handler writes to stderr:
+`HINT_LOG_FORMAT` selects what our handler writes:
 
-- `console`: one line for each message, with colours if stderr is a terminal. For people.
+- `console`: one line for each message, with colours if stdout is a terminal. For people.
 - `json`: one JSON object for each message. For machines (log collectors, `jq`).
-- `auto` (the default): `console` if stderr is a terminal, if not `json`.
+- `auto` (the default): `console` if stdout is a terminal, if not `json`.
 
 A call such as `log.info("Cloning project", project=3, users=["a@b.c"])` has the message "Cloning project". The keyword
 arguments (`project`, `users`) are the fields of the message. In JSON they are fields of the object. In OpenTelemetry
@@ -43,12 +43,12 @@ RESERVED_FIELDS = frozenset(logging.LogRecord("", 0, "", 0, "", (), None).__dict
 
 
 class LogHandler(logging.StreamHandler):
-    """The handler that writes to stderr. It has its own class, to find it and replace it when the logging is set up
+    """The handler that writes to stdout. It has its own class, to find it and replace it when the logging is set up
     again."""
 
 
 def _is_terminal() -> bool:
-    return sys.stderr.isatty()
+    return sys.stdout.isatty()
 
 
 def _rename_reserved_fields(_logger: object, _method: str, event_dict: EventDict) -> EventDict:
@@ -120,7 +120,7 @@ def _redact_outgoing_url(record: logging.LogRecord) -> bool:
 
 
 def _renderers(log_format: str) -> list[Processor]:
-    """The last steps for each message: from the fields to the text for stderr."""
+    """The last steps for each message: from the fields to the text that is written."""
     terminal = _is_terminal()
     if log_format == "auto":
         log_format = "console" if terminal else "json"
@@ -165,7 +165,7 @@ def configure_logging(settings: Settings) -> None:
         wrapper_class=structlog.stdlib.BoundLogger,
     )
 
-    handler = LogHandler(sys.stderr)
+    handler = LogHandler(sys.stdout)
     handler.setFormatter(
         structlog.stdlib.ProcessorFormatter(
             # Every record goes through these, whether it came from structlog or from a library
