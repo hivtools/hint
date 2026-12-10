@@ -57,6 +57,10 @@ class ProjectPage {
 
         if (count === 0) {
             await this.page.getByRole('link', { name: 'Projects' }).click();
+            // The page fetches the projects when it opens, and shows a spinner in place of its content until they
+            // come. Wait for them, or the next step can act on content (such as the new project menu) that is then
+            // taken away and made again, losing what was done to it.
+            await expect(this.page.locator("#projects-content")).toBeVisible();
         }
     };
 

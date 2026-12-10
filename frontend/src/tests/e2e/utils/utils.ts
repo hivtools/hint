@@ -17,8 +17,8 @@ export async function fitModel(page: Page) {
 export async function calibrateModel(page: Page) {
     await page.getByRole('button', { name: 'Calibrate' }).click();
     await expect(page.locator('div').filter({ hasText: /^Calibrating\.\.\.$/ })).toBeVisible();
-    // Extra timeout here, calibration can take a while to complete.
+    // Extra timeout here: the mock model's calibration takes about 20 seconds, then the app gets the results.
     await expect(page.getByRole('heading', { name: 'Calibration complete' })).toBeVisible({
-        timeout: 20_000
+        timeout: 40_000
     });
 }
