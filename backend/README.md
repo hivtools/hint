@@ -145,7 +145,7 @@ The code does not change (apart from the one choice in point 3). The image has t
 to do is in the deployment, which is not in this repository ([hint-deploy-azure](https://github.com/hivtools/hint-deploy-azure)):
 
 1. **Start the API with the launcher.** The image's entrypoint (`docker/entrypoint.sh`) does this when
-   `OTEL_EXPORTER_OTLP_ENDPOINT` is set: it puts `opentelemetry-instrument` in front of `fastapi run`, and defaults
+   `OTEL_EXPORTER_OTLP_ENDPOINT` is set: it puts `opentelemetry-instrument` in front of `uvicorn`, and defaults
    `OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED` to `true` and `OTEL_SERVICE_NAME` to `hint`. Without the
    endpoint OpenTelemetry stays off: without a collector it logs errors, as it tries to send to `localhost:4317`.
 2. **Set the variables**: `OTEL_RESOURCE_ATTRIBUTES=deployment.environment=production`, and
