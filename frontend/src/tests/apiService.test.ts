@@ -4,6 +4,7 @@ import {mockAxios, mockError, mockFailure, mockRootState, mockSuccess} from "./m
 import {freezer} from '../app/utils';
 import type {Mock} from "vitest";
 import {sessionStorageManager} from "../app/sessionStorageManager";
+import {isLeavingPage, reloadPage} from "../app/leavePage";
 
 const rootState = mockRootState();
 
@@ -14,6 +15,8 @@ describe("ApiService", () => {
         console.warn = vi.fn();
         mockAxios.reset();
         sessionStorage.clear();
+        // Some tests leave the page (redirects and reloads): each test starts on a page that is not being left
+        window.dispatchEvent(Object.assign(new Event("pageshow"), {persisted: true}));
     });
 
     afterEach(() => {
@@ -186,6 +189,68 @@ describe("ApiService", () => {
         expect(window.location.assign).not.toHaveBeenCalled();
         expect(sessionStorageManager.getVersionId()).toBe("tab-version");
         expect(commit.mock.calls[0][0].type).toBe("TestError");
+    });
+
+    describe("a request that fails with no response", () => {
+        const realLocation = window.location;
+
+        beforeEach(() => {
+            delete (window as any).location;
+            window.location = {...realLocation, reload: vi.fn(), assign: vi.fn()} as any;
+        });
+
+        afterEach(() => {
+            window.location = realLocation as any;
+        });
+
+        it("is shown as an error while the page stays", async () => {
+            mockAxios.onGet("/baseline/").networkError();
+            const commit = vi.fn();
+
+            await api({commit, rootState} as any).withError("TestError" as any).get("/baseline/");
+
+            expect(commit.mock.calls[0][0]).toStrictEqual({
+                type: "errors/ErrorAdded",
+                payload: {error: "MALFORMED_RESPONSE", detail: "Could not parse API response. Please contact support."}
+            });
+        });
+
+        it("is ignored once the page is being left, as the browser cancels it", async () => {
+            mockAxios.onGet("/baseline/").abortRequest();
+            const commit = vi.fn();
+
+            reloadPage();
+            await api({commit, rootState} as any).withError("TestError" as any).get("/baseline/");
+
+            expect(window.location.reload).toHaveBeenCalled();
+            expect(commit).not.toHaveBeenCalled();
+        });
+
+        it("is shown again after the browser brings the page back from its cache", async () => {
+            mockAxios.onGet("/baseline/").networkError();
+            const commit = vi.fn();
+
+            reloadPage();
+            window.dispatchEvent(Object.assign(new Event("pageshow"), {persisted: true}));
+            await api({commit, rootState} as any).withError("TestError" as any).get("/baseline/");
+
+            expect(isLeavingPage()).toBe(false);
+            expect(commit.mock.calls[0][0].type).toBe("errors/ErrorAdded");
+        });
+    });
+
+    it("shows an error response even while the page is being left", async () => {
+        const realLocation = window.location;
+        delete (window as any).location;
+        window.location = {...realLocation, reload: vi.fn()} as any;
+        mockAxios.onGet("/baseline/").reply(500, mockFailure("some error message"));
+        const commit = vi.fn();
+
+        reloadPage();
+        await api({commit, rootState} as any).withError("TestError" as any).get("/baseline/");
+
+        expect(commit.mock.calls[0][0]).toStrictEqual({type: "TestError", payload: mockError("some error message")});
+        window.location = realLocation as any;
     });
 
     it("can redirect to login when 401 response is received", async () => {

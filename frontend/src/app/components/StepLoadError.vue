@@ -7,6 +7,7 @@
 
 <script lang="ts">
 import {defineComponent} from "vue";
+import {reloadPage} from "../leavePage";
 
 export default defineComponent({
     methods: {
@@ -14,7 +15,7 @@ export default defineComponent({
         // The new files may not work with the old page, so the only safe fix is a full reload.
         // The store is kept in browser storage and survives a reload, so the user stays on the same step.
         reload() {
-            window.location.reload();
+            reloadPage();
         }
     }
 });

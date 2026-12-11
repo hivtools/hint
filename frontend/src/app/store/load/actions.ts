@@ -14,6 +14,7 @@ import type {DynamicFormData} from "@reside-ic/vue-next-dynamic-form";
 import type {ModelCalibrateState} from "../modelCalibrate/modelCalibrate";
 import type {LoadMutations} from "./mutations";
 import {ProjectsMutations} from "../projects/mutations";
+import {reloadPage} from "@/app/leavePage";
 
 export type LoadErrorActionTypes = "LoadFailed" | "RehydrateResultError"
 export type LoadActionTypes = keyof Omit<LoadMutations, LoadErrorActionTypes>
@@ -56,7 +57,7 @@ export const actions: ActionTree<LoadState, RootState> & LoadActions = {
         // state. So we commit a mutation to SetLoadingProject which will block any further mutations being committed
         commit({type: `projects/${ProjectsMutations.SetLoadingProject}`, payload: true}, {root:true});
         sessionStorageManager.savePartialState(compatibleState);
-        location.reload();
+        reloadPage();
     },
 
     async clearLoadState({commit}) {

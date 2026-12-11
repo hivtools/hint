@@ -6,6 +6,7 @@ import type {Error, Response} from "./generated";
 import i18next from "i18next";
 import type {GenericResponse, TranslatableState} from "./types";
 import {sessionStorageManager} from "./sessionStorageManager";
+import {goToPage, isLeavingPage} from "./leavePage";
 
 declare let appUrl: string;
 
@@ -121,6 +122,10 @@ export class APIService<S extends string, E extends string> implements API<S, E>
 
     private _handleError = (e: AxiosError) => {
         console.log(e.response && e.response.data || e);
+        // The browser cancelled the request because the page is being left: there is nothing to tell the user
+        if (!e.response && isLeavingPage()) {
+            return
+        }
         if (this._handleInvalidVersionError(e)) {
             return
         }
@@ -156,7 +161,7 @@ export class APIService<S extends string, E extends string> implements API<S, E>
         const errors = e.response && e.response.status == 403 && (e.response.data as any)?.errors;
         if (errors && errors.length > 0 && errors[0].error == "INVALID_VERSION") {
             sessionStorageManager.clear();
-            window.location.assign("/");
+            goToPage("/");
             return true;
         }
         return false;
@@ -169,7 +174,7 @@ export class APIService<S extends string, E extends string> implements API<S, E>
 
             const message = encodeURIComponent(messenger)
 
-            window.location.assign("/login?error=SessionExpired&message=" + message)
+            goToPage("/login?error=SessionExpired&message=" + message)
         }
     }
 
