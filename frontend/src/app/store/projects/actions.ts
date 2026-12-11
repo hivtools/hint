@@ -285,16 +285,35 @@ export const actions: ActionTree<ProjectsState, RootState> & ProjectsActions = {
     }
 };
 
+// The last state this tab uploaded for a version, so that an unchanged state is not sent again.
+// It is kept outside the store: it can be ~90 KB and nothing needs to react to it.
+let lastUploadedState: {versionId: string, body: string} | null = null;
+
+// Only for tests, which upload the same state to the same version many times
+export function forgetLastUploadedState() {
+    lastUploadedState = null;
+}
+
 async function immediateUploadVersionState(context: ActionContext<ProjectsState, RootState>) {
     const {commit, rootState} = context;
     const projectId = rootState.projects.currentProject && rootState.projects.currentProject.id;
     const versionId = rootState.projects.currentVersion && rootState.projects.currentVersion.id;
     if (projectId && versionId) {
+        const body = JSON.stringify(serialiseState(rootState));
+        if (lastUploadedState && lastUploadedState.versionId === versionId && lastUploadedState.body === body) {
+            // The server already has exactly this state for this version
+            return;
+        }
         commit({type: ProjectsMutations.SetVersionUploadInProgress, payload: true});
-        await api<ProjectsMutations, ErrorsMutation>(context)
+        const response = await api<ProjectsMutations, ErrorsMutation>(context)
             .withSuccess(ProjectsMutations.VersionUploadSuccess)
             .withError(`errors/${ErrorsMutation.ErrorAdded}` as ErrorsMutation, true)
-            .postAndReturn(`/project/${projectId}/version/${versionId}/state`, serialiseState(rootState));
+            .postAndReturn(`/project/${projectId}/version/${versionId}/state`, body,
+                {"Content-Type": "application/json"});
+        if (response) {
+            // Remember it only once the server has it, so a failed upload is tried again next time
+            lastUploadedState = {versionId, body};
+        }
         commit({type: ProjectsMutations.SetVersionUploadInProgress, payload: false});
     }
 }

@@ -2,7 +2,7 @@ import type {ActionContext, ActionTree, Commit, Dispatch} from 'vuex';
 import type {BaselineState} from "./baseline";
 import {api} from "@/app/apiService";
 import type {PjnzResponse, PopulationResponse, ShapeResponse, ValidateBaselineResponse} from "@/app/generated";
-import {BaselineMutation} from "./mutations";
+import {BaselineMutation, datasetResourceChanged} from "./mutations";
 import {buildData, findResource, getFilenameFromImportUrl, getFilenameFromUploadFormData} from "@/app/utils";
 import type {DatasetResourceSet, DatasetResource, ADRSchemas, UploadImportPayload} from "@/app/types";
 import type {RootState} from "@/app/root";
@@ -128,8 +128,15 @@ export const actions: ActionTree<BaselineState, RootState> & BaselineActions = {
                             resources[key as keyof typeof resources] = key ? findResource(metadata, schemas[schemaKey as keyof ADRSchemas]) : null
                         })
 
-                        commit(BaselineMutation.UpdateDatasetResources,
-                            { ...resources } as DatasetResourceSet)
+                        // This runs on a timer. Only commit a real change: every commit makes the app upload
+                        // the whole project state to the server
+                        const current = state.selectedDataset?.resources
+                        const changed = !!current && (Object.keys(current) as (keyof DatasetResourceSet)[])
+                            .some(key => datasetResourceChanged(current[key], resources[key]))
+                        if (changed) {
+                            commit(BaselineMutation.UpdateDatasetResources,
+                                { ...resources } as DatasetResourceSet)
+                        }
                     }
                 });
         }

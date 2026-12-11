@@ -21,7 +21,7 @@ export interface API<S, E> {
     ignoreErrors: () => API<S, E>
     ignoreSuccess: () => API<S, E>
 
-    postAndReturn<T>(url: string, data: any): Promise<void | ResponseWithType<T>>
+    postAndReturn<T>(url: string, data: any, headers?: Record<string, string>): Promise<void | ResponseWithType<T>>
 
     get<T>(url: string): Promise<void | ResponseWithType<T>>
 
@@ -188,15 +188,16 @@ export class APIService<S extends string, E extends string> implements API<S, E>
         }
     }
 
-    async postAndReturn<T>(url: string, data?: any): Promise<void | ResponseWithType<T>> {
+    // extraHeaders lets a caller say what it is sending, e.g. a body that is already a JSON string
+    async postAndReturn<T>(url: string, data?: any, extraHeaders?: Record<string, string>): Promise<void | ResponseWithType<T>> {
         this._verifyHandlers(url);
         const fullUrl = this._buildFullUrl(url);
 
         // this allows us to pass data of type FormData in both the browser and
         // in node for testing, using the "form-data" package in the latter case
         const headers = data && typeof data.getHeaders == "function" ?
-            {...this._headers, ...data.getHeaders()}
-            : this._headers;
+            {...this._headers, ...data.getHeaders(), ...extraHeaders}
+            : {...this._headers, ...extraHeaders};
 
         return this._handleAxiosResponse(axios.post(fullUrl, data, {headers}));
     }
