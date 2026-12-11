@@ -1,5 +1,5 @@
 import {mockAxios, mockError, mockFailure, mockProjectsState, mockRootState, mockSuccess} from "../mocks";
-import {actions, forgetLastUploadedState} from "@/app/store/projects/actions";
+import {actions} from "@/app/store/projects/actions";
 import {ProjectsMutations} from "@/app/store/projects/mutations";
 import {RootMutation} from "@/app/store/root/mutations";
 import {ErrorsMutation} from "@/app/store/errors/mutations";
@@ -8,11 +8,13 @@ import {serialiseState, sessionStorageManager} from "@/app/sessionStorageManager
 import type {Mock} from "vitest";
 import {flushPromises} from "@vue/test-utils";
 
+// The state is uploaded as a JSON Blob
+const postedState = async (index: number) => JSON.parse(await (mockAxios.history.post[index].data as Blob).text());
+
 describe("Projects actions", () => {
     beforeEach(() => {
         mockAxios.reset();
         sessionStorage.clear();
-        forgetLastUploadedState();
         // stop apiService logging to console
         console.log = vi.fn();
         console.info = vi.fn();
@@ -393,8 +395,7 @@ describe("Projects actions", () => {
         });
         expect(mockAxios.history.post.length).toBe(1);
         expect(mockAxios.history.post[0].url).toBe(url);
-        const posted = mockAxios.history.post[0].data;
-        expect(JSON.parse(posted)).toStrictEqual(serialiseState(rootState));
+        expect(await postedState(0)).toStrictEqual(serialiseState(rootState));
     });
 
     const uploadState = async (rootState: any) => {
@@ -420,8 +421,10 @@ describe("Projects actions", () => {
         await uploadState(rootState);
 
         expect(mockAxios.history.post.length).toBe(1);
+        // A Blob, which axios sends as it is, labelled with the Blob's type
+        expect(mockAxios.history.post[0].data).toBeInstanceOf(Blob);
         expect(mockAxios.history.post[0].headers!["Content-Type"]).toBe("application/json");
-        expect(JSON.parse(mockAxios.history.post[0].data)).toStrictEqual(serialiseState(rootState));
+        expect(await postedState(0)).toStrictEqual(serialiseState(rootState));
     });
 
     it("does not upload a state that is unchanged since the last upload", async () => {
@@ -443,7 +446,7 @@ describe("Projects actions", () => {
         await uploadState(rootState);
 
         expect(mockAxios.history.post.length).toBe(2);
-        expect(JSON.parse(mockAxios.history.post[1].data).modelOptions.options).toStrictEqual({area_scope: "MWI"});
+        expect((await postedState(1)).modelOptions.options).toStrictEqual({area_scope: "MWI"});
     });
 
     it("uploads the same state again after a failed upload", async () => {
@@ -458,7 +461,7 @@ describe("Projects actions", () => {
 
         // fails, then succeeds, then has nothing new to send
         expect(mockAxios.history.post.length).toBe(2);
-        expect(mockAxios.history.post[1].data).toBe(mockAxios.history.post[0].data);
+        expect(await postedState(1)).toStrictEqual(await postedState(0));
     });
 
     it("uploads an unchanged state when the version has changed", async () => {
@@ -467,12 +470,20 @@ describe("Projects actions", () => {
         mockAxios.onPost("/project/1/version/other-version-id/state").reply(200, mockSuccess("OK"));
 
         await uploadState(rootState);
-        const otherRootState = mockRootState({...rootState, projects: projectsStateWithVersion("other-version-id")});
-        expect(serialiseState(otherRootState)).toStrictEqual(serialiseState(rootState));
-        await uploadState(otherRootState);
+        rootState.projects.currentVersion = {...rootState.projects.currentVersion!, id: "other-version-id"};
+        await uploadState(rootState);
 
         expect(mockAxios.history.post.length).toBe(2);
         expect(mockAxios.history.post[1].url).toBe("/project/1/version/other-version-id/state");
+    });
+
+    it("remembers the last upload per store, not across stores", async () => {
+        mockAxios.onPost("/project/1/version/version-id/state").reply(200, mockSuccess("OK"));
+
+        await uploadState(mockRootState({projects: projectsStateWithVersion()}));
+        await uploadState(mockRootState({projects: projectsStateWithVersion()}));
+
+        expect(mockAxios.history.post.length).toBe(2);
     });
 
     it("uploadVersionState commits ErrorAdded on error response and unsets in progress upload", async () => {
@@ -528,8 +539,7 @@ describe("Projects actions", () => {
         expect(mockAxios.history.post.length).toBe(2);
 
         expect(mockAxios.history.post[0].url).toBe(stateUrl);
-        const postedState = mockAxios.history.post[0].data;
-        expect(JSON.parse(postedState)).toStrictEqual(serialiseState(rootState));
+        expect(await postedState(0)).toStrictEqual(serialiseState(rootState));
 
         expect(mockAxios.history.post[1].url).toBe(url);
 

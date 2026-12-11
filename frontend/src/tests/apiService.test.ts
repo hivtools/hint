@@ -133,6 +133,18 @@ describe("ApiService", () => {
         expect(committedPayload).toStrictEqual({error: "OTHER_ERROR", detail: null});
     });
 
+    it("posts a Blob as it is, labelled with the Blob's type", async () => {
+        mockAxios.onPost("/thing").reply(200, mockSuccess(true));
+        const body = new Blob(['{"a":1}'], {type: "application/json"});
+
+        await api({commit: vi.fn(), rootState} as any).ignoreSuccess().ignoreErrors().postAndReturn("/thing", body);
+
+        expect(mockAxios.history.post[0].data).toBe(body);
+        expect(mockAxios.history.post[0].headers!["Content-Type"]).toBe("application/json");
+        // The other headers are still sent
+        expect(mockAxios.history.post[0].headers!["Accept-Language"]).toBe("en");
+    });
+
     it("sends the version the tab is working on with every kind of request", async () => {
         sessionStorageManager.saveVersionId("tab-version");
         mockAxios.onGet("/thing").reply(200, mockSuccess(true));

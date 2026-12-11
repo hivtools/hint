@@ -1,4 +1,5 @@
 import type {Module} from 'vuex';
+import {markRaw} from "vue";
 import type {RootState} from "@/app/root";
 import {mutations} from "./mutations";
 import {actions} from "./actions";
@@ -18,7 +19,15 @@ export interface ProjectsState {
     cloningProject: boolean
     adrRehydrateOutputZip: DatasetResource | null,
     // If a project load is underway, blocks further mutations from updating local storage
-    loadingProject: boolean
+    loadingProject: boolean,
+    // The last state this store uploaded, so that an unchanged state is not sent again (see
+    // immediateUploadVersionState). It is raw, not reactive: the body can be ~90 KB and nothing renders it.
+    lastUploadedState: LastUploadedState
+}
+
+export interface LastUploadedState {
+    versionId: string | null,
+    body: string | null
 }
 
 export const initialProjectsState = (): ProjectsState => {
@@ -34,7 +43,8 @@ export const initialProjectsState = (): ProjectsState => {
         cloneProjectError: null,
         cloningProject: false,
         adrRehydrateOutputZip: null,
-        loadingProject: false
+        loadingProject: false,
+        lastUploadedState: markRaw({versionId: null, body: null})
     }
 };
 
