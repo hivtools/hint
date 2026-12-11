@@ -8,9 +8,20 @@ import type {
     ShapeResponse,
     ValidateBaselineResponse
 } from "@/app/generated";
-import type {Dataset, DatasetResourceSet, PayloadWithType, Release} from "@/app/types";
+import type {Dataset, DatasetResource, DatasetResourceSet, PayloadWithType, Release} from "@/app/types";
 import {flattenOptions} from "@/app/utils";
 import type {ReadyState} from "@/app/root";
+
+// Whether a resource fetched from ADR differs from the one we hold, i.e. whether UpdateDatasetResources would change it
+export const datasetResourceChanged = (current: DatasetResource | null, fetched: DatasetResource | null | undefined): boolean => {
+    if (!fetched) {
+        // resource has been removed from the dataset
+        return !!current;
+    }
+    // previous data was null OR has a different last modified or metadata modified
+    return !current || current.lastModified != fetched.lastModified
+        || current.metadataModified != fetched.metadataModified;
+};
 
 export enum BaselineMutation {
     PJNZUpdated = "PJNZUpdated",
@@ -66,10 +77,8 @@ export const mutations: MutationTree<BaselineState> = {
                     resources[key] = null;
                     return;
                 }
-                if (!resources[key] || (resources[key]!.lastModified != payload[key]!.lastModified)
-                        || (resources[key]!.metadataModified != payload[key]!.metadataModified)) {
-                    // previous data was null OR has a different last modified or metadata modified
-                    // so update metadata and mark as out of date
+                if (datasetResourceChanged(resources[key], payload[key])) {
+                    // update metadata and mark as out of date
                     resources[key] = payload[key];
                     resources[key]!.outOfDate = true;
                 }

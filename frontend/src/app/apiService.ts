@@ -194,9 +194,14 @@ export class APIService<S extends string, E extends string> implements API<S, E>
 
         // this allows us to pass data of type FormData in both the browser and
         // in node for testing, using the "form-data" package in the latter case
-        const headers = data && typeof data.getHeaders == "function" ?
+        let headers = data && typeof data.getHeaders == "function" ?
             {...this._headers, ...data.getHeaders()}
             : this._headers;
+        // A Blob is sent as it is, labelled with its own type. axios would otherwise label it as a form
+        // (application/x-www-form-urlencoded), which it does for every POST body that is not FormData.
+        if (data instanceof Blob && data.type) {
+            headers = {...headers, "Content-Type": data.type};
+        }
 
         return this._handleAxiosResponse(axios.post(fullUrl, data, {headers}));
     }

@@ -594,6 +594,51 @@ describe("Baseline actions", () => {
         expect(commit.mock.calls[0][1]).toEqual(availableResources);
     });
 
+    it("refreshDatasetMetadata commits nothing when the resources are unchanged", async () => {
+        mockAxios.onGet("/adr/datasets/1234")
+            .reply(200, mockSuccess({
+                resources: datasetResources
+            }))
+
+        const commit = vi.fn();
+        const state = mockBaselineState({
+            selectedDataset: mockDataset({id: "1234", resources: structuredClone(availableResources) as any})
+        });
+
+        const rootGetters = {
+            "baseline/selectedDatasetAvailableResources": availableResources
+        }
+
+        await actions.refreshDatasetMetadata({ commit, rootState, state, rootGetters } as any);
+
+        expect(mockAxios.history.get.length).toBe(1);
+        expect(commit).not.toHaveBeenCalled();
+    });
+
+    it("refreshDatasetMetadata commits when a resource has been modified", async () => {
+        mockAxios.onGet("/adr/datasets/1234")
+            .reply(200, mockSuccess({
+                resources: datasetResources
+            }))
+
+        const commit = vi.fn();
+        const resources = structuredClone(availableResources) as any;
+        resources.pjnz.lastModified = "2020-01-01";
+        const state = mockBaselineState({
+            selectedDataset: mockDataset({id: "1234", resources})
+        });
+
+        const rootGetters = {
+            "baseline/selectedDatasetAvailableResources": availableResources
+        }
+
+        await actions.refreshDatasetMetadata({ commit, rootState, state, rootGetters } as any);
+
+        expect(commit).toHaveBeenCalledTimes(1);
+        expect(commit.mock.calls[0][0]).toBe(BaselineMutation.UpdateDatasetResources);
+        expect(commit.mock.calls[0][1]).toEqual(availableResources);
+    });
+
     it("refreshDatasetMetadata can handle missing resources", async () => {
 
         mockAxios.onGet("/adr/datasets/1234")
@@ -610,8 +655,9 @@ describe("Baseline actions", () => {
             }))
 
         const commit = vi.fn();
+        // The dataset held a PJNZ resource, which has since been removed
         const state = mockBaselineState({
-            selectedDataset: mockDataset({id: "1234"})
+            selectedDataset: mockDataset({id: "1234", resources: {...mockDataset().resources, pjnz: mockDatasetResource()}})
         });
 
         const rootGetters = {
