@@ -4,13 +4,15 @@ import {Step} from "@/app/types";
 import {generateId} from "zoo-ids";
 
 test("a project loads again from the output zip it was saved as", async ({projectPage}) => {
+    // It fits and calibrates a model, prepares the output zip and loads it again: more than one test's time
+    test.slow();
     const {page} = projectPage;
 
     // Given a calibrated project, and the output zip of it
     await projectPage.goToStep(Step.SaveResults);
     await page.locator("#continue").nth(0).click();
     const downloadButton = page.locator("#Spectrum-download button");
-    await expect(downloadButton).toBeEnabled({timeout: 30_000});
+    await expect(downloadButton).toBeEnabled({timeout: 60_000});
     const download = page.waitForEvent("download");
     await downloadButton.click();
     const outputZip = await (await download).path();

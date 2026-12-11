@@ -1,5 +1,5 @@
-// The login and 404 pages (frontend/login.html and frontend/404.html). They link style.scss, as the app does, so these
-// styles are in the app's CSS too: the app does not use these class names.
+// The login and 404 pages (frontend/login.html and frontend/404.html). They link pages.scss, which has all of
+// style.scss, so these styles are in the app's CSS too: the app does not use these class names.
 
 // Big screens: everything on these pages is sized in rem, so a bigger root font size makes the whole page bigger.
 // The page takes the same share of the screen as on a 1920 x 1080 screen: 16px (the browser's default) up to 1080p,
