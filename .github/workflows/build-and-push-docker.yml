@@ -17,24 +17,26 @@ jobs:
         steps:
             - uses: actions/checkout@v4
 
+            # Logs in to ghcr.io and gives the short SHA and the branch, which are the tags of the image
             - name: Make shared env
               id: ci-env
               uses: ./.github/actions/make-shared-env
               with:
+                install-packages: 'false'
                 ghcr-username: ${{ github.actor }}
                 ghcr-password: ${{ secrets.GITHUB_TOKEN }}
 
-            - name: Build app
-              env:
-                NODE_ENV: production
-              run: src/gradlew -p src :app:bootDistTar
+            - uses: docker/setup-buildx-action@v3
 
+            # docker/Dockerfile builds the front end and the Python API into one image
             - name: Build and push docker
-              uses: docker/build-push-action@v5
+              uses: docker/build-push-action@v6
               with:
-                context: src
-                file: ./Dockerfile
+                context: .
+                file: docker/Dockerfile
                 push: true
+                cache-from: type=gha
+                cache-to: type=gha,mode=max
                 build-args: |
                   GIT_SHA=${{steps.ci-env.outputs.CI_LONG_SHA}}
                 labels: |

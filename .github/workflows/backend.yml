@@ -1,0 +1,78 @@
+name: backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".pre-commit-config.yaml"
+      - "scripts/dev.py"
+      - ".github/workflows/backend.yml"
+      - ".github/actions/setup-python-env/**"
+  pull_request:
+    paths:
+      - "backend/**"
+      - ".pre-commit-config.yaml"
+      - "scripts/dev.py"
+      - ".github/workflows/backend.yml"
+      - ".github/actions/setup-python-env/**"
+
+defaults:
+  run:
+    shell: bash
+    working-directory: backend
+
+jobs:
+  # Lint, format and type check. None of this depends on the OS, so it only runs once.
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+
+      - uses: ./.github/actions/setup-python-env
+
+      - run: ../dev lint backend
+
+  # Developers use Linux and Windows (and possibly macOS), so the tests run on all three.
+  test:
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: ./.github/actions/setup-python-env
+
+      # ./dev on every OS (Git Bash on Windows): it is what developers run
+      - run: ../dev test backend
+
+      - name: Upload coverage to Codecov
+        if: matrix.os == 'ubuntu-latest'
+        uses: codecov/codecov-action@v5
+        with:
+          files: backend/coverage.xml
+          flags: backend
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
+  # The ADR endpoints against the real dev ADR (tests/api/test_adr_live.py). These do not write to ADR. The dev ADR only
+  # accepts some IP addresses, so the app sends ADR_WAF_BYPASS_SECRET in a header to get the runner in.
+  test-adr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: ./.github/actions/setup-python-env
+
+      - run: ../dev test adr
+        env:
+          ADR_TEST_KEY: ${{ secrets.ADR_TEST_KEY }}
+          ADR_WAF_BYPASS_SECRET: ${{ secrets.ADR_WAF_BYPASS_SECRET }}

@@ -1,0 +1,9 @@
+/node_modules
+# The build output (see vite.config.ts)
+/dist
+/coverage
+/.eslintcache
+# Playwright
+/test-results
+/playwright-report
+/blob-report

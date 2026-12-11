@@ -21,37 +21,35 @@ jobs:
         steps:
             - uses: actions/checkout@v4
 
-            - name: Make shared env
-              uses: ./.github/actions/make-shared-env
+            - name: Start the stack for the e2e tests
+              uses: ./.github/actions/start-e2e-stack
               with:
                 ghcr-username: ${{ github.actor }}
                 ghcr-password: ${{ secrets.GITHUB_TOKEN }}
 
-            - name: Run deps
-              run: scripts/run-dependencies.sh
-
-            - name: Start Kotlin server
-              run: scripts/run-kotlin-server.sh
-
-            # Playwright itself comes from package-lock.json (make-shared-env
-            # installs it). Here we install only the browser for that version.
-            # The tests run headless, so the headless shell is enough.
-            # The browser is not cached: the Playwright docs advise against
-            # it, and the slow part is the system packages (fonts), which
-            # apt installs and a cache of the browser does not include.
-            - name: Install playwright et al
-              run: npx playwright install --with-deps --only-shell --no-progress chromium
-              working-directory: src/app/static
-
             - name: Test browser e2e
-              run: npm run test:e2e --prefix=src/app/static -- --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+              run: ./dev test e2e --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+
+            - name: Save the logs of the dev stack
+              if: ${{ failure() }}
+              run: |
+                  mkdir -p dev-logs
+                  docker compose -p hint --profile app --profile stubs logs --no-color > dev-logs/containers.log 2>&1 || true
+
+            - name: Upload the logs of the dev stack
+              uses: actions/upload-artifact@v4
+              if: ${{ failure() }}
+              with:
+                name: dev-logs-${{ matrix.shardIndex }}
+                path: dev-logs/
+                retention-days: 7
 
             - name: Upload blob report
               uses: actions/upload-artifact@v4
               if: ${{ !cancelled() }}
               with:
                 name: blob-report-${{ matrix.shardIndex }}
-                path: src/app/static/blob-report/
+                path: frontend/blob-report/
                 if-no-files-found: 'ignore'
                 retention-days: 1
 
@@ -60,7 +58,7 @@ jobs:
               if: ${{ !cancelled() }}
               with:
                 name: test-results-${{ matrix.shardIndex }}
-                path: src/app/static/test-results/
+                path: frontend/test-results/
                 if-no-files-found: 'ignore'
                 retention-days: 7
 
@@ -74,7 +72,7 @@ jobs:
             # Only the lock file: it gives the Playwright version of the shards.
             - uses: actions/checkout@v4
               with:
-                sparse-checkout: src/app/static/package-lock.json
+                sparse-checkout: frontend/package-lock.json
                 sparse-checkout-cone-mode: false
 
             - name: Download blob reports
@@ -89,7 +87,7 @@ jobs:
             # it needs only the blob reports and the Node of the runner image.
             - name: Merge into HTML report
               run: |
-                version=$(node -p "require('./src/app/static/package-lock.json').packages['node_modules/@playwright/test'].version")
+                version=$(node -p "require('./frontend/package-lock.json').packages['node_modules/@playwright/test'].version")
                 npx --yes "playwright@$version" merge-reports --reporter html ./all-blob-reports
 
             - name: Upload HTML report

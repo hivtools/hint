@@ -1,0 +1,6 @@
+# Check out text files with LF line endings on every OS (Windows too), as .editorconfig asks.
+# The shell scripts run in Linux containers, and a CRLF line ending breaks them.
+* text=auto eol=lf
+# The ./dev launchers: the POSIX one needs LF, the Windows one (cmd.exe) needs CRLF
+dev text eol=lf
+dev.cmd text eol=crlf

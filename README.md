@@ -1,9 +1,17 @@
 ## HINT - HIV Indicators Tool
-[![Front-end build](https://github.com/hivtools/hint/actions/workflows/test.yml/badge.svg)](https://github.com/mrc-ide/hint/actions/workflows/test.yml)
-[![Back-end build](https://github.com/hivtools/hint/actions/workflows/testBack.yml/badge.svg)](https://github.com/mrc-ide/hint/actions/workflows/testBack.yml)
-[![codecov](https://codecov.io/gh/hivtools/hint/branch/main/graph/badge.svg)](https://codecov.io/gh/mrc-ide/hint)
+[![Front end](https://github.com/hivtools/hint/actions/workflows/test-front-end.yml/badge.svg)](https://github.com/hivtools/hint/actions/workflows/test-front-end.yml)
+[![Back end](https://github.com/hivtools/hint/actions/workflows/backend.yml/badge.svg)](https://github.com/hivtools/hint/actions/workflows/backend.yml)
+[![codecov](https://codecov.io/gh/hivtools/hint/branch/main/graph/badge.svg)](https://codecov.io/gh/hivtools/hint)
 
-[SpringBoot](https://spring.io/projects/spring-boot) Kotlin web app for interfacing with the [Naomi model](https://github.com/mrc-ide/naomi) for joint small-area estimation of HIV prevalence, ART coverage, and HIV incidence via the [hintr package](https://github.com/mrc-ide/hintr).
+Web app for interfacing with the [Naomi model](https://github.com/mrc-ide/naomi) for joint small-area estimation of HIV
+prevalence, ART coverage, and HIV incidence via the [hintr package](https://github.com/mrc-ide/hintr).
+
+- `frontend/`: the Vue app (see [frontend/README.md](frontend/README.md))
+- `backend/`: the Python (FastAPI) API, which also serves the built Vue app (see [backend/README.md](backend/README.md))
+- `docker/`: the image that is deployed
+- `docker-compose.yml`: the development stack
+- `dev` and `scripts/dev.py`: the development commands (`./dev --help`)
+- `scripts/stubs.py`: stand-ins for ADR and the error-report flow, for the tests in CI (`./dev up --stubs`)
 
 ### URL
 
@@ -13,75 +21,122 @@
 
 Requirements:
 * Docker
-* npm
-* openjdk 11
-  Mac users may find it easier to install adoptopenjdk-11k rather than openjdk-11:
-```
-wget -qO - https://adoptopenjdk.jfrog.io/adoptopenjdk/api/gpg/key/public | sudo apt-key add -
-add-apt-repository --yes https://adoptopenjdk.jfrog.io/adoptopenjdk/deb/
-apt-get update
-apt-get install adoptopenjdk-11-hotspot -y
-```
-* coreutils or [realpath](https://github.com/harto/realpath-osx) (Mac users only)
+* [uv](https://docs.astral.sh/uv/)
+* Node and npm (the version in `frontend/.nvmrc`)
 
+On Windows, use WSL: see [Windows](#windows) below.
 
 1. Clone this repo
-1. Run `npm install` from `src/app/static`
-1. Run `./scripts/run-development-dependencies.sh` to start docker instances of [hint-db](https://github.com/hivtools/hint-db/)
-and [hintr](https://github.com/hivtools/hintr) and add a test user with username `test.user@example.com`
- and password `password`.
-1. Run `npm run build` from `src/app/static` to build the front end.
-1. Run app from your IDE or by `./src/gradlew -p src :app:bootRun` to serve the app on port 8080
+1. Run `./dev install` (`uv sync`, `npm ci` and the git hook)
+1. Run `./dev up`. It starts everything in docker: [hint-db](https://github.com/hivtools/hint-db/),
+   [hintr](https://github.com/hivtools/hintr) (mock model), the Python API (`backend/`) on port 8080 and the Vite dev
+   server on port 5173. Open **http://localhost:5173** and log in with one of the dev user buttons (`HINT_DEV_USERS` in
+   `docker-compose.yml`).
 
-To run the front end with hot reload, first install the npm packages and start the development dependencies. Then:
-1. From the root, run `src/gradlew -PhotReload=true -p src app:bootRun`. This starts Kotlin on port 8080. It does not build the front end.
-1. In another terminal, go to `src/app/static` and run `npm run dev`. This starts the Vite dev server.
-1. Open the URL that Vite shows (usually http://localhost:5173).
+The front end and the Python API both reload themselves when you change their code: the stack mounts `frontend/` and
+`backend/` in its containers. The Vite dev server sends the page of the app itself, with the code from `frontend/src`,
+and sends every other request (and the login page) to the Python API.
 
-The Vite dev server gets each page from Kotlin and adds the front-end code from `src/app/static/src`.
-It sends all other requests to Kotlin. If Kotlin is not at http://localhost:8080, set `HINT_BACKEND_URL`.
-For example: `HINT_BACKEND_URL=http://localhost:8081 npm run dev`.
+`./dev down` stops the stack and removes its data. `./dev logs [container]` follows the logs. `./dev up` pulls the latest
+images of hintr and the database each time (`--no-pull` skips that). `./dev up --help` lists its options.
 
-For more information about developing the front-end see [src/app/static/README](https://github.com/hivtools/hint/blob/main/src/app/static/README.md)
+`PORT_OFFSET=10000 ./dev up` starts a second, independent stack on other ports. It is an environment variable, not an
+option, because every command must talk to the same stack: `export PORT_OFFSET=10000` in a terminal, and `./dev logs`,
+`./dev test`, `./dev down` and the others in that terminal all use the second stack.
+
+The commands (`./dev --help`, and `./dev <command> --help` for one):
+
+```
+./dev install                     install the dependencies on your machine, and the git hook
+./dev up                          start the stack, with hot reload: http://localhost:5173
+./dev up --real-model             ... with the real Naomi model in hintr instead of the mock one (a fit takes minutes)
+./dev up --built                  ... with the front end as it is deployed: built, and served by the API on :8080
+./dev down                        stop the stack and delete its data
+./dev logs [container]            follow the logs: backend, frontend, hintr, db, ...
+./dev test [name] [args]          the unit tests of both, or other tests by name (see Testing below)
+./dev lint [frontend|backend]     lint, format and type check, fixing what can be fixed (--check: report only, as CI)
+```
+
+Less often:
+
+```
+./dev deps                        only postgres, redis and hintr
+./dev backend [--otel]            the Python API on your machine instead of in docker, on :8000 (with ./dev deps)
+./dev frontend                    the Vite dev server on your machine instead of in docker
+./dev build                       build the front end into frontend/dist, which the API serves on :8080
+./dev image                       build the docker image that is deployed
+```
+
+For tab completion of the commands, options, test names and containers, run `./dev --install-completion` once (bash or
+zsh), and open a new terminal.
+
+`./dev` runs `uv run scripts/dev.py`; on Windows' cmd or PowerShell, `dev` runs `dev.cmd`, which does the same.
+
+#### Adding a dependency
+
+Add it with the usual tool, and commit the lock file with it:
+
+- backend: `uv add <package>` (or `uv add --dev <package>`) in `backend/`
+- front end: `npm install <package>` (or `npm install -D <package>`) in `frontend/`
+
+Then run `./dev up` again: it installs the new dependencies in the containers. After pulling someone else's change to
+`backend/uv.lock` or `frontend/package-lock.json`, run `./dev install` for your own copies (for your editor and the
+tests), and `./dev up`.
+
+#### Windows
+
+Develop inside [WSL 2](https://learn.microsoft.com/windows/wsl/install), with the code in WSL's own file system.
+Docker Desktop cannot tell the containers when a file on `C:` changes, and reads it slowly, so with the code on `C:` the
+reloading is slow (`./dev` then makes the containers look for changes every half second).
+
+1. Install WSL 2 with Ubuntu, and Docker Desktop. In Docker Desktop's settings, turn on Resources > WSL integration for
+   Ubuntu.
+1. In Ubuntu: install uv and Node (e.g. with [nvm](https://github.com/nvm-sh/nvm)), and clone this repo into your home
+   folder (e.g. `~/hint`, not `/mnt/c/...`).
+1. Install VS Code on Windows, with the
+   [WSL extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-wsl). Open the repo with
+   `code .` from Ubuntu (or with "Connect to WSL" in VS Code). VS Code runs its terminal, its extensions, the tests and
+   the debugger in Ubuntu, so everything (`./dev up`, the tests, git) happens in that window.
+1. Use your Windows browser: http://localhost:5173 reaches the stack in WSL.
 
 #### Run up app with Auth0 authentication
 
-By default, when running up the app locally we use our own authentication system. On production we are using Auth0 to manage users and enable SSO with the ADR. Sometimes it can be useful to run up the local app using Auth0 authentication, so we can develop or test those slightly different UIs. To run locally with Auth0
+By default, the dev stack logs users in with a button for each dev user, without a password. Deployed, users log in
+with Auth0 (single sign-on), and ADR is called as them. To run the stack with Auth0:
 
-1. Read the secrets from vault `vault read secret/hint/oauth2/development` if you want to use the production auth0 tenant with dev ADR.
-2. Place these into the `config.properties` at `./src/app/src/main/resources/config.properties` in the following way
-   1. `oauth2_client_id` to be the `id` value
-   2. `oauth2_client_secret` to be the `secret` value
-   3. `oauth2_client_url` to be the `url` value
-   4. `oauth2_client_audience` to be the `audience` value
-   5. `oauth2_client_adr_server_url` to be the `adr_server_url` value
-3. Set the `oauth2_login_method` in `config.properties` to true
-4. Ensure that you do not commit the secret to github
+```sh
+export AVENIR_ACCESS_TOKEN=<your token for the Avenir auth server>
+./dev up --auth0
+```
+
+It uses the staging app's Auth0 application, with the dev ADR: `./dev` reads its id and secret from the Avenir auth
+server (as hint-deploy-azure does), and passes them to the API. Nothing is written to a file except a key that
+encrypts the tokens in the database (`.dev/session-encryption-key`, deleted by `./dev down`). The Auth0 application must
+allow http://localhost:8080/callback/oauth2Client as a callback URL and http://localhost:8080/login as a logout URL.
+After the login, Auth0 sends you back to :8080; the login works on :5173 too. With `PORT_OFFSET` the port is different,
+so the Auth0 application would need that one too. `./dev up` without `--auth0` goes back to the dev login. See
+"Login and sessions" in [backend/README.md](backend/README.md).
 
 ### Testing
 
-Ensure dependencies are running and then execute tests on the command line or through IntelliJ
-1. `./scripts/run-development-dependencies.sh`
-1. `./src/gradlew -p src :app:test`
+`./dev test` runs the unit tests of the backend and the front end. `./dev test <name>` runs one set:
 
-To run a specific test alone, add `--test` + the [fully qualified class name](https://docs.gradle.org/current/userguide/java_testing.html#full_qualified_name_pattern) to the command. For example, the command for running ProjectsControllerTests.kt would be: `./src/gradlew -p src :app:test --tests org.imperial.mrc.hint.unit.controllers.ProjectsControllerTests`
+- `backend`, `frontend`: the unit tests
+- `integration`: the front end against the API of the stack (`./dev up`)
+- `e2e`: the browser tests (Playwright), against the built front end (`./dev up --built`)
+- `adr`, `adr-integration`, `github`: against the real dev ADR or GitHub (they need `ADR_TEST_KEY` or
+  `HINT_GITHUB_TEST_TOKEN`, see [backend/README.md](backend/README.md))
 
-To run the ADR tests you will need to setup and env var `ADR_TEST_KEY`. This should be a key for test user on the dev ADR system.
+Anything after the name goes to the test runner: `./dev test backend -k login`, `./dev test e2e smoke.spec.ts`. CI
+starts the stack for the integration and browser tests with stand-ins for ADR and the error-report flow:
+`./dev up --built --stubs` (see [frontend/README.md](frontend/README.md)).
 
-### Linting
-
-```shell
-./src/gradlew -p src :app:detektMain
-```
-
-### Database Interface
-
-If the database schema has changed, you can regenerate the database interface code (in /src/databaseInterface)
-by running `./src/gradlew -p src :generateDatabaseInterface:run` while the database container is running.
+`./dev lint` lints, formats and type checks both, fixing what it can (`--check` only reports, as CI does).
 
 ### Versioning
 HINT Versions are recorded [here](NEWS.md). The latest version should match the value of currentHintVersion in
-`src/app/static/src/app/hintVersion.ts`
+`frontend/src/app/hintVersion.ts` and the version in `backend/pyproject.toml`. A push to main makes a GitHub release
+for the newest version in NEWS.md, if it has none yet.
 
 If you make any change to the application which affects its functionality (i.e. anything other than a refactor, or
 documentation or CI change, you should update the version by adding an entry to NEWS.md and setting currentHintVersion).
@@ -96,9 +151,39 @@ time. In this case, you should give your branch its own new version number, rath
 version number as changes from another branch.
 
 ### Distribution
-A docker image containing the app is created as part of the GitHub actions build. A CLI image is also created as part of
-the GitHub build.
+A docker image containing the app (the Python API and the built front end, [docker/Dockerfile](docker/Dockerfile)) is
+built and pushed by the GitHub actions build, as `ghcr.io/hivtools/hint:<short commit sha>` and
+`ghcr.io/hivtools/hint:<branch>`.
 
-Run `docker run -p 8080:8080 --name hint ghcr.io/hivtools/hint:branch_name` to run a built image. The app will not start until
-config is provided at `/etc/hint/config.properties`. This config is added during deployment with
-[hint-deploy](https://github.com/hivtools/hint-deploy)
+The image listens on port 8080. It is configured with `HINT_*` environment variables (see
+`backend/app/core/config.py` and [backend/README.md](backend/README.md)). It expects the uploads folder at `/uploads` and
+hintr's results at `/results`, shared with hintr at the same paths. The deployment is in
+[hint-deploy-azure](https://github.com/hivtools/hint-deploy-azure).
+
+The image runs in production unless `HINT_ENVIRONMENT=development`, and in production it does not start unless every
+variable below is set and not empty (the other defaults are for development). The Kotlin app read the same settings from
+the variables in the second column:
+
+| Variable                       | The Kotlin app's variable                           |
+|--------------------------------|-----------------------------------------------------|
+| `HINT_DB_HOST`, `HINT_DB_NAME` | `DB_URL` (`jdbc:postgresql://<host>/<name>`)        |
+| `HINT_DB_PASSWORD`             | `AVENIR_NM_DB_PASSWORD`                             |
+| `HINT_HINTR_URL`               | `HINTR_URL`                                         |
+| `HINT_APPLICATION_URL`         | `APPLICATION_URL`                                   |
+| `HINT_ADR_URL`                 | `ADR_URL` and `OAUTH2_CLIENT_ADR_SERVER_URL` (one address: they are the same in every deployment) |
+| `HINT_AUTH0_DOMAIN`            | `OAUTH2_CLIENT_URL`                                 |
+| `HINT_AUTH0_CLIENT_ID`         | `AVENIR_NM_OAUTH2_CLIENT_ID`                        |
+| `HINT_AUTH0_CLIENT_SECRET`     | `AVENIR_NM_OAUTH2_CLIENT_SECRET`                    |
+| `HINT_AUTH0_AUDIENCE`          | `OAUTH2_CLIENT_AUDIENCE`                            |
+| `HINT_ISSUE_REPORT_URL`        | `AVENIR_NM_ISSUE_REPORT_URL`                        |
+
+With Auth0, `HINT_SESSION_ENCRYPTION_KEYS` must be set too (see "Login and sessions" in
+[backend/README.md](backend/README.md)).
+
+To try a built image with the dev stack's dependencies (`./dev deps`). `./dev image` builds one locally, as `hint`:
+
+```
+docker run --rm -p 8080:8080 --network hint_default -v "$PWD/.dev/uploads:/uploads" -v "$PWD/.dev/results:/results" \
+  -e HINT_DB_HOST=db -e HINT_HINTR_URL=http://hintr:8888 -e HINT_ENVIRONMENT=development \
+  -e HINT_DEV_USERS=test.user@example.com ghcr.io/hivtools/hint:main
+```
