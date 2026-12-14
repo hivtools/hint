@@ -11,7 +11,7 @@ prevalence, ART coverage, and HIV incidence via the [hintr package](https://gith
 - `docker/`: the image that is deployed
 - `docker-compose.yml`: the development stack
 - `dev` and `scripts/dev.py`: the development commands (`./dev --help`)
-- `scripts/stubs.py`: stand-ins for ADR and the error-report flow, for the tests in CI (`./dev up --stubs`)
+- `scripts/stubs.py`: stand-ins for ADR and Freshdesk (where error reports go), for the tests in CI (`./dev up --stubs`)
 
 ### URL
 
@@ -176,6 +176,7 @@ the variables in the second column:
 | `HINT_AUTH0_CLIENT_SECRET`     | `AVENIR_NM_OAUTH2_CLIENT_SECRET`                    |
 | `HINT_AUTH0_AUDIENCE`          | `OAUTH2_CLIENT_AUDIENCE`                            |
 | `HINT_ISSUE_REPORT_URL`        | `AVENIR_NM_ISSUE_REPORT_URL`                        |
+| `HINT_FRESHDESK_API_KEY`       | (none)                                              |
 
 With Auth0, `HINT_SESSION_ENCRYPTION_KEYS` must be set too (see "Login and sessions" in
 [backend/README.md](backend/README.md)).

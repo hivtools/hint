@@ -210,7 +210,9 @@ class ErrorReport(CamelModel):
     # A number where there should be text is taken as text
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, coerce_numbers_to_str=True)
 
-    # The email that the user typed, not who is logged in. It is "guest" for a guest
+    # The name the reporter types in the form. The requester's name in Freshdesk
+    name: str
+    # The reporter's email, as the Vue app sends it: the email a guest types in the form, or the logged-in user's.
     email: str
     country: str
     project_id: int | None = None
@@ -221,7 +223,6 @@ class ErrorReport(CamelModel):
     download_ids: dict[str, str]
     errors: list[ErrorReportError]
     description: str
-    steps_to_reproduce: str
     browser_agent: str
     versions: dict[str, str]
     time_stamp: str

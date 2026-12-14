@@ -73,6 +73,7 @@ export const actions: ActionTree<RootState, RootState> & RootActions = {
     async generateErrorReport(context, payload) {
         const {rootState, getters, commit} = context
         const data = {
+            name: payload.name,
             email: payload.email || rootState.currentUser,
             country: rootState.baseline.country || ErrorReportDefaultValue.country,
             projectId: rootState.projects.currentProject?.id || null,
@@ -84,7 +85,6 @@ export const actions: ActionTree<RootState, RootState> & RootActions = {
             downloadIds: getDownloadIds(rootState),
             description: payload.description,
             section: payload.section,
-            stepsToReproduce: payload.stepsToReproduce,
             versions: {hint: currentHintVersion, ...rootState.hintrVersion.hintrVersion as VersionInfo},
             errors: getters.errors
         }

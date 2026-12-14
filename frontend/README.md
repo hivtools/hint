@@ -87,7 +87,7 @@ Anything after the name goes to the test runner, e.g. `./dev test frontend --cov
 - `./dev test frontend` runs the unit tests one time. `npm run test:unit` here watches the files and runs the tests
   again when you change a file.
 - The integration tests need the dev stack (`./dev up`). `./dev test` finds it on the ports of `PORT_OFFSET`; set
-  `HINT_APP_URL` to use another address. CI starts it with stand-ins for ADR and the error-report flow
+  `HINT_APP_URL` to use another address. CI starts it with stand-ins for ADR and Freshdesk
   (`./dev up --built --stubs`), and the error-report test needs them. They log in with the dev login.
 - The ADR integration tests call the real dev ADR through the dev stack, so start it with `ADR_TEST_KEY` set (and
   `ADR_WAF_BYPASS_SECRET` on a machine whose IP address the dev ADR does not accept), without `--stubs`. Some of them

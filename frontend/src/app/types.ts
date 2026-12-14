@@ -198,9 +198,9 @@ export interface StepWarnings extends Dict<Warning[]> {
 }
 
 export interface ErrorReportManualDetails {
+    name: string,
     section?: string,
     description: string,
-    stepsToReproduce: string,
     email: string
 }
 

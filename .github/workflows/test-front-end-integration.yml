@@ -21,7 +21,7 @@ jobs:
                 ghcr-password: ${{ secrets.GITHUB_TOKEN }}
 
             # The integration tests call the API of the dev stack on :8080 (src/tests/integrationAppUrl.ts). ADR and
-            # the error-report flow are stand-ins (--stubs): the tests of the real dev ADR are in test-adr-front-end.yml
+            # Freshdesk are stand-ins (--stubs): the tests of the real dev ADR are in test-adr-front-end.yml
             - name: Start the dev stack
               run: ./dev up --built --stubs --no-otel
 

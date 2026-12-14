@@ -167,7 +167,8 @@ class Stack:
             self.env |= {
                 "HINT_ADR_URL": "http://stubs:8080/adr/",
                 "HINT_ADR_API_KEY": "stub-key",
-                "HINT_ISSUE_REPORT_URL": "http://stubs:8080/flow",
+                "HINT_ISSUE_REPORT_URL": "http://stubs:8080/freshdesk",
+                "HINT_FRESHDESK_API_KEY": "stub-key",
             }
         if start.auth0:
             self.env |= auth0_env(self.state)
@@ -357,7 +358,7 @@ def up(
         bool,
         typer.Option(
             "--stubs",
-            help="Stand-ins for ADR (no datasets) and the error-report flow (scripts/stubs.py) instead of the real ones, "
+            help="Stand-ins for ADR (no datasets) and Freshdesk (scripts/stubs.py) instead of the real ones, "
             "as in CI.",
         ),
     ] = False,

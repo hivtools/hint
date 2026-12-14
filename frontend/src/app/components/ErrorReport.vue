@@ -7,6 +7,13 @@
             <div class="form-group">
                 <slot name="projectView"/>
             </div>
+            <div class="form-group">
+                <label for="name" v-translate="'name'"></label>
+                <input type="text"
+                       id="name"
+                       v-model="name"
+                       class="form-control is-invalid" required/>
+            </div>
             <div class="form-group" v-if="isGuest">
                 <label for="email" v-translate="'email'"></label>
                 <input type="email"
@@ -31,15 +38,6 @@
                 <div class="small text-muted" v-translate="'errorDescriptionHelp'"></div>
                 <textarea id="description"
                           v-model="description"
-                          class="form-control is-invalid" required></textarea>
-            </div>
-            <div class="form-group">
-                <label for="reproduce"
-                       class="mb-0"
-                       v-translate="'reproduce'"></label>
-                <div class="small text-muted" v-translate="'reproduceErrorHelp'"></div>
-                <textarea id="reproduce"
-                          v-model="stepsToReproduce"
                           class="form-control is-invalid" required></textarea>
             </div>
         </form>
@@ -120,8 +118,8 @@ export default defineComponent({
     name: "ErrorReport",
     data: function () {
         return {
+            name: "",
             description: "",
-            stepsToReproduce: "",
             email: "",
             showFeedback: false,
             validEmail: false
@@ -138,7 +136,7 @@ export default defineComponent({
             (state: ErrorsState) => state.sendingErrorReport),
         isGuest: mapGetterByName(null, "isGuest"),
         disabled() {
-            return !this.description || !this.stepsToReproduce || (this.isGuest && !this.validEmail);
+            return !this.name.trim() || !this.description || (this.isGuest && !this.validEmail);
         },
         tooltipText() {
             return i18next.t("allFieldsRequired", {lng: this.currentLanguage});
@@ -154,8 +152,8 @@ export default defineComponent({
         },
         async sendErrorReport() {
             this.$emit("send", {
+                name: this.name.trim(),
                 description: this.description,
-                stepsToReproduce: this.stepsToReproduce,
                 email: this.email
             });
 
@@ -163,8 +161,8 @@ export default defineComponent({
             this.showFeedback = true;
         },
         resetData() {
+            this.name = "";
             this.description = "";
-            this.stepsToReproduce = "";
             this.email = "";
         },
         close() {
