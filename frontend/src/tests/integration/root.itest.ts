@@ -53,8 +53,8 @@ describe(`root actions`, () => {
         }
 
         const payload: ErrorReportManualDetails = {
+            name: "Test User",
             email: "test@example.com",
-            stepsToReproduce: "steps to reproduce",
             section: "login",
             description: "test"
         }
@@ -66,10 +66,8 @@ describe(`root actions`, () => {
         expect(commit.mock.calls[0][0]).toStrictEqual({payload: true, type: "errors/SendingErrorReport"})
         expect(commit.mock.calls[1][0]).toStrictEqual(
             {
-                payload: {
-                    description: "OK",
-                    statusCode: 200
-                },
+                // The API answers a report with no data, once Freshdesk has made a ticket of it
+                payload: null,
                 type: "errors/ErrorReportSuccess"
             });
         expect(commit.mock.calls[2][0]).toStrictEqual({payload: false, type: "errors/SendingErrorReport"})

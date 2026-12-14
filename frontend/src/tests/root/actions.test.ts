@@ -293,8 +293,8 @@ describe("root actions", () => {
         const commit = vi.fn();
 
         const payload: ErrorReportManualDetails = {
+            name: "Test User",
             email: "test@example.com",
-            stepsToReproduce: "repro",
             section: "reviewInputs",
             description: "desc"
         }
@@ -325,13 +325,13 @@ describe("root actions", () => {
             },
             description: "desc",
             section: "reviewInputs",
-            stepsToReproduce: "repro",
             errors: getters.errors
 
         };
 
         const data = JSON.parse(mockAxios.history.post[0].data) as ErrorReport
 
+        expect(data.name).toStrictEqual("Test User")
         expect(data.email).toStrictEqual(expected.email)
         expect(data.country).toStrictEqual(expected.country)
         expect(data.projectName).toStrictEqual(expected.projectName)
@@ -343,7 +343,6 @@ describe("root actions", () => {
         expect(new Date(data.timeStamp).getDate()).toBe(expected.timeStamp.getDate());
         expect(data.description).toStrictEqual(expected.description)
         expect(data.section).toStrictEqual(expected.section)
-        expect(data.stepsToReproduce).toStrictEqual(expected.stepsToReproduce)
         expect(data.errors).toStrictEqual(expected.errors)
         expect(data.versions).toStrictEqual({
             naomi: "v1",
@@ -384,8 +383,8 @@ describe("root actions", () => {
         const dispatch = vi.fn();
 
         const payload: ErrorReportManualDetails = {
+            name: "Test User",
             email: "test@example.com",
-            stepsToReproduce: "repro",
             section: "reviewInputs",
             description: "desc"
         }
@@ -417,12 +416,12 @@ describe("root actions", () => {
             },
             description: "desc",
             section: "reviewInputs",
-            stepsToReproduce: "repro",
             errors: getters.errors
         };
 
         const data = JSON.parse(mockAxios.history.post[0].data) as ErrorReport
 
+        expect(data.name).toStrictEqual("Test User")
         expect(data.email).toStrictEqual(expected.email)
         expect(data.country).toStrictEqual(expected.country)
         expect(data.projectName).toBe(expected.projectName)
@@ -433,7 +432,6 @@ describe("root actions", () => {
         expect(new Date(data.timeStamp).getDate()).toBe(expected.timeStamp.getDate());
         expect(data.description).toStrictEqual(expected.description)
         expect(data.section).toStrictEqual(expected.section)
-        expect(data.stepsToReproduce).toStrictEqual(expected.stepsToReproduce)
         expect(data.errors).toStrictEqual(expected.errors)
     });
 
@@ -454,8 +452,8 @@ describe("root actions", () => {
         }
 
         const payload: ErrorReportManualDetails = {
+            name: "Test User",
             email: "",
-            stepsToReproduce: "",
             section: "",
             description: ""
         }
