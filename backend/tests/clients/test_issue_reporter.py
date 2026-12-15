@@ -220,6 +220,6 @@ async def test_the_ticket_id_is_logged(freshdesk, caplog):
 
 @pytest.mark.parametrize(("url", "api_key"), [("", FRESHDESK_API_KEY), (FRESHDESK_URL, ""), ("", "")])
 async def test_no_address_or_key_is_an_error_and_sends_nothing(freshdesk, url, api_key):
-    with pytest.raises(RuntimeError, match="HINT_ISSUE_REPORT_URL and HINT_FRESHDESK_API_KEY"):
+    with pytest.raises(RuntimeError, match="HINT_FRESHDESK_URL and HINT_FRESHDESK_API_KEY"):
         await reporter(freshdesk, url=url, api_key=api_key).send(REPORT)
     assert freshdesk.calls == []

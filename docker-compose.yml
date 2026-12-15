@@ -132,7 +132,7 @@ services:
 
       # Where error reports are sent (Freshdesk: its address and an agent's API key), from your shell. Without them, a
       # report is an unexpected error. `./dev up --stubs` sets both to the stand-in.
-      HINT_ISSUE_REPORT_URL: ${HINT_ISSUE_REPORT_URL:-}
+      HINT_FRESHDESK_URL: ${HINT_FRESHDESK_URL:-}
       HINT_FRESHDESK_API_KEY: ${HINT_FRESHDESK_API_KEY:-}
       # The folder where this container writes the uploaded files. hintr sees the same folder at the same path.
       HINT_UPLOAD_DIR: /uploads

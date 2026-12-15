@@ -1,4 +1,4 @@
-"""A fake Freshdesk, the helpdesk that error reports are sent to (`issue_report_url`, `freshdesk_api_key`).
+"""A fake Freshdesk, the helpdesk that error reports are sent to (`freshdesk_url`, `freshdesk_api_key`).
 
 It is an HTTP transport, so no call goes over the network. It records each call and answers as Freshdesk does when it
 makes a ticket (201, with the ticket as JSON), unless a test gives it another answer or makes the connection fail.

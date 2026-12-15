@@ -1,6 +1,6 @@
 """Where an error report goes: the support team's issue tracker.
 
-This is Freshdesk, at `issue_report_url`, with the API key `freshdesk_api_key`. The router does not depend on that: it
+This is Freshdesk, at `freshdesk_url`, with the API key `freshdesk_api_key`. The router does not depend on that: it
 calls `IssueReporter.send` and gives the browser the answer. To change where reports go, add a class with a `send`
 method and return it from `get_issue_reporter`.
 """
@@ -70,7 +70,7 @@ class FreshdeskReporter:
         api_key = self._api_key.get_secret_value()
         if not base_url or not api_key:
             # A deployment that has not set them. Not for the user to act on, so an unexpected error.
-            msg = "HINT_ISSUE_REPORT_URL and HINT_FRESHDESK_API_KEY must be set to send an error report"
+            msg = "HINT_FRESHDESK_URL and HINT_FRESHDESK_API_KEY must be set to send an error report"
             raise RuntimeError(msg)
         try:
             # Freshdesk's basic auth: the API key is the user name, and the password is anything
@@ -173,7 +173,7 @@ def get_issue_reporter(
 ) -> IssueReporter:
     return FreshdeskReporter(
         request.app.state.issue_report_http,
-        settings.issue_report_url,
+        settings.freshdesk_url,
         settings.freshdesk_api_key,
         negotiate_language(accept_language),
     )

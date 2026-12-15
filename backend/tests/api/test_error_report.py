@@ -175,7 +175,7 @@ async def test_no_copy_when_the_report_was_not_taken(api, freshdesk, answer, det
     assert await projects_of(SUPPORT_USER) == []
 
 
-@pytest.mark.parametrize("missing", ["issue_report_url", "freshdesk_api_key"])
+@pytest.mark.parametrize("missing", ["freshdesk_url", "freshdesk_api_key"])
 async def test_with_no_address_or_key_the_report_is_an_unexpected_error(api, freshdesk, settings_overrides, missing):
     settings_overrides[missing] = ""
 

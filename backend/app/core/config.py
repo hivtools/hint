@@ -118,7 +118,7 @@ class Settings(BaseSettings):
 
     # Where an error report is sent: the address of the Freshdesk helpdesk, and the API key of the Freshdesk service agent
     # that opens the tickets. If either is not set, no report can be sent.
-    issue_report_url: SecretStr = SecretStr("")
+    freshdesk_url: SecretStr = SecretStr("")
     freshdesk_api_key: SecretStr = SecretStr("")
 
     @model_validator(mode="after")
@@ -210,7 +210,7 @@ REQUIRED_IN_PRODUCTION = (
     "auth0_client_id",
     "auth0_client_secret",
     "auth0_audience",
-    "issue_report_url",
+    "freshdesk_url",
     "freshdesk_api_key",
 )
 

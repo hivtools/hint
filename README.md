@@ -175,7 +175,7 @@ the variables in the second column:
 | `HINT_AUTH0_CLIENT_ID`         | `AVENIR_NM_OAUTH2_CLIENT_ID`                        |
 | `HINT_AUTH0_CLIENT_SECRET`     | `AVENIR_NM_OAUTH2_CLIENT_SECRET`                    |
 | `HINT_AUTH0_AUDIENCE`          | `OAUTH2_CLIENT_AUDIENCE`                            |
-| `HINT_ISSUE_REPORT_URL`        | `AVENIR_NM_ISSUE_REPORT_URL`                        |
+| `HINT_FRESHDESK_URL`           | `AVENIR_NM_FRESHDESK_URL`                        |
 | `HINT_FRESHDESK_API_KEY`       | (none)                                              |
 
 With Auth0, `HINT_SESSION_ENCRYPTION_KEYS` must be set too (see "Login and sessions" in

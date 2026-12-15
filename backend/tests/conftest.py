@@ -114,7 +114,7 @@ def no_adr_settings_in_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
         "HINT_GITHUB_AUTH_ORG",
         "HINT_GITHUB_AUTH_TEAM_SLUG",
         "HINT_GITHUB_API_URL",
-        "HINT_ISSUE_REPORT_URL",
+        "HINT_FRESHDESK_URL",
         "HINT_FRESHDESK_API_KEY",
     ):
         monkeypatch.delenv(name, raising=False)

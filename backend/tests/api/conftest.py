@@ -107,7 +107,7 @@ async def freshdesk(settings_overrides: dict) -> AsyncIterator[FakeFreshdesk]:
     """The Freshdesk that the app sends error reports to, which records the tickets it gets (see tests/freshdesk.py)."""
     fake = FakeFreshdesk()
     app.state.issue_report_http = fake.http
-    settings_overrides["issue_report_url"] = FRESHDESK_URL
+    settings_overrides["freshdesk_url"] = FRESHDESK_URL
     settings_overrides["freshdesk_api_key"] = FRESHDESK_API_KEY
     yield fake
     await fake.http.aclose()

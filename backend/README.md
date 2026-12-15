@@ -327,11 +327,11 @@ with a `send` method there and return it from `get_issue_reporter`. See D20 in `
 
 | Setting                  | Default                         | What it is                                                                 |
 |--------------------------|---------------------------------|----------------------------------------------------------------------------|
-| `HINT_ISSUE_REPORT_URL`  | (none)                          | The address of the Freshdesk helpdesk. Without it, a report is an unexpected error (500). |
+| `HINT_FRESHDESK_URL`     | (none)                          | The address of the Freshdesk helpdesk. Without it, a report is an unexpected error (500). |
 | `HINT_FRESHDESK_API_KEY` | (none)                          | The API key of the Freshdesk agent. A secret. Without it, a report is an unexpected error (500). |
 | `HINT_SUPPORT_EMAIL`     | `naomi-support@imperial.ac.uk`  | The user that gets a copy of the project. Also shown in the message for unexpected errors. |
 
-The dev stack passes `HINT_ISSUE_REPORT_URL` and `HINT_FRESHDESK_API_KEY` from your shell. Without them, a report is a 500 there.
+The dev stack passes `HINT_FRESHDESK_URL` and `HINT_FRESHDESK_API_KEY` from your shell. Without them, a report is a 500 there.
 
 ### Login and sessions
 
