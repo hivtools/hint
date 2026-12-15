@@ -87,7 +87,8 @@ class FreshdeskReporter:
     def _ticket(self, report: ErrorReport) -> dict[str, Any]:
         """The ticket for the issue report. The requester is the email in the report: a guest types theirs in the form,
         and a logged-in user's is the one they logged in with. Freshdesk refuses a ticket whose email is not valid."""
-        subject = f"{report.country} - {report.section}: {report.project_name}"
+        # Freshdesk refuses a subject longer than 255 characters. A long project name is cut: the description has it whole
+        subject = f"{report.country} - {report.section}: {report.project_name}"[:SUBJECT_MAX_LENGTH]
         return {
             "name": report.name,
             "email": report.email,

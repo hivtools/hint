@@ -80,6 +80,16 @@ async def test_the_ticket_is_from_the_reporter_and_open_for_the_naomi_group(fres
     assert set(ticket) == {"name", "email", "subject", "description", "status", "priority", "custom_fields"}
 
 
+async def test_a_long_subject_is_cut_to_255_characters(freshdesk):
+    report = REPORT.model_copy(update={"project_name": "p" * 300})
+
+    ticket = await send(freshdesk, report)
+
+    assert ticket["subject"] == ("Malawi - Fit model: " + "p" * 300)[:255]
+    assert len(ticket["subject"]) == 255
+    assert f"<p><strong>Project name:</strong> {'p' * 300}</p>" in ticket["description"]
+
+
 async def test_the_description_has_every_field_of_the_report(freshdesk):
     report = REPORT.model_copy(
         update={
