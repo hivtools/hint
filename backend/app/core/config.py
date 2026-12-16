@@ -120,9 +120,10 @@ class Settings(BaseSettings):
     # Also the user that gets a copy of the project of an error report (POST /error-report)
     support_email: str = "naomi-support@imperial.ac.uk"
 
-    # Where an error report is sent: the address of the Teams flow.
-    # It is a secret, because the key of the flow is in it (`sig`). If it is not set, no report can be sent.
-    issue_report_url: SecretStr = SecretStr("")
+    # Where an error report is sent: the address of the Freshdesk helpdesk, and the API key of the Freshdesk service agent
+    # that opens the tickets. If either is not set, no report can be sent.
+    freshdesk_url: SecretStr = SecretStr("")
+    freshdesk_api_key: SecretStr = SecretStr("")
 
     @model_validator(mode="after")
     def _only_in_development(self) -> Settings:
@@ -219,7 +220,8 @@ REQUIRED_IN_PRODUCTION = (
     "auth0_client_id",
     "auth0_client_secret",
     "auth0_audience",
-    "issue_report_url",
+    "freshdesk_url",
+    "freshdesk_api_key",
 )
 
 

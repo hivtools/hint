@@ -211,8 +211,8 @@ describe("Online support menu", () => {
 
         wrapper.findComponent(ErrorReport).vm.$emit("send",
             {
+                name: "Test User",
                 description: "something",
-                stepsToReproduce: "reproduce steps",
                 email: ""
             })
 
@@ -220,9 +220,9 @@ describe("Online support menu", () => {
 
         expect(mockGenerateErrorReport.mock.calls[0][1]).toEqual(
             {
+                name: "Test User",
                 description: "something",
                 section: "uploadInputs",
-                stepsToReproduce: "reproduce steps",
                 email: ""
             }
         )

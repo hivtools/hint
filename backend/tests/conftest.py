@@ -21,7 +21,7 @@ from app.db.models import Base, User
 from tests.adr import FakeAdr
 from tests.github import INVITED_TOKEN, FakeGitHub
 from tests.hintr import FakeHintr
-from tests.support import ADR_KEY, ADR_TOKEN, GITHUB_OTHER_TOKEN, GITHUB_TOKEN, OTHER_USER, TEAMS_FLOW_SIG, USER
+from tests.support import ADR_KEY, ADR_TOKEN, FRESHDESK_API_KEY, GITHUB_OTHER_TOKEN, GITHUB_TOKEN, OTHER_USER, USER
 
 # Set this to run the tests on a real Postgres instead of in memory SQLite, for example
 # postgresql+asyncpg://hintuser:changeme@localhost:55432/hint. It has to be a database that the hint-db migrations have
@@ -114,7 +114,8 @@ def no_adr_settings_in_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
         "HINT_GITHUB_AUTH_ORG",
         "HINT_GITHUB_AUTH_TEAM_SLUG",
         "HINT_GITHUB_API_URL",
-        "HINT_ISSUE_REPORT_URL",
+        "HINT_FRESHDESK_URL",
+        "HINT_FRESHDESK_API_KEY",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -181,4 +182,4 @@ def no_personal_data_in_logs(isolated_logging: None) -> Iterator[None]:
             assert secret not in shown, f"{record.name} logged a credential for ADR: {shown[:300]}"
         for secret in (GITHUB_TOKEN, GITHUB_OTHER_TOKEN, INVITED_TOKEN):
             assert secret not in shown, f"{record.name} logged a GitHub token: {shown[:300]}"
-        assert TEAMS_FLOW_SIG not in shown, f"{record.name} logged the key of the error report flow: {shown[:300]}"
+        assert FRESHDESK_API_KEY not in shown, f"{record.name} logged the Freshdesk API key: {shown[:300]}"

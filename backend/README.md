@@ -323,15 +323,16 @@ token in `HINT_GITHUB_TEST_TOKEN` (`tests/api/test_github_live.py`, skipped with
 
 `POST /error-report` sends what the user fills in on the "Report an error" form to the support team, and if it names a
 project, gives the support user (`HINT_SUPPORT_EMAIL`) a copy of it. Where the report goes is behind `IssueReporter` in
-`app/clients/issue_reporter.py`. Today it is a Teams flow (Power Automate). To send reports somewhere else, add a class
+`app/clients/issue_reporter.py`. Today it is a Freshdesk ticket. To send reports somewhere else, add a class
 with a `send` method there and return it from `get_issue_reporter`. See D20 in `docs/porting-checklist.md`.
 
-| Setting                 | Default                         | What it is                                                                 |
-|-------------------------|---------------------------------|----------------------------------------------------------------------------|
-| `HINT_ISSUE_REPORT_URL` | (none)                          | The address of the Teams flow. A secret: the key of the flow is in its `sig` parameter. Without it, a report is an unexpected error (500). |
-| `HINT_SUPPORT_EMAIL`    | `naomi-support@imperial.ac.uk`  | The user that gets a copy of the project. Also shown in the message for unexpected errors. |
+| Setting                  | Default                         | What it is                                                                 |
+|--------------------------|---------------------------------|----------------------------------------------------------------------------|
+| `HINT_FRESHDESK_URL`     | (none)                          | The address of the Freshdesk helpdesk. Without it, a report is an unexpected error (500). |
+| `HINT_FRESHDESK_API_KEY` | (none)                          | The API key of the Freshdesk agent. A secret. Without it, a report is an unexpected error (500). |
+| `HINT_SUPPORT_EMAIL`     | `naomi-support@imperial.ac.uk`  | The user that gets a copy of the project. Also shown in the message for unexpected errors. |
 
-The dev stack passes `HINT_ISSUE_REPORT_URL` from your shell. Without it, a report is a 500 there.
+The dev stack passes `HINT_FRESHDESK_URL` and `HINT_FRESHDESK_API_KEY` from your shell. Without them, a report is a 500 there.
 
 ### Login and sessions
 

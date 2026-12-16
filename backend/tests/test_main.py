@@ -21,7 +21,9 @@ def development(monkeypatch):
 async def test_a_production_api_does_not_start_without_the_settings_of_a_deployment(monkeypatch):
     monkeypatch.setenv("HINT_ENVIRONMENT", "production")
     get_settings.cache_clear()
-    with pytest.raises(RuntimeError, match=r"not set: HINT_DB_HOST, HINT_DB_NAME, .*HINT_ISSUE_REPORT_URL"):
+    with pytest.raises(
+        RuntimeError, match=r"not set: HINT_DB_HOST, HINT_DB_NAME, .*HINT_FRESHDESK_URL, HINT_FRESHDESK_API_KEY"
+    ):
         async with lifespan(app):
             pass
 

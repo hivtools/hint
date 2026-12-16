@@ -2,17 +2,22 @@
 
 * ADR (its CKAN API, under /adr/), with no datasets: every list is empty, and every lookup of one dataset or resource
   is "Not found". The app asks ADR for datasets as soon as it opens, and CI cannot reach the dev ADR.
-* The flow that error reports go to (POST /flow), which accepts every report.
+* Freshdesk, which error reports go to (under /freshdesk/): it makes a ticket of every report it gets
+  (POST /freshdesk/api/v2/tickets) and answers as Freshdesk does, 201 with the ticket's id.
 
 Standard library only.
 
     python scripts/stubs.py [port]      (8080 when not given)
 """
 
+import itertools
 import json
 import re
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+# The id of each ticket the Freshdesk stand-in makes
+TICKET_IDS = itertools.count(1)
 
 # The CKAN actions that list something: they answer an empty list
 EMPTY_LISTS = {
@@ -41,8 +46,8 @@ class Handler(BaseHTTPRequestHandler):
             self.rfile.read(length)
         path = self.path.split("?")[0]
         action = re.fullmatch(r"/adr/api/3/action/(\w+)", path)
-        if path == "/flow" and self.command == "POST":
-            self._answer(200, {"statusCode": 200, "description": "OK"})
+        if path == "/freshdesk/api/v2/tickets" and self.command == "POST":
+            self._answer(201, {"id": next(TICKET_IDS)})
         elif action and action.group(1) in EMPTY_LISTS:
             self._answer(200, {"success": True, "result": EMPTY_LISTS[action.group(1)]})
         else:

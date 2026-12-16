@@ -18,10 +18,10 @@ from tests.auth0 import CLIENT_ID as AUTH0_CLIENT_ID
 from tests.auth0 import CLIENT_SECRET as AUTH0_CLIENT_SECRET
 from tests.auth0 import DOMAIN as AUTH0_DOMAIN
 from tests.auth0 import FakeAuth0
+from tests.freshdesk import FRESHDESK_URL, FakeFreshdesk
 from tests.github import ORG, TEAM, FakeGitHub
 from tests.hintr import FakeHintr
-from tests.support import ADR_KEY, OTHER_USER, USER
-from tests.teams_flow import TEAMS_FLOW_URL, FakeTeamsFlow
+from tests.support import ADR_KEY, FRESHDESK_API_KEY, OTHER_USER, USER
 
 
 @pytest_asyncio.fixture(autouse=True)
@@ -103,11 +103,12 @@ async def github(github: FakeGitHub) -> FakeGitHub:
 
 
 @pytest_asyncio.fixture
-async def teams_flow(settings_overrides: dict) -> AsyncIterator[FakeTeamsFlow]:
-    """The Teams flow that the app sends error reports to, which records the reports it gets (see tests/teams_flow.py)."""
-    fake = FakeTeamsFlow()
+async def freshdesk(settings_overrides: dict) -> AsyncIterator[FakeFreshdesk]:
+    """The Freshdesk that the app sends error reports to, which records the tickets it gets (see tests/freshdesk.py)."""
+    fake = FakeFreshdesk()
     app.state.issue_report_http = fake.http
-    settings_overrides["issue_report_url"] = TEAMS_FLOW_URL
+    settings_overrides["freshdesk_url"] = FRESHDESK_URL
+    settings_overrides["freshdesk_api_key"] = FRESHDESK_API_KEY
     yield fake
     await fake.http.aclose()
 

@@ -194,43 +194,37 @@ describe("Error report component", () => {
             store)
 
         await expectTranslated(labels[1],
+            "Name",
+            "Nom",
+            "Nome",
+            store)
+
+        await expectTranslated(labels[2],
             "Email address",
             "Adresse e-mail",
             "Endereço de e-mail",
             store)
 
-        await expectTranslated(labels[2],
+        await expectTranslated(labels[3],
             "Section",
             "Section",
             "Seção",
             store)
 
-        await expectTranslated(labels[3],
+        await expectTranslated(labels[4],
             "Description",
             "La description",
             "Descrição",
             store)
 
-        await expectTranslated(labels[4],
-            "Steps to reproduce",
-            "Étapes à reproduire",
-            "Passos para reproduzir",
-            store)
-
         const mutedText = wrapper.findAll("div.small.text-muted")
 
-        expect(mutedText.length).toBe(2)
+        expect(mutedText.length).toBe(1)
 
         await expectTranslated(mutedText[0],
             "Please include details about what you were trying to do, the expected result and what actually happened.",
             "Veuillez inclure des détails sur ce que vous essayiez de faire, le résultat attendu et ce qui s'est réellement passé.",
             "Inclua detalhes sobre o que você estava tentando fazer, o resultado esperado e o que realmente aconteceu.",
-            store)
-
-        await expectTranslated(mutedText[1],
-            "Describe how to reproduce the error so another person could follow your steps.",
-            "Décrivez comment reproduire l'erreur afin qu'une autre personne puisse suivre vos étapes.",
-            "Descreva como reproduzir o erro para que outra pessoa possa seguir seus passos.",
             store)
     })
 
@@ -320,8 +314,8 @@ describe("Error report component", () => {
             }
         });
 
+        await wrapper.find("#name").setValue("Test User");
         await wrapper.find("#description").setValue("something");
-        await wrapper.find("#reproduce").setValue("reproduce steps");
 
         expect(wrapper.findAll("button").length).toBe(2);
         expect(wrapper.findAll("button")[0].attributes().disabled).toBeUndefined();
@@ -338,8 +332,8 @@ describe("Error report component", () => {
             }
         });
 
+        await wrapper.find("#name").setValue("Test User");
         await wrapper.find("#description").setValue("something");
-        await wrapper.find("#reproduce").setValue("reproduce steps");
 
         expect(wrapper.findAll("input#email").length).toBe(1);
         expect(wrapper.findAll("button").length).toBe(2);
@@ -357,15 +351,15 @@ describe("Error report component", () => {
             }
         });
 
-        await wrapper.find("#reproduce").setValue("reproduce steps");
+        await wrapper.find("#name").setValue("Test User");
         await wrapper.find("#email").setValue("test@test.com");
 
         expect(wrapper.findAll("button").length).toBe(2);
         expect(wrapper.findAll("button")[0].attributes().disabled).toBe("");
     });
 
-    it("reproduce steps field is required", async () => {
-        const store = createStore({}, {}, {}, true);
+    it("name field is required", async () => {
+        const store = createStore({}, {}, {}, false);
         const wrapper = mountWithTranslate(ErrorReport, store, {
             props: {
                 open: true
@@ -375,11 +369,15 @@ describe("Error report component", () => {
             }
         });
 
-        await wrapper.find("#description").setValue("desc");
-        await wrapper.find("#email").setValue("test@test.com");
-
-        expect(wrapper.findAll("button").length).toBe(2);
+        await wrapper.find("#description").setValue("something");
         expect(wrapper.findAll("button")[0].attributes().disabled).toBe("");
+
+        // Only spaces is no name
+        await wrapper.find("#name").setValue("   ");
+        expect(wrapper.findAll("button")[0].attributes().disabled).toBe("");
+
+        await wrapper.find("#name").setValue("Test User");
+        expect(wrapper.findAll("button")[0].attributes().disabled).toBeUndefined();
     });
 
     it("translates button tooltip", async () => {
@@ -504,19 +502,19 @@ describe("Error report component", () => {
             }
         });
 
+        await wrapper.find("#name").setValue("Test User");
         await wrapper.find("#description").setValue("something");
-        await wrapper.find("#reproduce").setValue("reproduce steps");
         await wrapper.find("#section").setValue("downloadResults");
         await wrapper.find("#email").setValue("test@email.com");
 
+        expect((wrapper.vm as any).$data.name).toBe("Test User");
         expect((wrapper.vm as any).$data.description).toBe("something");
-        expect((wrapper.vm as any).$data.stepsToReproduce).toBe("reproduce steps");
         expect((wrapper.vm as any).$data.email).toBe("test@email.com");
 
         await wrapper.find(".btn-white").trigger("click");
 
+        expect((wrapper.vm as any).$data.name).toBe("");
         expect((wrapper.vm as any).$data.description).toBe("");
-        expect((wrapper.vm as any).$data.stepsToReproduce).toBe("");
         expect((wrapper.vm as any).$data.email).toBe("");
     });
 
@@ -531,19 +529,19 @@ describe("Error report component", () => {
             }
         });
 
+        await wrapper.find("#name").setValue("Test User");
         await wrapper.find("#description").setValue("something");
-        await wrapper.find("#reproduce").setValue("reproduce steps");
         await wrapper.find("#email").setValue("test@email.com");
 
+        expect((wrapper.vm as any).$data.name).toBe("Test User");
         expect((wrapper.vm as any).$data.description).toBe("something");
-        expect((wrapper.vm as any).$data.stepsToReproduce).toBe("reproduce steps");
         expect((wrapper.vm as any).$data.email).toBe("test@email.com");
 
         await wrapper.find(".btn-red").trigger("click");
         await nextTick();
 
+        expect((wrapper.vm as any).$data.name).toBe("");
         expect((wrapper.vm as any).$data.description).toBe("");
-        expect((wrapper.vm as any).$data.stepsToReproduce).toBe("");
         expect((wrapper.vm as any).$data.email).toBe("");
     });
 
@@ -578,7 +576,6 @@ describe("Error report component", () => {
         });
 
         await wrapper.find("#description").setValue("something");
-        await wrapper.find("#reproduce").setValue("reproduce steps");
         await wrapper.find("#section").setValue("downloadResults");
         await wrapper.find("#email").setValue("test@email.c");
 
@@ -607,7 +604,6 @@ describe("Error report component", () => {
         });
 
         await wrapper.find("#description").setValue("something");
-        await wrapper.find("#reproduce").setValue("reproduce steps");
         await wrapper.find("#section").setValue("downloadResults");
         await wrapper.find("#email").setValue("testemail.com");
 
@@ -636,7 +632,6 @@ describe("Error report component", () => {
         });
 
         await wrapper.find("#description").setValue("something");
-        await wrapper.find("#reproduce").setValue("reproduce steps");
         await wrapper.find("#section").setValue("downloadResults");
         await wrapper.find("#email").setValue("test@email.c");
 
@@ -666,8 +661,8 @@ describe("Error report component", () => {
             }
         });
 
+        await wrapper.find("#name").setValue("Test User");
         await wrapper.find("#description").setValue("something");
-        await wrapper.find("#reproduce").setValue("reproduce steps");
         await wrapper.find("#section").setValue("downloadResults");
         await wrapper.find("#email").setValue("test@email.com");
 
@@ -691,8 +686,8 @@ describe("Error report component", () => {
             }
         });
 
+        await wrapper.find("#name").setValue("  Test User ");
         await wrapper.find("#description").setValue("something");
-        await wrapper.find("#reproduce").setValue("reproduce steps");
         await wrapper.find("#section").setValue("downloadResults");
 
         expect(wrapper.find(".btn-red").text()).toBe("Send");
@@ -702,8 +697,8 @@ describe("Error report component", () => {
         expect(wrapper.emitted("send")!.length).toBe(1)
         expect(wrapper.emitted("send")![0][0]).toStrictEqual(
             {
+                name: "Test User",
                 description: "something",
-                stepsToReproduce: "reproduce steps",
                 email: ""
             }
         )
@@ -727,8 +722,8 @@ describe("Error report component", () => {
             }
         });
 
+        await wrapper.find("#name").setValue("Test User");
         await wrapper.find("#description").setValue("something");
-        await wrapper.find("#reproduce").setValue("reproduce steps");
         await wrapper.find("#section").setValue("downloadResults");
 
         expect(wrapper.findComponent(LoadingSpinner).exists()).toBe(true)
@@ -752,8 +747,8 @@ describe("Error report component", () => {
             }
         });
 
+        await wrapper.find("#name").setValue("Test User");
         await wrapper.find("#description").setValue("something");
-        await wrapper.find("#reproduce").setValue("reproduce steps");
         await wrapper.find("#section").setValue("downloadResults");
 
         expect(wrapper.findComponent(LoadingSpinner).exists()).toBe(false)
