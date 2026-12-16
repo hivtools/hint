@@ -1,0 +1,5 @@
+// The styles of the login and 404 pages: the app's styles, through Sass.
+// The pages link this file and not style.scss. If they linked style.scss, the build would see a CSS file that three
+// pages share and split it out of the app's CSS. The app's page would then load it after the rest of its CSS, which
+// changes which rules win, and so the look of the app.
+@import "style";

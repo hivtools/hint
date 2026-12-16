@@ -1,0 +1,151 @@
+// The login and 404 pages (frontend/login.html and frontend/404.html). They link pages.scss, which has all of
+// style.scss, so these styles are in the app's CSS too: the app does not use these class names.
+
+// Big screens: everything on these pages is sized in rem, so a bigger root font size makes the whole page bigger.
+// The page takes the same share of the screen as on a 1920 x 1080 screen: 16px (the browser's default) up to 1080p,
+// 2x (32px) at 3840 x 2160. min() of the width and the height, so that a very wide or very tall window does not grow
+// it. Never smaller than the browser's font size (100%), so a user's own larger font setting still wins.
+.plain-page-root {
+  font-size: clamp(100%, min(0.833vw, 1.481vh), 200%);
+}
+
+.plain-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  margin: 0;
+  background-color: $gray-100;
+}
+
+// The logo and the card, in the middle of the space above the footer
+.plain-page-main {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1rem 2rem;
+}
+
+.plain-page-logo img {
+  display: block;
+  width: 14rem;
+  max-width: 70vw;
+  margin-bottom: 2rem;
+}
+
+.plain-page-card {
+  width: 100%;
+  max-width: 26rem;
+  padding: 2rem;
+  background-color: $white;
+  // The same corners as the rest of the app
+  border-radius: $border-radius;
+  box-shadow: 0 1px 3px rgba($black, 0.08), 0 8px 24px rgba($black, 0.06);
+
+  h1 {
+    // The login page fills in its title after it loads: keep its line, so that the card does not jump
+    min-height: 1.2em;
+    margin-bottom: 1.5rem;
+    font-size: 1.75rem;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .btn {
+    padding-top: 0.625rem;
+    padding-bottom: 0.625rem;
+    font-weight: 500;
+  }
+}
+
+.btn-outline-red {
+  @include button-outline-variant($theme-red);
+}
+
+// "OR", with a line on each side
+.text-divider {
+  display: flex;
+  align-items: center;
+  margin: 1.5rem 0;
+  color: $gray-600;
+  font-size: 0.875rem;
+
+  &::before,
+  &::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid $gray-300;
+  }
+
+  span {
+    padding: 0 1rem;
+  }
+}
+
+.plain-page-footer {
+  padding: 1rem 1rem 0;
+  text-align: center;
+}
+
+.partners-label {
+  margin-bottom: 1rem;
+  color: $gray-600;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.partner-logos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 1.25rem 2.5rem;
+  max-width: 60rem;
+  margin: 0 auto 1.5rem;
+
+  img {
+    display: block;
+    height: 2.25rem;
+    max-width: 9rem;
+    object-fit: contain;
+    // Some logos have a white background, not a transparent one: this hides it on the grey page
+    mix-blend-mode: multiply;
+  }
+}
+
+// Small grey links on one line, with a dot between them
+.footer-links {
+  padding-bottom: 1.25rem;
+  font-size: 0.8125rem;
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li + li::before {
+    content: "\00b7";
+    padding: 0 0.75rem;
+    color: $gray-500;
+  }
+
+  a {
+    color: $gray-700;
+
+    &:hover {
+      color: $theme-red;
+    }
+  }
+}
+
+.plain-page a:focus-visible {
+  outline: 2px solid $theme-red;
+  outline-offset: 2px;
+}

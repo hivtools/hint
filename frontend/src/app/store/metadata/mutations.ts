@@ -1,0 +1,37 @@
+import type {MutationTree} from 'vuex';
+import type {MetadataState} from "./metadata";
+import type {Error, AdrMetadataResponse, ReviewInputFilterMetadataResponse} from "@/app/generated";
+import type {PayloadWithType} from "@/app/types";
+
+export enum MetadataMutations {
+    ReviewInputsMetadataFetched = "ReviewInputsMetadataFetched",
+    ReviewInputsMetadataError = "ReviewInputsMetadataError",
+    AdrUploadMetadataFetched = "AdrUploadMetadataFetched",
+    AdrUploadMetadataError = "AdrUploadMetadataError"
+}
+
+export const mutations: MutationTree<MetadataState> = {
+    [MetadataMutations.ReviewInputsMetadataFetched](state: MetadataState, action: PayloadWithType<ReviewInputFilterMetadataResponse>) {
+        state.reviewInputMetadata = action.payload;
+        state.reviewInputMetadataError = null;
+    },
+
+    [MetadataMutations.ReviewInputsMetadataError](state: MetadataState, action: PayloadWithType<Error>) {
+        state.reviewInputMetadataError = action.payload;
+    },
+
+    [MetadataMutations.AdrUploadMetadataError](state: MetadataState, action: PayloadWithType<Error>) {
+        state.adrUploadMetadataError = action.payload;
+    },
+
+    [MetadataMutations.AdrUploadMetadataFetched](state: MetadataState, action: PayloadWithType<AdrMetadataResponse>) {
+        const adrMeta = state.adrUploadMetadata.find(adrMeta => adrMeta.type === action.payload.type);
+        if (adrMeta) {
+            adrMeta.description = action.payload.description;
+        } else {
+            state.adrUploadMetadata.push({type: action.payload.type, description: action.payload.description});
+        }
+
+        state.adrUploadMetadataError = null;
+    }
+};

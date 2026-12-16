@@ -1,3 +1,13 @@
+# hint 4.0.0
+
+* The back end is rewritten in Python (FastAPI, in `backend/`). It serves the page of the app itself, and the API is the
+  same for the front end. The Kotlin app, its Gradle build, the user CLI and the nginx proxy of the move are removed.
+* Login is with Auth0 (single sign-on) only. The password login (and resetting a password) is
+  removed. In development, the login page has a button for each dev user instead.
+* Everyone must log in again after the upgrade: the sessions are new, and kept in the database.
+* The hint image (`ghcr.io/hivtools/hint`) is now the Python API with the built front end. It is configured with
+  `HINT_*` environment variables instead of `/etc/hint/config.properties`.
+
 # hint 3.14.0
 
 * Update download page UI to table format
